@@ -158,7 +158,7 @@ struct HowItWorksStep: View {
                 EveningLink(beat: beat)
                 EveningPanel(beat: beat)
             }
-            .frame(height: 436)
+            .frame(height: 504)
         }
         .padding(.horizontal, 40)
         .animation(.spring(duration: 0.6, bounce: 0.08), value: beat)
@@ -176,7 +176,7 @@ struct HowItWorksStep: View {
 enum HowStory {
     enum Kind { case filler, grammar }
     struct Capture {
-        let app: String, time: String, text: String
+        let app: String, text: String
         let marks: [(phrase: String, kind: Kind)]
     }
 
@@ -184,9 +184,10 @@ enum HowStory {
     static let grammarColor = Color(hex: 0xD9453A)
 
     static let captures: [Capture] = [
-        Capture(app: "slack", time: "9:12", text: "So basically, the numbers look good.", marks: [("So basically,", .filler)]),
-        Capture(app: "chatgpt", time: "11:40", text: "I am wanting you to, like, write the email.", marks: [("I am wanting", .grammar), ("like,", .filler)]),
-        Capture(app: "zoom", time: "3:05", text: "We can maybe schedule the call tomorrow.", marks: [("maybe", .filler)])
+        Capture(app: "slack", text: "So basically, the numbers look good.", marks: [("So basically,", .filler)]),
+        Capture(app: "chatgpt", text: "I am wanting you to, like, write the email.", marks: [("I am wanting", .grammar), ("like,", .filler)]),
+        Capture(app: "zoom", text: "We can maybe schedule the call tomorrow.", marks: [("maybe", .filler)]),
+        Capture(app: "cursor", text: "Um, can you fix the login bug?", marks: [("Um,", .filler)])
     ]
     static let logos = ["chatgpt", "claude", "cursor", "vscode", "slack", "gmail", "mail", "zoom", "facetime", "messages", "notes", "chrome"]
 }
@@ -226,7 +227,7 @@ struct LogoDock: View {
     }
 }
 
-/// One captured sentence: app, time, and the words Clapp notices (highlighted once `noticed`).
+/// One captured sentence: app and the words Clapp notices (highlighted once `noticed`).
 struct CaptureRow: View {
     let capture: HowStory.Capture
     let noticed: Bool
@@ -244,7 +245,6 @@ struct CaptureRow: View {
     var body: some View {
         HStack(spacing: 12) {
             AppIcon(name: capture.app, size: 28)
-            Text(capture.time).font(.inter(11.5, .medium)).foregroundStyle(Theme.mute).frame(width: 34, alignment: .leading)
             ZStack(alignment: .leading) {
                 Text(capture.text).opacity(noticed ? 0 : 1)
                 Text(highlighted).opacity(noticed ? 1 : 0)
@@ -276,7 +276,7 @@ struct DayPanel: View {
             Text("Hold your shortcut in any app. Nothing changes in your day.")
                 .font(.inter(14.5)).foregroundStyle(Theme.mute).padding(.top, 6)
 
-            LogoDock(size: 27).padding(.top, 20)
+            LogoDock(size: 27).padding(.top, 18)
 
             Text("CAPTURED TODAY").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.mute).padding(.top, 22)
             VStack(spacing: 8) {
@@ -316,21 +316,37 @@ struct DayPanel: View {
 
 struct EveningLink: View {
     let beat: Int
+    @Environment(\.isSnapshot) private var snapshot
+
     var body: some View {
         ZStack {
             Capsule().fill(Theme.deep.opacity(0.12)).frame(height: 3)
             GeometryReader { g in
-                Capsule().fill(Theme.mark).frame(width: beat >= 1 ? g.size.width : 0, height: 3)
+                let w = g.size.width
+                Capsule().fill(Theme.mark).frame(width: beat >= 1 ? w : 0, height: 3)
                     .frame(maxHeight: .infinity)
+                // Sentences travelling from the day into the evening.
+                TimelineView(.animation(paused: snapshot || beat < 1)) { tl in
+                    let t = tl.date.timeIntervalSinceReferenceDate
+                    ZStack {
+                        ForEach(0..<3, id: \.self) { i in
+                            let f = snapshot ? [0.14, 0.5, 0.86][i] : ((t * 0.45 + Double(i) / 3).truncatingRemainder(dividingBy: 1))
+                            Circle().fill(Theme.mark)
+                                .frame(width: 8, height: 8)
+                                .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
+                                .position(x: w * f, y: g.size.height / 2)
+                                .opacity(beat >= 1 ? (beat >= 2 ? 0.0 : 1) : 0)
+                        }
+                    }
+                }
             }
-            VStack(spacing: 6) {
-                Text("7 pm").font(.sora(13, .bold)).foregroundStyle(beat >= 2 ? Color(hex: 0x1E2A24) : Theme.mute)
-                    .frame(width: 52, height: 52)
-                    .background(Circle().fill(beat >= 2 ? Theme.mark : Theme.side))
-                    .overlay(Circle().strokeBorder(Theme.mark.opacity(beat >= 2 ? 0.35 : 0), lineWidth: 7).frame(width: 64, height: 64))
-            }
+            Image(systemName: "arrow.right").font(.system(size: 17, weight: .bold))
+                .foregroundStyle(beat >= 2 ? Color(hex: 0x1E2A24) : Theme.mute)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(beat >= 2 ? Theme.mark : Theme.side))
+                .overlay(Circle().strokeBorder(Theme.mark.opacity(beat >= 2 ? 0.35 : 0), lineWidth: 7).frame(width: 60, height: 60))
         }
-        .frame(width: 74)
+        .frame(width: 70)
     }
 }
 
@@ -340,10 +356,10 @@ struct EveningPanel: View {
     let beat: Int
     private var on: Bool { beat >= 2 }
 
-    private let rows: [(icon: String, title: String, detail: String)] = [
-        ("icon-filler-words", "Filler words", "“basically” ×14"),
-        ("icon-grammar", "Grammar", "“I am wanting” ×3"),
-        ("icon-pace", "Pace", "172 words a minute")
+    private let rows: [(icon: String, title: String, detail: String, tint: Color?)] = [
+        ("icon-filler-words", "Filler words", "“basically”, “like” ×14", HowStory.fillerColor),
+        ("icon-grammar", "Grammar", "“I am wanting” ×3", HowStory.grammarColor),
+        ("icon-pace", "Pace", "172 words a minute", nil)
     ]
 
     var body: some View {
@@ -353,32 +369,53 @@ struct EveningPanel: View {
                 Text("IN THE EVENING").font(.inter(11.5, .bold)).tracking(1.3).foregroundStyle(Theme.soft)
             }
             Text("Then Clapp coaches you.").font(.sora(26, .bold)).tracking(-0.6).foregroundStyle(Theme.cream).padding(.top, 12)
-            Text("A short wrap-up, then 7 minutes of practice from your own sentences.")
-                .font(.inter(14.5)).lineSpacing(2).foregroundStyle(Theme.cream.opacity(0.78)).padding(.top, 6)
-                .fixedSize(horizontal: false, vertical: true)
+            Text("A wrap-up, then practice from your own words.")
+                .font(.inter(14.5)).foregroundStyle(Theme.cream.opacity(0.78)).padding(.top, 6)
 
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Your day in words").font(.sora(14, .bold)).foregroundStyle(Theme.deep)
-                    Spacer()
-                    Text("Wrap-up").font(.inter(11.5, .semibold)).foregroundStyle(Theme.markInk)
-                }
+            // 1. The wrap-up: what Clapp noticed in today's sentences (same colours as the day panel).
+            VStack(alignment: .leading, spacing: 8) {
+                Text("TODAY'S WRAP-UP").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.markInk)
                 ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
-                    HStack(spacing: 12) {
-                        BrandIcon(name: r.icon, size: 22).frame(width: 34, height: 34)
-                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.peach))
-                        Text(r.title).font(.sora(13.5, .semibold)).foregroundStyle(Theme.deep)
+                    HStack(spacing: 11) {
+                        BrandIcon(name: r.icon, size: 20).frame(width: 30, height: 30)
+                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.peach))
+                        Text(r.title).font(.sora(13, .semibold)).foregroundStyle(Theme.deep)
                         Spacer()
+                        if let c = r.tint { Capsule().fill(c.opacity(0.55)).frame(width: 14, height: 6) }
                         Text(r.detail).font(.inter(12.5, .medium)).foregroundStyle(Theme.mute)
                     }
                     .offset(y: on ? 0 : 5)
                     .animation(.easeOut(duration: 0.4).delay(on ? 0.2 + Double(i) * 0.12 : 0), value: on)
                 }
             }
-            .padding(18).background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
-            .padding(.top, 22)
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.panel))
+            .padding(.top, 18)
 
-            Spacer(minLength: 0)
+            // 2. The practice: one of today's real sentences, said again the better way.
+            VStack(alignment: .leading, spacing: 10) {
+                Text("PRACTICE · BUILT FROM YOUR OWN SENTENCE")
+                    .font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.soft)
+                HStack(spacing: 10) {
+                    Circle().fill(HowStory.grammarColor).frame(width: 7, height: 7)
+                    Text("You said").font(.inter(12, .medium)).foregroundStyle(Theme.cream.opacity(0.6)).frame(width: 62, alignment: .leading)
+                    Text("I am wanting you to write the email.")
+                        .font(.inter(13, .medium)).foregroundStyle(Theme.cream.opacity(0.85))
+                }
+                HStack(spacing: 10) {
+                    Circle().fill(Theme.soft).frame(width: 7, height: 7)
+                    Text("Say it as").font(.inter(12, .medium)).foregroundStyle(Theme.cream.opacity(0.6)).frame(width: 62, alignment: .leading)
+                    Text("I want you to write the email.")
+                        .font(.inter(13, .semibold)).foregroundStyle(Theme.cream)
+                }
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.cream.opacity(0.09)))
+            .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cream.opacity(0.12)))
+            .padding(.top, 12)
+            .opacity(on ? 1 : 0.6)
+
+            Spacer(minLength: 12)
 
             HStack(spacing: 12) {
                 Image(systemName: "mic.fill").font(.system(size: 14, weight: .semibold))
@@ -391,7 +428,7 @@ struct EveningPanel: View {
                 Image(systemName: "arrow.right").font(.system(size: 13, weight: .bold))
             }
             .foregroundStyle(Color(hex: 0x1E2A24))
-            .padding(.horizontal, 14).frame(height: 58)
+            .padding(.horizontal, 14).frame(height: 56)
             .background(Capsule().fill(Theme.mark))
         }
         .padding(30).frame(width: 500, alignment: .topLeading).frame(maxHeight: .infinity, alignment: .top)
