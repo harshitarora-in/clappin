@@ -23,8 +23,6 @@ struct OnboardingView: View {
     @State private var returnToReview = false
     @State private var nudge = 0
     @State private var warn = false
-    @State private var beat = 0
-
     private let groups = ["Intro", "About you", "Set up", "Review"]
     private let groupOfStep = [0, 0, 1, 1, 1, 2, 2, 2, 3]
 
@@ -139,7 +137,7 @@ struct OnboardingView: View {
     @ViewBuilder private var content: some View {
         switch step {
         case OB.welcome: WelcomeStep()
-        case OB.how: HowItWorksStep(beat: $beat)
+        case OB.how: HowItWorksStep()
         case OB.name: NameStep()
         case OB.goals: GoalsStep(nudge: triggerNudge)
         case OB.language: FeedbackStep()
@@ -165,7 +163,7 @@ struct OnboardingView: View {
     private var hint: String {
         switch step {
         case OB.welcome: return "About 2 minutes"
-        case OB.how: return "Step \(beat + 1) of 3"
+        case OB.how: return ""
         case OB.name: return valid ? "" : "Type your name to continue"
         case OB.goals:
             if p.goals.isEmpty { return "Pick at least one goal" }
@@ -182,7 +180,7 @@ struct OnboardingView: View {
         if returnToReview { return "Save changes" }
         switch step {
         case OB.welcome: return "Get started"
-        case OB.how: return beat < 2 ? "Next" : "Continue"
+        case OB.how: return "Continue"
         case OB.permissions: return state.grantedCount == state.neededCount ? "Continue" : "Skip for now"
         case OB.tryIt: return p.shortcutTested ? "Continue" : "Skip for now"
         case OB.review: return "Open Clappin"
@@ -199,7 +197,6 @@ struct OnboardingView: View {
     private func next() {
         guard valid else { triggerNudge(); return }
         warn = false
-        if step == OB.how && beat < 2 { withAnimation(.spring(duration: 0.45)) { beat += 1 }; return }
         if returnToReview { returnToReview = false; state.onboardingStep = OB.review; return }
         if step == OB.review { state.finishOnboarding(); return }
         state.onboardingStep = step + 1
@@ -208,7 +205,6 @@ struct OnboardingView: View {
     private func back() {
         warn = false
         if returnToReview { returnToReview = false; state.onboardingStep = OB.review; return }
-        if step == OB.how && beat > 0 { withAnimation(.spring(duration: 0.45)) { beat -= 1 }; return }
         state.onboardingStep = max(0, step - 1)
     }
 
