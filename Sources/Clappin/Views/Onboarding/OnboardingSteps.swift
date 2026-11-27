@@ -138,29 +138,31 @@ struct WelcomeStep: View {
 
 // MARK: - 2 How it works
 //
-// One idea, two phases:
-//   During your day  (light panel): you just talk in your apps; Clappin quietly collects your real sentences and spots patterns.
-//   In the evening   (dark panel):  Clapp coaches you: a short wrap-up, then a 7-minute session you speak out loud.
+// One card, two halves, joined down the middle:
+//   Day:     you speak in any app and the cleaned line is what lands there.
+//   Evening: Clapp kept the original and coaches you on it.
 
 struct HowItWorksStep: View {
     @Binding var beat: Int
     @Environment(\.isSnapshot) private var snapshot
 
     var body: some View {
-        VStack(spacing: 34) {
+        VStack(spacing: 28) {
             VStack(spacing: 10) {
                 Text("How Clappin works").font(.sora(40, .bold)).tracking(-1.3).foregroundStyle(Theme.deep)
-                Text("It listens quietly by day, then coaches you in the evening.")
+                Text("It cleans what you say while you work, then coaches you in the evening.")
                     .font(.inter(17)).foregroundStyle(Theme.mute)
             }
             HStack(spacing: 0) {
                 DayPanel(beat: beat)
-                EveningLink(beat: beat)
                 EveningPanel(beat: beat)
             }
-            .frame(height: 504)
+            .overlay { CardJoint(beat: beat) }
+            .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+            .shadow(color: Theme.deep.opacity(0.16), radius: 28, y: 16)
+            .frame(height: 512)
         }
-        .padding(.horizontal, 40)
+        .padding(.horizontal, 32)
         .animation(.spring(duration: 0.6, bounce: 0.08), value: beat)
         .task {
             // Plays once on its own. Next / Back still step through it.
@@ -176,7 +178,9 @@ struct HowItWorksStep: View {
 enum HowStory {
     enum Kind { case filler, grammar }
     struct Capture {
-        let app: String, text: String
+        let app: String
+        let said: String
+        let clean: String
         let marks: [(phrase: String, kind: Kind)]
     }
 
@@ -184,10 +188,9 @@ enum HowStory {
     static let grammarColor = Color(hex: 0xD9453A)
 
     static let captures: [Capture] = [
-        Capture(app: "slack", text: "So basically, the numbers look good.", marks: [("So basically,", .filler)]),
-        Capture(app: "chatgpt", text: "I am wanting you to, like, write the email.", marks: [("I am wanting", .grammar), ("like,", .filler)]),
-        Capture(app: "zoom", text: "We can maybe schedule the call tomorrow.", marks: [("maybe", .filler)]),
-        Capture(app: "cursor", text: "Um, can you fix the login bug?", marks: [("Um,", .filler)])
+        Capture(app: "slack", said: "So basically, the numbers look good.", clean: "The numbers look good.", marks: [("So basically,", .filler)]),
+        Capture(app: "chatgpt", said: "I am wanting you to, like, write the email.", clean: "Write a clear email I can send.", marks: [("I am wanting", .grammar), ("like,", .filler)]),
+        Capture(app: "zoom", said: "We can maybe schedule the call tomorrow.", clean: "Let's schedule the call for tomorrow.", marks: [("maybe", .filler)])
     ]
     static let logos = ["chatgpt", "claude", "cursor", "vscode", "slack", "gmail", "mail", "zoom", "facetime", "messages", "notes", "chrome"]
 }
@@ -227,13 +230,13 @@ struct LogoDock: View {
     }
 }
 
-/// One captured sentence: app and the words Clapp notices (highlighted once `noticed`).
+/// What you said, then the cleaned line that actually lands in the app.
 struct CaptureRow: View {
     let capture: HowStory.Capture
-    let noticed: Bool
+    let cleaned: Bool
 
     private var highlighted: AttributedString {
-        var a = AttributedString(capture.text)
+        var a = AttributedString(capture.said)
         for m in capture.marks {
             if let r = a.range(of: m.phrase) {
                 a[r].backgroundColor = (m.kind == .filler ? HowStory.fillerColor : HowStory.grammarColor).opacity(0.28)
@@ -244,15 +247,25 @@ struct CaptureRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AppIcon(name: capture.app, size: 28)
-            ZStack(alignment: .leading) {
-                Text(capture.text).opacity(noticed ? 0 : 1)
-                Text(highlighted).opacity(noticed ? 1 : 0)
+            AppIcon(name: capture.app, size: 26)
+            VStack(alignment: .leading, spacing: 3) {
+                ZStack(alignment: .leading) {
+                    Text(capture.said).opacity(cleaned ? 0 : 1)
+                    Text(highlighted).opacity(cleaned ? 1 : 0)
+                }
+                .font(.inter(12.5, .medium)).foregroundStyle(Theme.ink.opacity(0.72)).lineLimit(1).minimumScaleFactor(0.8)
+                HStack(spacing: 6) {
+                    Image(systemName: "checkmark").font(.system(size: 9, weight: .bold))
+                        .foregroundStyle(Theme.cream)
+                        .frame(width: 14, height: 14)
+                        .background(Circle().fill(Theme.primary))
+                    Text(capture.clean).font(.inter(13.5, .semibold)).foregroundStyle(Theme.deep).lineLimit(1).minimumScaleFactor(0.8)
+                }
+                .opacity(cleaned ? 1 : 0)
             }
-            .font(.inter(13.5, .medium)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.85)
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14).frame(height: 46)
+        .padding(.horizontal, 12).frame(height: 58)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.side.opacity(0.7)))
     }
 }
@@ -272,36 +285,35 @@ struct DayPanel: View {
                 Image(systemName: "sun.max.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.mark)
                 Text("DURING YOUR DAY").font(.inter(11.5, .bold)).tracking(1.3).foregroundStyle(Theme.deep)
             }
-            Text("Just talk. Clapp listens.").font(.sora(26, .bold)).tracking(-0.6).foregroundStyle(Theme.deep).padding(.top, 12)
-            Text("Hold your shortcut in any app. Nothing changes in your day.")
-                .font(.inter(14.5)).foregroundStyle(Theme.mute).padding(.top, 6)
+            Text("You talk. It lands clean.").font(.sora(24, .bold)).tracking(-0.6).foregroundStyle(Theme.deep).padding(.top, 10)
+            Text("Hold your shortcut in any app. Clapp rewrites it before it goes in.")
+                .font(.inter(14)).foregroundStyle(Theme.mute).padding(.top, 5).fixedSize(horizontal: false, vertical: true)
 
-            LogoDock(size: 27).padding(.top, 18)
+            LogoDock(size: 26).padding(.top, 14)
 
-            Text("CAPTURED TODAY").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.mute).padding(.top, 22)
-            VStack(spacing: 8) {
+            Text(beat >= 1 ? "SPOKEN, THEN CLEANED" : "WHAT YOU SAY").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.mute).padding(.top, 16)
+            VStack(spacing: 6) {
                 ForEach(Array(HowStory.captures.enumerated()), id: \.offset) { i, c in
-                    CaptureRow(capture: c, noticed: beat >= 1)
+                    CaptureRow(capture: c, cleaned: beat >= 1)
                         .opacity(i < shown ? 1 : 0).offset(y: i < shown ? 0 : 8)
                         .animation(.easeOut(duration: 0.45), value: shown)
                 }
             }
-            .padding(.top, 10)
+            .padding(.top, 8)
 
-            Spacer(minLength: 16)
+            Spacer(minLength: 12)
             HStack(spacing: 8) {
                 Image(systemName: beat >= 1 ? "checkmark.circle.fill" : "waveform").font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(beat >= 1 ? Theme.primary : Theme.mute)
-                Text(beat >= 1 ? "Clapp spots your patterns. You do nothing extra." : "Clapp listens only while you hold the key.")
+                Text(beat >= 1 ? "That clean line is what the app receives." : "Clapp listens only while you hold the key.")
                     .font(.inter(13, .medium)).foregroundStyle(beat >= 1 ? Theme.primary : Theme.mute)
                     .id(beat >= 1).transition(.opacity)
             }
         }
-        .padding(30).frame(width: 500, alignment: .topLeading).frame(maxHeight: .infinity, alignment: .top)
-        .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Theme.panel))
-        .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(Theme.line))
-        .shadow(color: Theme.shadow, radius: beat >= 2 ? 8 : 24, y: beat >= 2 ? 4 : 14)
-        .opacity(beat >= 2 ? 0.62 : 1)
+        .opacity(beat >= 2 ? 0.82 : 1)
+        .padding(EdgeInsets(top: 24, leading: 24, bottom: 20, trailing: 46))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(Theme.panel)
         .task {
             guard !snapshot else { return }
             for i in 1...HowStory.captures.count {
@@ -312,41 +324,23 @@ struct DayPanel: View {
     }
 }
 
-// MARK: Link between day and evening
+// MARK: The join. One shape, shared by both halves, so the cards read as a single flow.
 
-struct EveningLink: View {
+struct CardJoint: View {
     let beat: Int
-    @Environment(\.isSnapshot) private var snapshot
 
     var body: some View {
         ZStack {
-            Capsule().fill(Theme.deep.opacity(0.12)).frame(height: 3)
-            GeometryReader { g in
-                let w = g.size.width
-                Capsule().fill(Theme.mark).frame(width: beat >= 1 ? w : 0, height: 3)
-                    .frame(maxHeight: .infinity)
-                // Sentences travelling from the day into the evening.
-                TimelineView(.animation(paused: snapshot || beat < 1)) { tl in
-                    let t = tl.date.timeIntervalSinceReferenceDate
-                    ZStack {
-                        ForEach(0..<3, id: \.self) { i in
-                            let f = snapshot ? [0.14, 0.5, 0.86][i] : ((t * 0.45 + Double(i) / 3).truncatingRemainder(dividingBy: 1))
-                            Circle().fill(Theme.mark)
-                                .frame(width: 8, height: 8)
-                                .overlay(Circle().stroke(Theme.cream, lineWidth: 2))
-                                .position(x: w * f, y: g.size.height / 2)
-                                .opacity(beat >= 1 ? (beat >= 2 ? 0.0 : 1) : 0)
-                        }
-                    }
-                }
-            }
-            Image(systemName: "arrow.right").font(.system(size: 17, weight: .bold))
-                .foregroundStyle(beat >= 2 ? Color(hex: 0x1E2A24) : Theme.mute)
-                .frame(width: 48, height: 48)
-                .background(Circle().fill(beat >= 2 ? Theme.mark : Theme.side))
-                .overlay(Circle().strokeBorder(Theme.mark.opacity(beat >= 2 ? 0.35 : 0), lineWidth: 7).frame(width: 60, height: 60))
+            Rectangle().fill(Theme.cream.opacity(0.55)).frame(width: 1).frame(maxHeight: .infinity)
+            Capsule()
+                .fill(beat >= 1 ? Theme.mark : Theme.panel)
+                .overlay(Capsule().strokeBorder(beat >= 1 ? Theme.cream : Theme.line, lineWidth: 4))
+                .shadow(color: Theme.mark.opacity(beat >= 1 ? 0.28 : 0), radius: 12, y: 3)
+                .frame(width: beat >= 1 ? 108 : 46, height: 46)
+            Image(systemName: "arrow.right").font(.system(size: 16, weight: .bold))
+                .foregroundStyle(beat >= 1 ? Color(hex: 0x1E2A24) : Theme.mute)
         }
-        .frame(width: 70)
+        .allowsHitTesting(false)
     }
 }
 
@@ -368,9 +362,9 @@ struct EveningPanel: View {
                 Image(systemName: "moon.stars.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.mark)
                 Text("IN THE EVENING").font(.inter(11.5, .bold)).tracking(1.3).foregroundStyle(Theme.soft)
             }
-            Text("Then Clapp coaches you.").font(.sora(26, .bold)).tracking(-0.6).foregroundStyle(Theme.cream).padding(.top, 12)
-            Text("A wrap-up, then practice from your own words.")
-                .font(.inter(14.5)).foregroundStyle(Theme.cream.opacity(0.78)).padding(.top, 6)
+            Text("Then Clapp coaches you.").font(.sora(24, .bold)).tracking(-0.6).foregroundStyle(Theme.cream).padding(.top, 10)
+            Text("It kept what you actually said, and practices that with you.")
+                .font(.inter(14)).foregroundStyle(Theme.cream.opacity(0.78)).padding(.top, 5).fixedSize(horizontal: false, vertical: true)
 
             // 1. The wrap-up: what Clapp noticed in today's sentences (same colours as the day panel).
             VStack(alignment: .leading, spacing: 8) {
@@ -390,7 +384,7 @@ struct EveningPanel: View {
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.panel))
-            .padding(.top, 18)
+            .padding(.top, 14)
 
             // 2. The practice: one of today's real sentences, said again the better way.
             VStack(alignment: .leading, spacing: 10) {
@@ -413,7 +407,6 @@ struct EveningPanel: View {
             .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.cream.opacity(0.09)))
             .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.cream.opacity(0.12)))
             .padding(.top, 12)
-            .opacity(on ? 1 : 0.6)
 
             Spacer(minLength: 12)
 
@@ -431,16 +424,15 @@ struct EveningPanel: View {
             .padding(.horizontal, 14).frame(height: 56)
             .background(Capsule().fill(Theme.mark))
         }
-        .padding(30).frame(width: 500, alignment: .topLeading).frame(maxHeight: .infinity, alignment: .top)
+        .opacity(on ? 1 : 0.5)
+        .padding(EdgeInsets(top: 24, leading: 50, bottom: 20, trailing: 24))
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
             ZStack {
-                RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Theme.deep)
+                Theme.deep
                 RadialGradient(colors: [Theme.mark.opacity(on ? 0.22 : 0), .clear], center: .topTrailing, startRadius: 0, endRadius: 360)
-                    .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
             }
         )
-        .shadow(color: Theme.deep.opacity(on ? 0.28 : 0.1), radius: on ? 30 : 12, y: on ? 18 : 8)
-        .opacity(on ? 1 : 0.5)
     }
 }
 
