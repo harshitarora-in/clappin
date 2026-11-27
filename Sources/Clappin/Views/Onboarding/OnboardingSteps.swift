@@ -142,8 +142,11 @@ struct WelcomeStep: View {
 //   1 talk in any app, 2 the cleaned line lands there, 3 an evening session built from what you really said.
 
 struct HowItWorksStep: View {
-    private let apps = ["chatgpt", "claude", "cursor", "vscode", "slack", "gmail",
-                        "mail", "zoom", "messages", "notes", "chrome", "safari"]
+    private let apps: [(icon: String, name: String)] = [
+        ("chatgpt", "ChatGPT"), ("claude", "Claude"), ("cursor", "Cursor"), ("vscode", "VS Code"),
+        ("slack", "Slack"), ("gmail", "Gmail"), ("mail", "Mail"), ("zoom", "Zoom"),
+        ("messages", "Messages"), ("notes", "Notes"), ("chrome", "Chrome"), ("safari", "Safari")
+    ]
 
     var body: some View {
         VStack(spacing: 26) {
@@ -168,10 +171,10 @@ struct HowItWorksStep: View {
     // 1. Talk in any app
     private var talkCard: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 20) {
+            VStack(spacing: 14) {
                 LogoGrid(apps: apps)
                 Text("Works wherever you can type")
-                    .font(.inter(13.5, .medium)).foregroundStyle(Theme.deep.opacity(0.7))
+                    .font(.inter(13, .medium)).foregroundStyle(Theme.deep.opacity(0.55))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.tint)
@@ -216,6 +219,15 @@ struct HowItWorksStep: View {
         .howCard()
     }
 
+    private var eveningQuote: AttributedString {
+        var text = AttributedString("“So basically, can you maybe write an email to Priya…”")
+        text.foregroundColor = Theme.cream.opacity(0.82)
+        for phrase in ["basically", "maybe"] {
+            if let range = text.range(of: phrase) { text[range].foregroundColor = Theme.mark }
+        }
+        return text
+    }
+
     private var spoken: AttributedString {
         var text = AttributedString("So basically, can you maybe write an email to Priya like, about the deck")
         text.foregroundColor = Theme.ink
@@ -230,25 +242,31 @@ struct HowItWorksStep: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Tonight").font(.sora(15, .semibold)).foregroundStyle(Theme.cream.opacity(0.7))
+                    Text("Tonight").font(.sora(20, .bold)).foregroundStyle(Theme.cream)
                     Spacer()
-                    Text("7 min").font(.sora(26, .bold)).foregroundStyle(Theme.mark)
+                    Text("7 min").font(.inter(13, .semibold)).foregroundStyle(Theme.mark)
+                        .padding(.horizontal, 10).frame(height: 26)
+                        .background(Capsule().fill(Theme.mark.opacity(0.16)))
                 }
+                Text(eveningQuote)
+                    .font(.inter(13.5, .medium)).lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
+                    .padding(.top, 14)
                 VStack(spacing: 8) {
-                    ForEach(Array(["Say it without “basically”", "Shorter AI prompts", "Slow down on numbers"].enumerated()), id: \.offset) { i, line in
+                    ForEach(Array(["Say it without “basically”", "Shorter prompts", "Slow down on numbers"].enumerated()), id: \.offset) { i, line in
                         HStack(spacing: 11) {
-                            Text("\(i + 1)").font(.inter(11.5, .bold)).foregroundStyle(Theme.cream.opacity(0.75))
-                                .frame(width: 22, height: 22).background(Circle().fill(Color.white.opacity(0.12)))
+                            Text("\(i + 1)").font(.inter(11.5, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
+                                .frame(width: 22, height: 22).background(Circle().fill(Theme.mark))
                             Text(line).font(.inter(14.5, .medium)).foregroundStyle(Theme.cream)
                             Spacer(minLength: 0)
                         }
-                        .padding(.horizontal, 12).frame(height: 44)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
+                        .padding(.horizontal, 12).frame(height: 42)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
                     }
                 }
-                .padding(.top, 18)
-                Text("From the sentences you said today")
-                    .font(.inter(12.5, .medium)).foregroundStyle(Theme.cream.opacity(0.55)).padding(.top, 14)
+                .padding(.top, 12)
                 Spacer(minLength: 0)
             }
             .padding(22)
@@ -261,25 +279,36 @@ struct HowItWorksStep: View {
     }
 }
 
-/// 12 real app icons, with a soft amber spotlight that moves from tile to tile.
+/// 12 real app icons. One rests in an amber glow at a time, and its name shows underneath.
 private struct LogoGrid: View {
-    let apps: [String]
+    let apps: [(icon: String, name: String)]
     @Environment(\.isSnapshot) private var snapshot
 
     var body: some View {
         TimelineView(.animation(paused: snapshot)) { tl in
-            let active = snapshot ? 5 : Int(tl.date.timeIntervalSinceReferenceDate * 1.4) % apps.count
-            VStack(spacing: 11) {
-                ForEach(0..<(apps.count / 4), id: \.self) { row in
-                    HStack(spacing: 11) {
-                        ForEach(0..<4, id: \.self) { col in
-                            let i = row * 4 + col
-                            AppTile(name: apps[i], lit: i == active)
+            let dwell = 1.35
+            let x = snapshot ? 5.0 : tl.date.timeIntervalSinceReferenceDate / dwell
+            let active = Int(x) % apps.count
+            VStack(spacing: 12) {
+                VStack(spacing: 10) {
+                    ForEach(0..<(apps.count / 4), id: \.self) { row in
+                        HStack(spacing: 10) {
+                            ForEach(0..<4, id: \.self) { col in
+                                let i = row * 4 + col
+                                AppTile(name: apps[i].icon, lit: i == active)
+                            }
                         }
                     }
                 }
+                HStack(spacing: 6) {
+                    Circle().fill(Theme.mark).frame(width: 6, height: 6)
+                    Text(apps[active].name).font(.inter(13.5, .semibold)).foregroundStyle(Theme.deep)
+                }
+                .frame(height: 18)
+                .id(active)
+                .transition(.opacity)
             }
-            .animation(.easeInOut(duration: 0.35), value: active)
+            .animation(.easeInOut(duration: 0.45), value: active)
         }
     }
 }
@@ -289,12 +318,17 @@ private struct AppTile: View {
     var lit = false
     var body: some View {
         ArtImage(name: "app-\(name)")
-            .frame(width: 30, height: 30)
-            .frame(width: 56, height: 56)
-            .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(Theme.mark.opacity(lit ? 0.9 : 0), lineWidth: 2))
-            .shadow(color: lit ? Theme.mark.opacity(0.3) : Theme.deep.opacity(0.07), radius: lit ? 10 : 8, y: 3)
-            .scaleEffect(lit ? 1.07 : 1)
+            .frame(width: 28, height: 28)
+            .frame(width: 50, height: 50)
+            .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(Theme.panel))
+            .shadow(color: Theme.deep.opacity(0.08), radius: 6, y: 2)
+            .background(
+                Circle().fill(Theme.mark.opacity(lit ? 0.55 : 0))
+                    .frame(width: 62, height: 62)
+                    .blur(radius: 8)
+            )
+            .scaleEffect(lit ? 1.08 : 1)
+            .opacity(lit ? 1 : 0.62)
     }
 }
 
