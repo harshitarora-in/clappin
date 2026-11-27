@@ -139,7 +139,7 @@ struct WelcomeStep: View {
 // MARK: - 2 How it works
 //
 // Three numbered steps, in the order they happen:
-//   1 talk in any app, 2 the cleaned line lands there, 3 an evening session built from what you really said.
+//   1 talk in any app, 2 the cleaned line lands there, 3 a short session, whenever the day is done.
 
 struct HowItWorksStep: View {
     private let apps: [(icon: String, name: String)] = [
@@ -152,7 +152,7 @@ struct HowItWorksStep: View {
         VStack(spacing: 26) {
             VStack(spacing: 8) {
                 Text("How Clappin works").font(.sora(40, .bold)).tracking(-1.2).foregroundStyle(Theme.deep)
-                Text("Clappin cleans up what you say as you work, then coaches you in the evening.")
+                Text("Clappin cleans up what you say as you work, then coaches you when your day is done.")
                     .font(.inter(16)).foregroundStyle(Theme.mute)
             }
             HStack(alignment: .center, spacing: 0) {
@@ -242,7 +242,7 @@ struct HowItWorksStep: View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Tonight").font(.sora(20, .bold)).foregroundStyle(Theme.cream)
+                    Text("Your session").font(.sora(20, .bold)).foregroundStyle(Theme.cream)
                     Spacer()
                     Text("7 min").font(.inter(13, .semibold)).foregroundStyle(Theme.mark)
                         .padding(.horizontal, 10).frame(height: 26)
@@ -271,8 +271,8 @@ struct HowItWorksStep: View {
             }
             .padding(22)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            HowCaption(number: 3, label: "EVENING", title: "Practice what you said",
-                       detail: "A short session built from your own sentences. You say each answer out loud.", onDark: true)
+            HowCaption(number: 3, label: "END OF DAY", title: "Practice what you said",
+                       detail: "Whenever you want it, usually once the day is done. You say each answer out loud.", onDark: true)
         }
         .background(Theme.deep)
         .howCard()
@@ -300,11 +300,8 @@ private struct LogoGrid: View {
                         }
                     }
                 }
-                HStack(spacing: 6) {
-                    Circle().fill(Theme.mark).frame(width: 6, height: 6)
-                    Text(apps[active].name).font(.inter(13.5, .semibold)).foregroundStyle(Theme.deep)
-                }
-                .frame(height: 18)
+                Text(apps[active].name).font(.inter(13.5, .semibold)).foregroundStyle(Theme.deep)
+                    .frame(height: 18)
                 .id(active)
                 .transition(.opacity)
             }
