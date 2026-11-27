@@ -219,15 +219,6 @@ struct HowItWorksStep: View {
         .howCard()
     }
 
-    private var eveningQuote: AttributedString {
-        var text = AttributedString("“So basically, can you maybe write an email to Priya…”")
-        text.foregroundColor = Theme.cream.opacity(0.82)
-        for phrase in ["basically", "maybe"] {
-            if let range = text.range(of: phrase) { text[range].foregroundColor = Theme.mark }
-        }
-        return text
-    }
-
     private var spoken: AttributedString {
         var text = AttributedString("So basically, can you maybe write an email to Priya like, about the deck")
         text.foregroundColor = Theme.ink
@@ -237,32 +228,38 @@ struct HowItWorksStep: View {
         return text
     }
 
-    // 3. Evening session
+    // 3. Coaching, once the day is done. Same split as the other cards: a coloured body, then a light footer.
+    private let coaching: [(icon: String, title: String, detail: String)] = [
+        ("icon-pronunciation", "Improve pronunciation", "Words you trip on, said again out loud"),
+        ("icon-grammar", "Grammar insights", "Slips like “I am wanting”"),
+        ("icon-filler-words", "Filler words", "“basically” and “like”, and how often"),
+        ("icon-pace", "Pace", "When you rush, and where to slow down")
+    ]
+
     private var eveningCard: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text("YOU SAID").font(.inter(11.5, .bold)).tracking(0.8).foregroundStyle(Theme.cream.opacity(0.5))
-                Text(eveningQuote)
-                    .font(.inter(14.5, .medium)).lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
-                Text("SAY IT AS").font(.inter(11.5, .bold)).tracking(0.8).foregroundStyle(Theme.mark).padding(.top, 20)
-                Text("Can you write an email to Priya about the deck?")
-                    .font(.inter(16, .semibold)).foregroundStyle(Theme.cream).lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 8)
-                Text("You say the cleaner line out loud. Next time, it comes out that way.")
-                    .font(.inter(13, .medium)).foregroundStyle(Theme.cream.opacity(0.62)).lineSpacing(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .padding(.top, 18)
-                Spacer(minLength: 0)
+            VStack(spacing: 8) {
+                ForEach(coaching, id: \.title) { item in
+                    HStack(spacing: 12) {
+                        BrandIcon(name: item.icon, size: 22)
+                            .frame(width: 36, height: 36)
+                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.cream.opacity(0.12)))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.title).font(.sora(14.5, .semibold)).foregroundStyle(Theme.cream)
+                            Text(item.detail).font(.inter(12.5)).foregroundStyle(Theme.cream.opacity(0.68)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white.opacity(0.06)))
+                }
             }
-            .padding(22)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(16)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
+            .background(Theme.deep)
             HowCaption(number: 3, label: "END OF DAY", title: "Get better at saying it",
-                       detail: "A few minutes, whenever you wrap up. The practice is your own words, said better.", onDark: true)
+                       detail: "A few minutes, whenever you wrap up. Each one comes from what you actually said.")
         }
-        .background(Theme.deep)
         .howCard()
     }
 }
