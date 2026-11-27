@@ -24,10 +24,8 @@ enum Snapshot {
             state.onboardingStep = step
             render(OnboardingView().environmentObject(state).environment(\.isSnapshot, true), to: "\(dir)/onboarding-\(step + 1).png")
         }
-        for v in [HowVariant.stage, .collage] {
-            for b in 0...2 {
-                render(HowItWorksStep(beat: .constant(b), variant: v).environment(\.isSnapshot, true).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.cream), to: "\(dir)/how-\(v.rawValue)-\(b).png")
-            }
+        for b in 0...2 {
+            render(HowItWorksStep(beat: .constant(b)).environment(\.isSnapshot, true).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.cream), to: "\(dir)/how-\(b).png")
         }
         // Custom shortcut recorded, and the same on the Try it screen.
         state.profile.customShortcut = CustomShortcut(keyCode: 40, carbonModifiers: 256, keys: ["⌘", "K"], modifierOnly: false)

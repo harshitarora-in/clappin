@@ -138,73 +138,56 @@ struct WelcomeStep: View {
 
 // MARK: - 2 How it works
 //
-// The point of this screen: Clappin is a *speaking* coach. It listens to how you talk across your day (not a text fixer),
-// shows what it noticed, then trains your voice out loud in the evening.
-// Two layouts, same story and components:
-//   stage   (default): one live product moment on a dark stage.
-//   collage: staggered cards beside the steps.
-// Switch with: open build/Clappin.app --args --how=collage   (or --how=stage)
-
-enum HowVariant: String {
-    case stage, collage
-    static var current: HowVariant {
-        if let arg = CommandLine.arguments.first(where: { $0.hasPrefix("--how=") }),
-           let v = HowVariant(rawValue: String(arg.dropFirst(6))) {
-            UserDefaults.standard.set(v.rawValue, forKey: "clappin.howVariant")
-            return v
-        }
-        return HowVariant(rawValue: UserDefaults.standard.string(forKey: "clappin.howVariant") ?? "") ?? .stage
-    }
-}
+// One idea, two phases:
+//   During your day  (light panel): you just talk in your apps; Clappin quietly collects your real sentences and spots patterns.
+//   In the evening   (dark panel):  Clapp coaches you: a short wrap-up, then a 7-minute session you speak out loud.
 
 struct HowItWorksStep: View {
     @Binding var beat: Int
-    var variant: HowVariant = .current
     @Environment(\.isSnapshot) private var snapshot
 
     var body: some View {
-        Group {
-            switch variant {
-            case .stage: HowStage(beat: beat)
-            case .collage: HowCollage(beat: beat)
+        VStack(spacing: 34) {
+            VStack(spacing: 10) {
+                Text("How Clappin works").font(.sora(40, .bold)).tracking(-1.3).foregroundStyle(Theme.deep)
+                Text("It listens quietly by day, then coaches you in the evening.")
+                    .font(.inter(17)).foregroundStyle(Theme.mute)
             }
+            HStack(spacing: 0) {
+                DayPanel(beat: beat)
+                EveningLink(beat: beat)
+                EveningPanel(beat: beat)
+            }
+            .frame(height: 436)
         }
-        .animation(.spring(duration: 0.55, bounce: 0.1), value: beat)
+        .padding(.horizontal, 40)
+        .animation(.spring(duration: 0.6, bounce: 0.08), value: beat)
         .task {
             // Plays once on its own. Next / Back still step through it.
             guard !snapshot, beat == 0 else { return }
-            try? await Task.sleep(for: .seconds(5.4)); if beat == 0 { beat = 1 }
-            try? await Task.sleep(for: .seconds(4.2)); if beat == 1 { beat = 2 }
+            try? await Task.sleep(for: .seconds(5.2)); if beat == 0 { beat = 1 }
+            try? await Task.sleep(for: .seconds(3.4)); if beat == 1 { beat = 2 }
         }
     }
 }
 
-// MARK: Shared story content
+// MARK: Content
 
 enum HowStory {
-    enum Mark { case none, filler, grammar }
-
-    /// What the user said out loud, with what Clapp notices marked.
-    static let spoken: [(word: String, mark: Mark)] = [
-        ("So", .filler), ("basically,", .filler), ("I", .grammar), ("am", .grammar), ("wanting", .grammar), ("you", .none), ("to", .none),
-        ("maybe", .filler), ("write", .none), ("an", .none), ("email", .none), ("to", .none), ("Priya,", .none), ("like,", .filler),
-        ("about", .none), ("the", .none), ("deck.", .none)
-    ]
+    enum Kind { case filler, grammar }
+    struct Capture {
+        let app: String, time: String, text: String
+        let marks: [(phrase: String, kind: Kind)]
+    }
 
     static let fillerColor = Theme.mark
     static let grammarColor = Color(hex: 0xD9453A)
 
-    struct Insight { let icon: String; let title: String; let detail: String; let legend: Color? }
-    static let insights: [Insight] = [
-        Insight(icon: "icon-filler-words", title: "Filler words", detail: "So, basically, maybe, like", legend: fillerColor),
-        Insight(icon: "icon-grammar", title: "Grammar", detail: "“I am wanting” → “I want”", legend: grammarColor),
-        Insight(icon: "icon-pace", title: "Pace", detail: "172 words a minute, a touch fast", legend: nil),
-        Insight(icon: "icon-quick-tip", title: "Clarity", detail: "Lead with the ask", legend: nil)
+    static let captures: [Capture] = [
+        Capture(app: "slack", time: "9:12", text: "So basically, the numbers look good.", marks: [("So basically,", .filler)]),
+        Capture(app: "chatgpt", time: "11:40", text: "I am wanting you to, like, write the email.", marks: [("I am wanting", .grammar), ("like,", .filler)]),
+        Capture(app: "zoom", time: "3:05", text: "We can maybe schedule the call tomorrow.", marks: [("maybe", .filler)])
     ]
-
-    static let session = ["Say it without “basically”", "“I want”, not “I am wanting”", "Lead with the ask"]
-    static let steps = ["Talk in any app", "Clapp notices how you speak", "Practise out loud each evening"]
-    static let pill = ["Listening · hold your shortcut", "Noticed 4 fillers, 1 grammar slip", "Tonight: 7 minutes, out loud"]
     static let logos = ["chatgpt", "claude", "cursor", "vscode", "slack", "gmail", "mail", "zoom", "facetime", "messages", "notes", "chrome"]
 }
 
@@ -214,376 +197,213 @@ struct AppIcon: View {
     var size: CGFloat = 44
     var body: some View {
         ArtImage(name: "app-\(name)").frame(width: size, height: size)
-            .shadow(color: .black.opacity(0.25), radius: size * 0.1, y: size * 0.06)
+            .shadow(color: .black.opacity(0.2), radius: size * 0.08, y: size * 0.05)
     }
 }
 
 /// A Dock-style bar of the apps people already use. A light moves across it and each icon swells as it passes.
 struct LogoDock: View {
-    var size: CGFloat = 42
+    var size: CGFloat = 30
     @Environment(\.isSnapshot) private var snapshot
 
     var body: some View {
         TimelineView(.animation(paused: snapshot)) { tl in
             let n = Double(HowStory.logos.count)
             let t = tl.date.timeIntervalSinceReferenceDate
-            let pos = snapshot ? 4.2 : (t * 2.2).truncatingRemainder(dividingBy: n + 5) - 2.5
-            HStack(alignment: .bottom, spacing: 12) {
+            let pos = snapshot ? 5.2 : (t * 2.2).truncatingRemainder(dividingBy: n + 5) - 2.5
+            HStack(alignment: .bottom, spacing: 7) {
                 ForEach(Array(HowStory.logos.enumerated()), id: \.offset) { i, name in
-                    let lift = max(0, 1 - abs(Double(i) - pos) / 1.7)
+                    let lift = max(0, 1 - abs(Double(i) - pos) / 1.6)
                     AppIcon(name: name, size: size)
-                        .scaleEffect(1 + 0.32 * lift, anchor: .bottom)
-                        .offset(y: -6 * lift)
+                        .scaleEffect(1 + 0.28 * lift, anchor: .bottom)
+                        .offset(y: -4 * lift)
                 }
             }
-            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 10)
-            .background(Capsule().fill(Color.white.opacity(0.1)))
-            .overlay(Capsule().strokeBorder(LinearGradient(colors: [Color.white.opacity(0.28), Color.white.opacity(0.06)],
-                                                           startPoint: .top, endPoint: .bottom), lineWidth: 1))
+            .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 8)
+            .frame(maxWidth: .infinity)
+            .background(Capsule().fill(Theme.side))
         }
     }
 }
 
-/// A grid of the same logos for the collage layout.
-struct LogoGrid: View {
-    var size: CGFloat = 38
-    var body: some View {
-        Grid(horizontalSpacing: 10, verticalSpacing: 10) {
-            ForEach(0..<3, id: \.self) { r in
-                GridRow { ForEach(0..<4, id: \.self) { c in AppIcon(name: HowStory.logos[r * 4 + c], size: size) } }
-            }
-        }
-    }
-}
-
-/// The words the user said, with fillers and grammar slips highlighted once Clapp has "noticed" them.
-struct SpokenText: View {
+/// One captured sentence: app, time, and the words Clapp notices (highlighted once `noticed`).
+struct CaptureRow: View {
+    let capture: HowStory.Capture
     let noticed: Bool
-    var fontSize: CGFloat = 15
-    /// How many words have been spoken so far.
-    let shown: Int
 
-    var body: some View {
-        FlowLayout(spacing: 4) {
-            ForEach(Array(HowStory.spoken.enumerated()), id: \.offset) { i, w in
-                let color: Color? = w.mark == .filler ? HowStory.fillerColor : (w.mark == .grammar ? HowStory.grammarColor : nil)
-                Text(w.word).font(.inter(fontSize, .medium)).foregroundStyle(Theme.ink.opacity(0.88))
-                    .padding(.horizontal, 3).padding(.vertical, 1)
-                    .background(RoundedRectangle(cornerRadius: 5, style: .continuous)
-                        .fill((noticed ? color : nil)?.opacity(w.mark == .grammar ? 0.3 : 0.26) ?? .clear))
-                    .animation(.easeInOut(duration: 0.35).delay(noticed ? Double(i) * 0.035 : 0), value: noticed)
-                    .opacity(i < shown ? 1 : 0)
+    private var highlighted: AttributedString {
+        var a = AttributedString(capture.text)
+        for m in capture.marks {
+            if let r = a.range(of: m.phrase) {
+                a[r].backgroundColor = (m.kind == .filler ? HowStory.fillerColor : HowStory.grammarColor).opacity(0.28)
             }
         }
+        return a
     }
-}
-
-/// Types the words in one by one. Static in snapshots.
-@MainActor
-final class SpeechDemo: ObservableObject {
-    @Published var shown = 0
-    private var task: Task<Void, Never>?
-    func run(beat: Int, instant: Bool) {
-        task?.cancel()
-        if instant || beat >= 1 { shown = HowStory.spoken.count; return }
-        shown = 0
-        task = Task {
-            try? await Task.sleep(for: .seconds(0.9))
-            for i in 1...HowStory.spoken.count {
-                try? await Task.sleep(for: .milliseconds(190))
-                if Task.isCancelled { return }
-                shown = i
-            }
-        }
-    }
-}
-
-/// A small live waveform.
-struct MiniWave: View {
-    var active = true
-    @Environment(\.isSnapshot) private var snapshot
-    var body: some View {
-        TimelineView(.animation(paused: snapshot || !active)) { tl in
-            let t = tl.date.timeIntervalSinceReferenceDate
-            HStack(spacing: 3) {
-                ForEach(0..<26, id: \.self) { i in
-                    let w = active ? (sin(t * 6 + Double(i) * 0.8) * 0.5 + 0.5) * (sin(t * 2.4 + Double(i) * 0.35) * 0.3 + 0.7) : 0.1
-                    Capsule().fill(Theme.mark).frame(width: 3, height: 4 + CGFloat(w) * 16)
-                }
-            }
-            .frame(height: 22)
-        }
-    }
-}
-
-/// The window where the user is speaking (any app: here a chat with an AI).
-struct SpeakingWindow: View {
-    let beat: Int
-    @StateObject private var demo = SpeechDemo()
-    @Environment(\.isSnapshot) private var snapshot
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 7) {
-                ForEach([0xFF5F57, 0xFEBC2E, 0x28C840], id: \.self) { c in Circle().fill(Color(hex: UInt32(c))).frame(width: 11, height: 11) }
-                Spacer()
-                AppIcon(name: "chatgpt", size: 18).shadow(radius: 0)
-                Text("ChatGPT").font(.inter(12.5, .semibold)).foregroundStyle(Color(hex: 0x4C4A44))
-                Spacer()
-                Color.clear.frame(width: 47, height: 1)
-            }
-            .padding(.horizontal, 16).frame(height: 38)
-            .background(Color(hex: 0xF1E8D8))
-
-            VStack(alignment: .leading, spacing: 0) {
-                SpokenText(noticed: beat >= 1, fontSize: 16, shown: snapshot ? HowStory.spoken.count : demo.shown)
-                    .frame(maxWidth: .infinity, minHeight: 78, alignment: .topLeading)
-                Spacer(minLength: 8)
-                Group {
-                    if beat == 0 {
-                        HStack(spacing: 10) {
-                            MiniWave()
-                            Text("You're speaking").font(.inter(12, .medium)).foregroundStyle(Theme.mute)
-                        }
-                    } else {
-                        Label("Hindi words are never marked wrong", systemImage: "checkmark.circle.fill")
-                            .font(.inter(12, .medium)).foregroundStyle(Theme.primary)
-                    }
-                }
-                .frame(height: 24, alignment: .leading)
-            }
-            .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 14)
-            .frame(maxHeight: .infinity)
-            .background(Theme.panel)
-        }
-        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .shadow(color: .black.opacity(0.3), radius: 26, y: 14)
-        .task(id: beat) { demo.run(beat: beat, instant: snapshot) }
-    }
-}
-
-/// One thing Clapp watches. Greyed until it has "noticed" something.
-struct InsightRow: View {
-    let insight: HowStory.Insight
-    let lit: Bool
-    var compact = false
 
     var body: some View {
         HStack(spacing: 12) {
-            BrandIcon(name: insight.icon, size: compact ? 20 : 24)
-                .frame(width: compact ? 32 : 36, height: compact ? 32 : 36)
-                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.peach))
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    if let c = insight.legend { Circle().fill(c).frame(width: 7, height: 7) }
-                    Text(insight.title).font(.sora(compact ? 12.5 : 13.5, .semibold)).foregroundStyle(Theme.deep)
-                }
-                Text(lit ? insight.detail : "Listening…").font(.inter(compact ? 11.5 : 12)).foregroundStyle(Theme.mute)
-                    .lineLimit(1).minimumScaleFactor(0.85)
+            AppIcon(name: capture.app, size: 28)
+            Text(capture.time).font(.inter(11.5, .medium)).foregroundStyle(Theme.mute).frame(width: 34, alignment: .leading)
+            ZStack(alignment: .leading) {
+                Text(capture.text).opacity(noticed ? 0 : 1)
+                Text(highlighted).opacity(noticed ? 1 : 0)
             }
+            .font(.inter(13.5, .medium)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.85)
             Spacer(minLength: 0)
         }
-        .frame(height: compact ? 34 : 40)
-        .opacity(lit ? 1 : 0.4)
+        .padding(.horizontal, 14).frame(height: 46)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.side.opacity(0.7)))
     }
 }
 
-struct InsightsPanel: View {
+// MARK: Day
+
+struct DayPanel: View {
     let beat: Int
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            ForEach(Array(HowStory.insights.enumerated()), id: \.offset) { i, ins in
-                InsightRow(insight: ins, lit: beat >= 1)
-                    .animation(.easeOut(duration: 0.4).delay(beat >= 1 ? 0.25 + Double(i) * 0.14 : 0), value: beat)
-            }
-        }
-    }
-}
-
-/// The evening session: the user speaks every answer.
-struct SessionCard: View {
-    var dark = false
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text("TONIGHT · 7 PM").font(.inter(10.5, .bold)).tracking(1.1).foregroundStyle(dark ? Theme.mark : Theme.markInk)
-                Spacer()
-                Text("7 min").font(.inter(12, .semibold)).foregroundStyle(dark ? Theme.soft : Theme.mute)
-            }
-            Text("Say it out loud").font(.sora(20, .bold)).foregroundStyle(dark ? Theme.cream : Theme.deep)
-            VStack(alignment: .leading, spacing: 9) {
-                ForEach(Array(HowStory.session.enumerated()), id: \.offset) { _, t in
-                    HStack(spacing: 10) {
-                        Image(systemName: "mic.fill").font(.system(size: 10, weight: .semibold))
-                            .foregroundStyle(dark ? Theme.deep : Theme.primary)
-                            .frame(width: 24, height: 24).background(Circle().fill(dark ? Theme.soft : Theme.tint))
-                        Text(t).font(.inter(13, .medium)).foregroundStyle(dark ? Theme.cream.opacity(0.95) : Theme.ink)
-                            .lineLimit(1).minimumScaleFactor(0.8)
-                    }
-                }
-            }
-        }
-        .padding(20)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(dark ? Theme.deep : Theme.panel))
-        .shadow(color: .black.opacity(dark ? 0.3 : 0.2), radius: 22, y: 12)
-    }
-}
-
-/// The floating pill from the real product, telling the story in one line.
-struct StoryPill: View {
-    let beat: Int
-    private var dot: Color { beat == 0 ? Theme.mark : Theme.soft }
-    var body: some View {
-        HStack(spacing: 12) {
-            Circle().fill(dot).frame(width: 12, height: 12)
-                .overlay(Circle().strokeBorder(dot.opacity(0.35), lineWidth: 5).frame(width: 22, height: 22))
-            Text(HowStory.pill[min(beat, 2)]).font(.inter(13.5, .semibold)).foregroundStyle(.white).id(beat)
-                .transition(.opacity.combined(with: .offset(y: 4)))
-        }
-        .padding(.horizontal, 20).frame(height: 46)
-        .background(Capsule().fill(Color(hex: 0x1B1D1B)))
-        .overlay(Capsule().strokeBorder(Color.white.opacity(0.12)))
-        .shadow(color: .black.opacity(0.35), radius: 16, y: 8)
-    }
-}
-
-/// Three nodes on one line, lit up as the story advances.
-struct StoryLine: View {
-    let beat: Int
-    var body: some View {
-        HStack(alignment: .top, spacing: 0) {
-            ForEach(0..<3, id: \.self) { i in
-                VStack(spacing: 10) {
-                    HStack(spacing: 0) {
-                        Rectangle().fill(i == 0 ? .clear : (beat >= i ? Theme.deep : Theme.deep.opacity(0.12))).frame(height: 2)
-                        Circle().fill(beat >= i ? (i == 2 ? Theme.mark : Theme.deep) : Theme.side).frame(width: 14, height: 14)
-                            .overlay(Circle().strokeBorder(Theme.mark.opacity(beat == i ? 0.35 : 0), lineWidth: 6).frame(width: 24, height: 24))
-                        Rectangle().fill(i == 2 ? .clear : (beat > i ? Theme.deep : Theme.deep.opacity(0.12))).frame(height: 2)
-                    }
-                    .frame(height: 24)
-                    Text(HowStory.steps[i]).font(.inter(14, beat == i ? .semibold : .medium))
-                        .foregroundStyle(beat >= i ? Theme.deep : Theme.mute).multilineTextAlignment(.center)
-                }
-                .frame(maxWidth: .infinity)
-            }
-        }
-    }
-}
-
-// MARK: Layout A: stage
-
-struct HowStage: View {
-    let beat: Int
-
-    var body: some View {
-        VStack(spacing: 20) {
-            VStack(spacing: 8) {
-                Text("How Clappin works").font(.sora(38, .bold)).tracking(-1.3).foregroundStyle(Theme.deep)
-                Text("Not a text fixer. Clappin coaches how you speak, then trains your voice every evening.")
-                    .font(.inter(16.5)).foregroundStyle(Theme.mute)
-            }
-            ZStack {
-                RoundedRectangle(cornerRadius: 36, style: .continuous).fill(Theme.deep)
-                RadialGradient(colors: [Theme.mark.opacity(0.2), .clear], center: .topTrailing, startRadius: 0, endRadius: 460)
-                    .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
-
-                VStack(spacing: 0) {
-                    VStack(spacing: 8) {
-                        LogoDock(size: 42)
-                        Text("Works in every app you already use").font(.inter(12, .medium)).foregroundStyle(Theme.soft)
-                    }
-                    .padding(.top, 22)
-
-                    HStack(alignment: .top, spacing: 18) {
-                        SpeakingWindow(beat: beat).frame(width: 480, height: 206)
-                        ZStack {
-                            VStack(alignment: .leading, spacing: 10) {
-                                Text("WHAT CLAPP NOTICES").font(.inter(10.5, .bold)).tracking(1.1).foregroundStyle(Theme.primary)
-                                InsightsPanel(beat: beat)
-                            }
-                            .padding(18).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
-                            .shadow(color: .black.opacity(0.2), radius: 20, y: 10)
-                            .opacity(beat >= 2 ? 0 : 1).scaleEffect(beat >= 2 ? 0.96 : 1)
-
-                            SessionCard().frame(maxHeight: .infinity)
-                                .opacity(beat >= 2 ? 1 : 0).offset(y: beat >= 2 ? 0 : 14).rotationEffect(.degrees(beat >= 2 ? 1.2 : 0))
-                        }
-                        .frame(width: 330, height: 206)
-                    }
-                    .padding(.top, 16)
-
-                    Spacer(minLength: 0)
-                    StoryPill(beat: beat).padding(.bottom, 20)
-                }
-            }
-            .frame(width: 900, height: 408)
-            StoryLine(beat: beat).frame(width: 780)
-        }
-    }
-}
-
-// MARK: Layout B: collage
-
-struct HowCollage: View {
-    let beat: Int
-    @StateObject private var demo = SpeechDemo()
     @Environment(\.isSnapshot) private var snapshot
+    @State private var rowsShown = 0
+
+    private var shown: Int { snapshot ? HowStory.captures.count : rowsShown }
 
     var body: some View {
-        HStack(spacing: 52) {
-            VStack(alignment: .leading, spacing: 26) {
-                Text("How Clappin\nworks").font(.sora(46, .bold)).tracking(-1.6).foregroundStyle(Theme.deep)
-                Text("Not a text fixer. Clappin coaches how you speak, then trains your voice every evening.")
-                    .font(.inter(15)).lineSpacing(3).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(0..<3, id: \.self) { i in
-                        HStack(spacing: 14) {
-                            Text("\(i + 1)").font(.sora(13, .bold)).foregroundStyle(beat >= i ? Theme.cream : Theme.mute)
-                                .frame(width: 30, height: 30)
-                                .background(Circle().fill(beat >= i ? (i == 2 ? Theme.mark : Theme.deep) : Theme.side))
-                            Text(HowStory.steps[i]).font(.inter(15.5, beat == i ? .semibold : .regular))
-                                .foregroundStyle(beat >= i ? Theme.deep : Theme.mute)
-                        }
-                    }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "sun.max.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.mark)
+                Text("DURING YOUR DAY").font(.inter(11.5, .bold)).tracking(1.3).foregroundStyle(Theme.deep)
+            }
+            Text("Just talk. Clapp listens.").font(.sora(26, .bold)).tracking(-0.6).foregroundStyle(Theme.deep).padding(.top, 12)
+            Text("Hold your shortcut in any app. Nothing changes in your day.")
+                .font(.inter(14.5)).foregroundStyle(Theme.mute).padding(.top, 6)
+
+            LogoDock(size: 27).padding(.top, 20)
+
+            Text("CAPTURED TODAY").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.mute).padding(.top, 22)
+            VStack(spacing: 8) {
+                ForEach(Array(HowStory.captures.enumerated()), id: \.offset) { i, c in
+                    CaptureRow(capture: c, noticed: beat >= 1)
+                        .opacity(i < shown ? 1 : 0).offset(y: i < shown ? 0 : 8)
+                        .animation(.easeOut(duration: 0.45), value: shown)
                 }
             }
-            .frame(width: 320, alignment: .leading)
+            .padding(.top, 10)
 
-            ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.tint)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("ANY APP").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.mute)
-                    LogoGrid(size: 38)
-                }
-                .padding(18)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
-                .shadow(color: Theme.deep.opacity(0.15), radius: 18, y: 10)
-                .rotationEffect(.degrees(-3))
-                .offset(x: 24, y: 22)
-
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("AS YOU SPEAK").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.mute)
-                    SpokenText(noticed: beat >= 1, fontSize: 13, shown: snapshot ? HowStory.spoken.count : demo.shown)
-                    Rectangle().fill(Theme.line).frame(height: 1)
-                    ForEach(Array(HowStory.insights.prefix(3).enumerated()), id: \.offset) { _, ins in
-                        InsightRow(insight: ins, lit: beat >= 1, compact: true)
-                    }
-                }
-                .padding(20).frame(width: 360, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
-                .shadow(color: Theme.deep.opacity(0.18), radius: 22, y: 12)
-                .offset(x: 150, y: 236)
-
-                SessionCard(dark: true).frame(width: 268).rotationEffect(.degrees(3))
-                    .offset(x: 330, y: 26)
-                    .opacity(beat >= 2 ? 1 : 0).offset(y: beat >= 2 ? 0 : -16)
+            Spacer(minLength: 16)
+            HStack(spacing: 8) {
+                Image(systemName: beat >= 1 ? "checkmark.circle.fill" : "waveform").font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(beat >= 1 ? Theme.primary : Theme.mute)
+                Text(beat >= 1 ? "Clapp spots your patterns. You do nothing extra." : "Clapp listens only while you hold the key.")
+                    .font(.inter(13, .medium)).foregroundStyle(beat >= 1 ? Theme.primary : Theme.mute)
+                    .id(beat >= 1).transition(.opacity)
             }
-            .frame(width: 640, height: 500)
-            .task(id: beat) { demo.run(beat: beat, instant: snapshot) }
         }
-        .padding(.horizontal, 40)
+        .padding(30).frame(width: 500, alignment: .topLeading).frame(maxHeight: .infinity, alignment: .top)
+        .background(RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Theme.panel))
+        .overlay(RoundedRectangle(cornerRadius: 34, style: .continuous).strokeBorder(Theme.line))
+        .shadow(color: Theme.shadow, radius: beat >= 2 ? 8 : 24, y: beat >= 2 ? 4 : 14)
+        .opacity(beat >= 2 ? 0.62 : 1)
+        .task {
+            guard !snapshot else { return }
+            for i in 1...HowStory.captures.count {
+                try? await Task.sleep(for: .seconds(i == 1 ? 0.7 : 1.1))
+                rowsShown = i
+            }
+        }
+    }
+}
+
+// MARK: Link between day and evening
+
+struct EveningLink: View {
+    let beat: Int
+    var body: some View {
+        ZStack {
+            Capsule().fill(Theme.deep.opacity(0.12)).frame(height: 3)
+            GeometryReader { g in
+                Capsule().fill(Theme.mark).frame(width: beat >= 1 ? g.size.width : 0, height: 3)
+                    .frame(maxHeight: .infinity)
+            }
+            VStack(spacing: 6) {
+                Text("7 pm").font(.sora(13, .bold)).foregroundStyle(beat >= 2 ? Color(hex: 0x1E2A24) : Theme.mute)
+                    .frame(width: 52, height: 52)
+                    .background(Circle().fill(beat >= 2 ? Theme.mark : Theme.side))
+                    .overlay(Circle().strokeBorder(Theme.mark.opacity(beat >= 2 ? 0.35 : 0), lineWidth: 7).frame(width: 64, height: 64))
+            }
+        }
+        .frame(width: 74)
+    }
+}
+
+// MARK: Evening
+
+struct EveningPanel: View {
+    let beat: Int
+    private var on: Bool { beat >= 2 }
+
+    private let rows: [(icon: String, title: String, detail: String)] = [
+        ("icon-filler-words", "Filler words", "“basically” ×14"),
+        ("icon-grammar", "Grammar", "“I am wanting” ×3"),
+        ("icon-pace", "Pace", "172 words a minute")
+    ]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Image(systemName: "moon.stars.fill").font(.system(size: 13, weight: .semibold)).foregroundStyle(Theme.mark)
+                Text("IN THE EVENING").font(.inter(11.5, .bold)).tracking(1.3).foregroundStyle(Theme.soft)
+            }
+            Text("Then Clapp coaches you.").font(.sora(26, .bold)).tracking(-0.6).foregroundStyle(Theme.cream).padding(.top, 12)
+            Text("A short wrap-up, then 7 minutes of practice from your own sentences.")
+                .font(.inter(14.5)).lineSpacing(2).foregroundStyle(Theme.cream.opacity(0.78)).padding(.top, 6)
+                .fixedSize(horizontal: false, vertical: true)
+
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("Your day in words").font(.sora(14, .bold)).foregroundStyle(Theme.deep)
+                    Spacer()
+                    Text("Wrap-up").font(.inter(11.5, .semibold)).foregroundStyle(Theme.markInk)
+                }
+                ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
+                    HStack(spacing: 12) {
+                        BrandIcon(name: r.icon, size: 22).frame(width: 34, height: 34)
+                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.peach))
+                        Text(r.title).font(.sora(13.5, .semibold)).foregroundStyle(Theme.deep)
+                        Spacer()
+                        Text(r.detail).font(.inter(12.5, .medium)).foregroundStyle(Theme.mute)
+                    }
+                    .offset(y: on ? 0 : 5)
+                    .animation(.easeOut(duration: 0.4).delay(on ? 0.2 + Double(i) * 0.12 : 0), value: on)
+                }
+            }
+            .padding(18).background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
+            .padding(.top, 22)
+
+            Spacer(minLength: 0)
+
+            HStack(spacing: 12) {
+                Image(systemName: "mic.fill").font(.system(size: 14, weight: .semibold))
+                    .frame(width: 34, height: 34).background(Circle().fill(Color(hex: 0x1E2A24).opacity(0.12)))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Start your 7-minute session").font(.sora(14, .bold))
+                    Text("You say every answer out loud").font(.inter(12))
+                }
+                Spacer()
+                Image(systemName: "arrow.right").font(.system(size: 13, weight: .bold))
+            }
+            .foregroundStyle(Color(hex: 0x1E2A24))
+            .padding(.horizontal, 14).frame(height: 58)
+            .background(Capsule().fill(Theme.mark))
+        }
+        .padding(30).frame(width: 500, alignment: .topLeading).frame(maxHeight: .infinity, alignment: .top)
+        .background(
+            ZStack {
+                RoundedRectangle(cornerRadius: 34, style: .continuous).fill(Theme.deep)
+                RadialGradient(colors: [Theme.mark.opacity(on ? 0.22 : 0), .clear], center: .topTrailing, startRadius: 0, endRadius: 360)
+                    .clipShape(RoundedRectangle(cornerRadius: 34, style: .continuous))
+            }
+        )
+        .shadow(color: Theme.deep.opacity(on ? 0.28 : 0.1), radius: on ? 30 : 12, y: on ? 18 : 8)
+        .opacity(on ? 1 : 0.5)
     }
 }
 
