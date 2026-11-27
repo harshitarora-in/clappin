@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--deep:#153D32;--primary:#286B50;--soft:#A9C7AE;--tint:#E4EDE3;--cream:#F6F2E9;--side:#EEEAE0;--panel:#FFFDF9;--ink:#242622;--mute:#62675F;--faint:#8B9189;--line:rgba(36,38,34,.1);--mark:#E98768;--markInk:#A84E31}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#D9D4C8;font-family:Inter,system-ui,sans-serif;font-size:13px;color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:var(--primary)}a:hover{color:var(--deep)}
+button{font-family:inherit;font-size:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes sheet{from{transform:translateX(16px);opacity:0}to{transform:none;opacity:1}}
+@keyframes rec{0%{box-shadow:0 0 0 0 rgba(233,135,104,.5)}100%{box-shadow:0 0 0 14px rgba(233,135,104,0)}}
+@keyframes blink{0%,100%{opacity:.3}50%{opacity:1}}
+</style>
+</helmet>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;">
+<div data-screen-label="Clappin window" style="width:min(1280px,calc(100vw - 48px));height:min(840px,calc(100vh - 48px));min-height:620px;background:var(--cream);border-radius:12px;box-shadow:0 28px 70px rgba(21,30,25,.25),0 0 0 .5px rgba(0,0,0,.25);overflow:hidden;display:flex;position:relative;">
+
+<sc-if value="{{ isOnboarding }}" hint-placeholder-val="{{ false }}">
+<div data-screen-label="01 Onboarding" style="flex:1;display:flex;flex-direction:column;position:relative;min-width:0;">
+  <div style="height:52px;flex-shrink:0;display:flex;align-items:center;padding:0 20px;gap:8px;">
+    <span style="width:12px;height:12px;border-radius:50%;background:#EE6A5F;"></span><span style="width:12px;height:12px;border-radius:50%;background:#F5BE4F;"></span><span style="width:12px;height:12px;border-radius:50%;background:#62C454;"></span>
+    <div style="flex:1;display:flex;justify-content:center;">
+      <sc-if value="{{ obShowProgress }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:6px;align-items:center;"><sc-for list="{{ obSegs }}" as="sg" hint-placeholder-count="4"><span style="width:28px;height:3px;border-radius:2px;background:{{ sg.bg }};transition:background .25s;"></span></sc-for></div>
+      </sc-if>
+    </div>
+    <button onClick="{{ skipOnboarding }}" style="border:none;background:none;color:var(--mute);cursor:pointer;padding:4px 2px;width:84px;text-align:right;" style-hover="color:var(--ink);">Skip</button>
+  </div>
+
+  <div style="flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:0 32px;">
+    <div style="flex:1;width:100%;max-width:520px;display:flex;flex-direction:column;justify-content:safe center;padding:32px 0;">
+
+    <sc-if value="{{ ob0 }}" hint-placeholder-val="{{ true }}">
+    <div style="display:flex;flex-direction:column;gap:32px;animation:fadeIn .35s ease;">
+      <div style="display:flex;align-items:center;gap:8px;color:var(--deep);">
+        <svg width="22" height="22" viewBox="0 0 32 32"><rect x="6" y="9" width="9" height="18" rx="4.5" transform="rotate(-18 10.5 18)" fill="currentColor"></rect><rect x="15" y="8" width="9" height="18" rx="4.5" transform="rotate(14 19.5 17)" fill="currentColor" opacity=".55"></rect></svg>
+        <span style="font-family:Sora;font-weight:600;font-size:16px;letter-spacing:-.02em;">clappin</span>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <h1 style="font-family:Sora;font-weight:600;font-size:34px;line-height:1.15;letter-spacing:-.025em;margin:0;text-wrap:balance;">Your everyday conversations can make you a better communicator.</h1>
+        <p style="margin:0;font-size:15px;line-height:1.55;color:var(--mute);text-wrap:pretty;">Clappin listens to how you already speak — to AI, in emails, in calls — and each evening shows you what to fix, using your own words.</p>
+      </div>
+      <div style="border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0;display:flex;flex-direction:column;gap:14px;">
+        <span style="font-size:12px;color:var(--mute);">Something you said today, 11:42 am</span>
+        <p style="margin:0;font-family:Sora;font-size:18px;line-height:1.75;">“So <span style="border-bottom:2px solid var(--mark);">basically</span><sup style="font-family:Inter;font-size:10px;font-weight:600;color:var(--markInk);">1</sup>, yesterday I <span style="border-bottom:2px solid var(--mark);">send</span><sup style="font-family:Inter;font-size:10px;font-weight:600;color:var(--markInk);">2</sup> the draft to Priya.”</p>
+        <div style="display:grid;grid-template-columns:16px 1fr;gap:6px 8px;font-size:13px;line-height:1.45;">
+          <span style="font-weight:600;color:var(--markInk);">1</span><span>Filler word. You said it 18 times today.</span>
+          <span style="font-weight:600;color:var(--markInk);">2</span><span>Finished action, so “sent”. A pattern in your emails.</span>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ ob1 }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:24px;animation:fadeIn .3s ease;">
+      <div style="display:flex;flex-direction:column;gap:8px;"><h2 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">What do you want to work on first?</h2><p style="margin:0;font-size:14px;color:var(--mute);line-height:1.5;">Your wrap-ups will lead with this. You can change it later.</p></div>
+      <div style="background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;">
+        <sc-for list="{{ goalsList }}" as="g" hint-placeholder-count="6">
+          <button onClick="{{ g.pick }}" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px;border:none;border-top:1px solid {{ g.line }};background:{{ g.bg }};cursor:pointer;text-align:left;" style-hover="background:rgba(40,107,80,.05);">
+            <span style="width:18px;font-size:12px;color:var(--faint);font-variant-numeric:tabular-nums;">{{ g.n }}</span>
+            <div style="flex:1;display:flex;flex-direction:column;gap:1px;"><span style="font-size:14px;font-weight:500;">{{ g.title }}</span><span style="font-size:12.5px;color:var(--mute);">{{ g.desc }}</span></div>
+            <span style="color:var(--primary);opacity:{{ g.op }};">{{ i.check }}</span>
+          </button>
+        </sc-for>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ ob2 }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:24px;animation:fadeIn .3s ease;">
+      <div style="display:flex;flex-direction:column;gap:8px;"><h2 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">How do you usually speak?</h2><p style="margin:0;font-size:14px;color:var(--mute);line-height:1.5;">Clappin coaches spoken English. Hindi words are understood, never marked as mistakes.</p></div>
+      <div style="background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;">
+        <sc-for list="{{ speakOpts }}" as="o" hint-placeholder-count="3">
+          <button onClick="{{ o.pick }}" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px;border:none;border-top:1px solid {{ o.line }};background:{{ o.bg }};cursor:pointer;text-align:left;" style-hover="background:rgba(40,107,80,.05);">
+            <span style="width:18px;font-size:12px;color:var(--faint);">{{ o.n }}</span>
+            <div style="flex:1;display:flex;flex-direction:column;gap:1px;"><span style="font-size:14px;font-weight:500;">{{ o.title }}</span><span style="font-size:12.5px;color:var(--mute);">{{ o.desc }}</span></div>
+            <span style="color:var(--primary);opacity:{{ o.op }};">{{ i.check }}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;">
+          <span style="font-size:14px;font-weight:500;">Explain feedback in</span>
+          <div style="display:flex;background:rgba(36,38,34,.07);border-radius:7px;padding:2px;">
+            <sc-for list="{{ fbOpts }}" as="f" hint-placeholder-count="2"><button onClick="{{ f.go }}" style="border:none;border-radius:5px;padding:5px 14px;font-size:12.5px;font-weight:500;cursor:pointer;background:{{ f.segBg }};box-shadow:{{ f.segShadow }};">{{ f.label }}</button></sc-for>
+          </div>
+        </div>
+        <p style="margin:0;font-size:13px;line-height:1.55;color:var(--mute);padding-left:12px;border-left:2px solid var(--soft);">{{ fbMsg }}</p>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ ob3 }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:24px;animation:fadeIn .3s ease;">
+      <div style="display:flex;flex-direction:column;gap:8px;"><h2 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">Pick a shortcut to start listening</h2><p style="margin:0;font-size:14px;color:var(--mute);line-height:1.5;">Use it in any app. Clappin hears nothing until you press it.</p></div>
+      <div style="background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;">
+        <sc-for list="{{ shortcutOpts }}" as="o" hint-placeholder-count="3">
+          <button onClick="{{ o.pick }}" style="width:100%;display:flex;align-items:center;gap:14px;padding:12px 14px;border:none;border-top:1px solid {{ o.line }};background:{{ o.bg }};cursor:pointer;text-align:left;" style-hover="background:rgba(40,107,80,.05);">
+            <div style="display:flex;gap:3px;width:104px;"><sc-for list="{{ o.keys }}" as="k" hint-placeholder-count="2"><span style="min-width:24px;height:22px;padding:0 6px;border-radius:5px;background:var(--cream);border:1px solid rgba(36,38,34,.18);box-shadow:0 1px 0 rgba(36,38,34,.18);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;">{{ k.k }}</span></sc-for></div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:1px;"><span style="font-size:14px;font-weight:500;">{{ o.title }}</span><span style="font-size:12.5px;color:var(--mute);">{{ o.desc }}</span></div>
+            <span style="color:var(--primary);opacity:{{ o.op }};">{{ i.check }}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div style="display:flex;align-items:center;gap:12px;">
+          <button onClick="{{ tryToggle }}" style="display:flex;align-items:center;gap:8px;border:1px solid {{ tryBorder }};background:{{ tryBg }};color:{{ tryFg }};border-radius:7px;padding:7px 12px;font-size:13px;font-weight:500;cursor:pointer;animation:{{ tryAnim }};"><span style="width:8px;height:8px;border-radius:50%;background:{{ tryDot }};"></span>{{ tryBtn }}</button>
+          <span style="font-size:12.5px;color:var(--mute);">{{ tryHint }}</span>
+        </div>
+        <sc-if value="{{ tryDone }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:6px;padding-left:12px;border-left:2px solid var(--soft);animation:fadeIn .3s ease;">
+            <span style="font-family:Sora;font-size:15px;line-height:1.6;">“So <span style="border-bottom:2px solid var(--mark);">basically</span>, I’ll send the deck tomorrow.”</span>
+            <span style="font-size:12.5px;color:var(--mute);">One filler word. This is what your wrap-up picks up on.</span>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ ob4 }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:24px;animation:fadeIn .3s ease;">
+      <div style="display:flex;flex-direction:column;gap:8px;"><h2 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">Allow microphone access</h2><p style="margin:0;font-size:14px;color:var(--mute);line-height:1.5;">Needed for pronunciation and pace. Grammar and vocabulary only need the transcript.</p></div>
+      <div style="display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.5;">
+        <div style="display:flex;gap:12px;"><span style="color:var(--primary);padding-top:1px;">{{ i.check }}</span><span>Listens only while you use your shortcut.</span></div>
+        <div style="display:flex;gap:12px;"><span style="color:var(--primary);padding-top:1px;">{{ i.check }}</span><span>Audio is analysed on this Mac, then deleted.</span></div>
+        <div style="display:flex;gap:12px;"><span style="color:var(--primary);padding-top:1px;">{{ i.check }}</span><span>Pause anytime from the menu bar.</span></div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--line);border-radius:10px;">
+        <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;">
+          <div style="flex:1;display:flex;flex-direction:column;gap:1px;"><span style="font-size:14px;font-weight:500;">Microphone</span><span style="font-size:12.5px;color:var(--mute);">{{ micStatus }}</span></div>
+          <button onClick="{{ allowMic }}" style="border:1px solid {{ micBorder }};background:{{ micBg }};color:{{ micFg }};border-radius:7px;padding:6px 12px;font-size:13px;font-weight:500;cursor:pointer;">{{ micBtn }}</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;padding:12px 14px;border-top:1px solid var(--line);">
+          <div style="flex:1;display:flex;flex-direction:column;gap:1px;"><span style="font-size:14px;font-weight:500;">Also listen during calls</span><span style="font-size:12.5px;color:var(--mute);">When your mic is on in Zoom, Google Meet or ChatGPT voice. Optional.</span></div>
+          <button onClick="{{ autoTg.toggle }}" style="width:34px;height:20px;border-radius:10px;border:none;background:{{ autoTg.bg }};position:relative;cursor:pointer;padding:0;flex-shrink:0;transition:background .2s;"><span style="position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transform:translateX({{ autoTg.x }});transition:transform .2s;"></span></button>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+
+    <sc-if value="{{ ob5 }}" hint-placeholder-val="{{ false }}">
+    <div style="display:flex;flex-direction:column;gap:28px;animation:fadeIn .3s ease;">
+      <sc-if value="{{ showMascot }}" hint-placeholder-val="{{ true }}">
+        <svg width="44" height="44" viewBox="0 0 64 64"><rect x="10" y="12" width="44" height="44" rx="20" fill="var(--primary)"></rect><rect x="23.5" y="29" width="4.2" height="7.5" rx="2.1" fill="var(--cream)"></rect><rect x="36.3" y="29" width="4.2" height="7.5" rx="2.1" fill="var(--cream)"></rect></svg>
+      </sc-if>
+      <div style="display:flex;flex-direction:column;gap:8px;"><h2 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">You’re set, Alex.</h2><p style="margin:0;font-size:14px;color:var(--mute);line-height:1.5;">Talk as you normally would. Here’s what happens next.</p></div>
+      <div style="display:grid;grid-template-columns:72px 1fr;gap:14px 16px;font-size:13.5px;line-height:1.45;">
+        <span style="color:var(--mute);">All day</span><span>Press <b style="font-weight:600;">{{ keysStr }}</b> when you speak to AI, dictate, or practise.</span>
+        <span style="color:var(--mute);">{{ remind }}</span><span>Your wrap-up: what went well, and up to four things to fix.</span>
+        <span style="color:var(--mute);">7 min</span><span>A short session built from your own sentences.</span>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;border-top:1px solid var(--line);padding-top:18px;">
+        <span style="font-size:14px;font-weight:500;">Wrap-up time</span>
+        <div style="display:flex;background:rgba(36,38,34,.07);border-radius:7px;padding:2px;">
+          <sc-for list="{{ remindOpts }}" as="f" hint-placeholder-count="4"><button onClick="{{ f.go }}" style="border:none;border-radius:5px;padding:5px 12px;font-size:12.5px;font-weight:500;cursor:pointer;background:{{ f.segBg }};box-shadow:{{ f.segShadow }};">{{ f.label }}</button></sc-for>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+    </div>
+  </div>
+
+  <div style="flex-shrink:0;display:flex;justify-content:center;padding:0 32px 28px;">
+    <div style="width:100%;max-width:520px;display:flex;align-items:center;gap:12px;">
+      <sc-if value="{{ obShowBack }}" hint-placeholder-val="{{ false }}"><button onClick="{{ obBack }}" style="border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px;font-size:13.5px;cursor:pointer;" style-hover="background:#fff;">Back</button></sc-if>
+      <div style="flex:1;"></div>
+      <span style="font-size:12px;color:var(--faint);">Return ↵</span>
+      <button onClick="{{ obPrimary }}" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;min-width:120px;" style-hover="background:var(--deep);">{{ obCta }}</button>
+    </div>
+  </div>
+
+  <sc-if value="{{ micPrompt }}" hint-placeholder-val="{{ false }}">
+  <div style="position:absolute;inset:0;background:rgba(21,30,25,.18);display:flex;align-items:flex-start;justify-content:center;padding-top:120px;z-index:10;">
+    <div style="width:260px;background:#F3F1EC;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.3),0 0 0 .5px rgba(0,0,0,.2);padding:20px 16px 14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;animation:fadeIn .15s ease;">
+      <span style="width:48px;height:48px;border-radius:11px;background:var(--deep);color:var(--cream);display:flex;align-items:center;justify-content:center;"><svg width="28" height="28" viewBox="0 0 32 32"><rect x="6" y="9" width="9" height="18" rx="4.5" transform="rotate(-18 10.5 18)" fill="currentColor"></rect><rect x="15" y="8" width="9" height="18" rx="4.5" transform="rotate(14 19.5 17)" fill="currentColor" opacity=".55"></rect></svg></span>
+      <span style="font-size:13px;font-weight:600;line-height:1.35;">“Clappin” would like to access the microphone.</span>
+      <span style="font-size:11.5px;color:var(--mute);line-height:1.4;">Clappin listens only when you use your shortcut.</span>
+      <div style="display:flex;gap:8px;width:100%;padding-top:8px;">
+        <button onClick="{{ micDeny }}" style="flex:1;border:none;border-radius:6px;padding:6px;font-size:13px;background:rgba(36,38,34,.1);cursor:pointer;">Don’t Allow</button>
+        <button onClick="{{ micAllow }}" style="flex:1;border:none;border-radius:6px;padding:6px;font-size:13px;font-weight:500;background:#2F7CF6;color:#fff;cursor:pointer;">Allow</button>
+      </div>
+    </div>
+  </div>
+  </sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{ isApp }}" hint-placeholder-val="{{ true }}">
+<aside style="width:208px;flex-shrink:0;background:var(--side);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:0 10px 10px;">
+  <div style="height:52px;display:flex;align-items:center;gap:8px;padding:0 10px;flex-shrink:0;">
+    <span style="width:12px;height:12px;border-radius:50%;background:#EE6A5F;"></span><span style="width:12px;height:12px;border-radius:50%;background:#F5BE4F;"></span><span style="width:12px;height:12px;border-radius:50%;background:#62C454;"></span>
+  </div>
+  <nav style="display:flex;flex-direction:column;gap:1px;padding-top:4px;">
+    <sc-for list="{{ nav }}" as="n" hint-placeholder-count="6">
+      <button onClick="{{ n.go }}" title="{{ n.hint }}" style="display:flex;align-items:center;gap:9px;border:none;background:{{ n.bg }};color:{{ n.fg }};font-weight:{{ n.weight }};font-size:13px;padding:6px 10px;border-radius:6px;cursor:pointer;text-align:left;" style-hover="background:rgba(36,38,34,.06);">
+        <span style="width:16px;height:16px;display:flex;align-items:center;justify-content:center;opacity:.8;">{{ n.icon }}</span>{{ n.label }}
+      </button>
+    </sc-for>
+  </nav>
+  <div style="flex:1;"></div>
+  <button onClick="{{ toggleMenu }}" style="display:flex;align-items:center;gap:9px;border:none;background:{{ menuBtnBg }};padding:8px 10px;border-radius:6px;cursor:pointer;text-align:left;" style-hover="background:rgba(36,38,34,.06);">
+    <span style="width:7px;height:7px;border-radius:50%;background:{{ menuDot }};flex-shrink:0;"></span>
+    <div style="flex:1;display:flex;flex-direction:column;"><span style="font-size:12.5px;font-weight:500;">{{ listenTitle }}</span><span style="font-size:11.5px;color:var(--mute);">{{ listenSub }}</span></div>
+  </button>
+</aside>
+
+<main style="flex:1;min-width:0;display:flex;flex-direction:column;position:relative;">
+  <div style="height:52px;flex-shrink:0;display:flex;align-items:center;gap:12px;padding:0 24px;border-bottom:1px solid var(--line);">
+    <span style="font-size:14px;font-weight:600;">{{ topTitle }}</span>
+    <div style="flex:1;"></div>
+    <sc-if value="{{ isWrapup }}" hint-placeholder-val="{{ false }}">
+      <div style="display:flex;align-items:center;gap:2px;">
+        <button onClick="{{ dayPrev }}" style="border:none;background:none;width:26px;height:26px;border-radius:6px;cursor:pointer;opacity:{{ prevOp }};display:flex;align-items:center;justify-content:center;transform:scaleX(-1);" style-hover="background:rgba(36,38,34,.06);">{{ i.chevron }}</button>
+        <span style="font-size:13px;font-weight:500;min-width:96px;text-align:center;">{{ day.tab }}</span>
+        <button onClick="{{ dayNext }}" style="border:none;background:none;width:26px;height:26px;border-radius:6px;cursor:pointer;opacity:{{ nextOp }};display:flex;align-items:center;justify-content:center;" style-hover="background:rgba(36,38,34,.06);">{{ i.chevron }}</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showToolbarSession }}" hint-placeholder-val="{{ true }}">
+      <button onClick="{{ startSession }}" style="background:var(--primary);color:#fff;border:none;border-radius:7px;padding:6px 12px;font-size:12.5px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);">{{ sessionCta }}</button>
+    </sc-if>
+  </div>
+  <div ref="{{ scrollRef }}" style="flex:1;overflow:auto;">
+
+  <sc-if value="{{ isToday }}" hint-placeholder-val="{{ true }}">
+  <div data-screen-label="04 Today" style="max-width:880px;margin:0 auto;padding:36px 40px 56px;display:flex;flex-direction:column;gap:36px;animation:fadeIn .3s ease;">
+    <div style="display:flex;flex-direction:column;gap:6px;">
+      <h1 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">Good evening, Alex.</h1>
+      <p style="margin:0;font-size:14px;color:var(--mute);">Friday, 27 November · 42 min spoken across 18 conversations · 3,240 words</p>
+    </div>
+
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+      <div style="flex:1 1 320px;display:flex;flex-direction:column;gap:4px;">
+        <span style="font-size:15px;font-weight:600;">{{ ctaTitle }}</span>
+        <span style="font-size:13.5px;color:var(--mute);line-height:1.5;">{{ ctaBody }}</span>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button onClick="{{ goWrapup }}" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);">Review my day</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:40px;align-items:start;">
+      <section style="display:flex;flex-direction:column;gap:10px;grid-column:span 2;min-width:0;">
+        <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">Worth your attention</h2>
+        <div style="border-top:1px solid var(--line);">
+          <sc-for list="{{ focusRows }}" as="f" hint-placeholder-count="4">
+            <button onClick="{{ f.open }}" style="width:100%;display:grid;grid-template-columns:104px minmax(0,1fr) auto 16px;gap:16px;align-items:center;padding:13px 4px;border:none;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;" style-hover="background:rgba(36,38,34,.03);">
+              <span style="font-size:12.5px;color:var(--mute);">{{ f.kind }}</span>
+              <span style="font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ f.title }}</span>
+              <span style="font-size:12.5px;color:var(--mute);">{{ f.meta }}</span>
+              <span style="color:var(--faint);">{{ i14.chevron }}</span>
+            </button>
+          </sc-for>
+        </div>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:10px;min-width:0;">
+        <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">This week</h2>
+        <div style="border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:16px;">
+          <div style="display:flex;justify-content:space-between;">
+            <sc-for list="{{ weekDays }}" as="d" hint-placeholder-count="7"><div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:var(--mute);">{{ d.l }}</span><span style="width:24px;height:24px;border-radius:50%;background:{{ d.bg }};border:1.5px {{ d.bs }} {{ d.border }};color:#fff;display:flex;align-items:center;justify-content:center;">{{ d.mark }}</span></div></sc-for>
+          </div>
+          <span style="font-size:13px;line-height:1.5;">{{ weekText }}</span>
+          <span style="font-size:13px;line-height:1.5;color:var(--mute);">“Basically” fell from 26 on Monday to 18 today.</span>
+        </div>
+      </section>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isWrapup }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="05 Daily Wrap-up" style="max-width:880px;margin:0 auto;padding:40px 40px 64px;display:flex;flex-direction:column;gap:44px;animation:fadeIn .3s ease;">
+    <header style="display:flex;flex-direction:column;gap:8px;">
+      <h1 style="font-family:Sora;font-weight:600;font-size:30px;letter-spacing:-.025em;margin:0;">Your day in words.</h1>
+      <p style="margin:0;font-size:14px;color:var(--mute);">{{ day.long }} · {{ day.min }} min · {{ day.conv }} conversations · {{ day.words }} words · busiest {{ day.period }}</p>
+    </header>
+
+    <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px 48px;align-items:start;">
+      <div style="display:flex;flex-direction:column;gap:12px;min-width:0;">
+        <span style="font-size:12.5px;color:var(--mute);">Email dictation, 11:42 am</span>
+        <p style="margin:0;font-family:Sora;font-size:21px;line-height:1.75;letter-spacing:-.005em;text-wrap:pretty;">“So <span onClick="{{ openFill }}" style="border-bottom:2px solid var(--mark);cursor:pointer;">basically</span><sup style="font-family:Inter;font-size:10.5px;font-weight:600;color:var(--markInk);padding-left:1px;">1</sup>, yesterday I <span onClick="{{ openGram }}" style="border-bottom:2px solid var(--mark);cursor:pointer;">send</span><sup style="font-family:Inter;font-size:10.5px;font-weight:600;color:var(--markInk);padding-left:1px;">2</sup> the draft to Priya, and I <span onClick="{{ openPron }}" style="border-bottom:2px dashed var(--mark);cursor:pointer;">particularly</span><sup style="font-family:Inter;font-size:10.5px;font-weight:600;color:var(--markInk);padding-left:1px;">3</sup> wanted her to look at pricing, because <span onClick="{{ openClar }}" style="background:rgba(233,135,104,.12);cursor:pointer;">pricing is the part where, like, the numbers and the plans and everything is kind of explained</span><sup style="font-family:Inter;font-size:10.5px;font-weight:600;color:var(--markInk);padding-left:1px;">4</sup>.”</p>
+        <span style="font-size:12px;color:var(--mute);">Dashed: heard in audio. Click any mark for details.</span>
+      </div>
+      <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-top:1px solid var(--line);">
+        <sc-for list="{{ notes }}" as="n" hint-placeholder-count="4">
+          <li style="border-bottom:1px solid var(--line);">
+            <button onClick="{{ n.open }}" style="width:100%;display:grid;grid-template-columns:18px minmax(0,1fr) 14px;gap:10px;padding:12px 2px;border:none;background:none;cursor:pointer;text-align:left;align-items:start;" style-hover="background:rgba(36,38,34,.03);">
+              <span style="font-size:12px;font-weight:600;color:var(--markInk);padding-top:1px;">{{ n.n }}</span>
+              <div style="display:flex;flex-direction:column;gap:2px;"><span style="font-size:13.5px;font-weight:600;">{{ n.title }}</span><span style="font-size:12.5px;color:var(--mute);line-height:1.45;">{{ n.body }}</span></div>
+              <span style="color:var(--faint);padding-top:2px;">{{ i14.chevron }}</span>
+            </button>
+          </li>
+        </sc-for>
+      </ol>
+    </section>
+
+    <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px 48px;">
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">What went well</h2>
+        <p style="margin:0;font-family:Sora;font-size:17px;line-height:1.5;letter-spacing:-.01em;text-wrap:pretty;">{{ day.well }}</p>
+      </div>
+      <div style="display:flex;flex-direction:column;border-top:1px solid var(--line);">
+        <div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;"><span>Filler words per 100 words</span><span style="font-variant-numeric:tabular-nums;"><span style="color:var(--mute);">3.3 →</span> <b style="font-weight:600;color:var(--primary);">2.8</b></span></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;"><span>New words this month</span><b style="font-weight:600;color:var(--primary);">+37</b></div>
+        <div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);font-size:13.5px;"><span>“Specifically”, said clearly</span><b style="font-weight:600;color:var(--primary);">5 of 5</b></div>
+      </div>
+    </section>
+
+    <section style="display:flex;flex-direction:column;gap:12px;">
+      <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">Keeps coming up</h2>
+      <div style="display:flex;flex-direction:column;border-top:1px solid var(--line);">
+        <div style="display:grid;grid-template-columns:140px minmax(0,1fr) auto;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px;align-items:baseline;"><b style="font-weight:600;">“Actually”</b><span style="color:var(--mute);line-height:1.45;">24 times in three days. Drop it when it adds nothing.</span><span style="font-size:12.5px;color:var(--mute);">3 days</span></div>
+        <div style="display:grid;grid-template-columns:140px minmax(0,1fr) auto;gap:16px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13.5px;align-items:baseline;"><b style="font-weight:600;">Past tense</b><span style="color:var(--mute);line-height:1.45;">In almost every email you dictate.</span><span style="font-size:12.5px;color:var(--mute);">5 days</span></div>
+      </div>
+    </section>
+
+    <section style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px 24px;display:flex;align-items:center;gap:24px;flex-wrap:wrap;">
+      <div style="flex:1 1 320px;display:flex;flex-direction:column;gap:6px;">
+        <span style="font-size:12.5px;color:var(--mute);">Today’s assignment · 7 min</span>
+        <span style="font-family:Sora;font-weight:500;font-size:17px;line-height:1.4;text-wrap:pretty;">Explain your favourite topic in 60 seconds without saying “basically”.</span>
+        <span style="font-size:12.5px;color:var(--mute);">Warms up with three words and two sentences from today.</span>
+      </div>
+      <button onClick="{{ startSession }}" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);">{{ sessionCtaLong }}</button>
+    </section>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isSession }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="07 Coaching session" style="display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100%;animation:fadeIn .3s ease;">
+    <div style="border-right:1px solid var(--line);padding:24px 12px;display:flex;flex-direction:column;gap:16px;">
+      <div style="height:3px;background:rgba(36,38,34,.08);border-radius:2px;overflow:hidden;margin:0 8px;"><div style="height:100%;width:{{ sessionPct }};background:var(--primary);transition:width .4s;"></div></div>
+      <div style="display:flex;flex-direction:column;gap:1px;">
+        <sc-for list="{{ steps }}" as="st" hint-placeholder-count="5">
+          <div style="display:flex;gap:10px;align-items:center;padding:7px 8px;border-radius:6px;background:{{ st.bg }};">
+            <span style="width:16px;height:16px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;background:{{ st.dotBg }};border:1.5px solid {{ st.dotBorder }};color:#fff;">{{ st.mark }}</span>
+            <span style="font-size:13px;font-weight:{{ st.weight }};color:{{ st.fg }};flex:1;">{{ st.label }}</span>
+            <span style="font-size:11.5px;color:var(--faint);">{{ st.meta }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex:1;"></div>
+      <div style="font-size:11.5px;color:var(--mute);line-height:1.6;padding:0 8px;">Space: record / stop<br>Return: next<br>Esc: leave</div>
+    </div>
+
+    <div style="padding:36px clamp(20px,4vw,56px) 56px;display:flex;flex-direction:column;gap:20px;max-width:760px;width:100%;min-width:0;">
+      <sc-if value="{{ sIntro }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:20px;animation:fadeIn .3s ease;">
+          <h1 style="font-family:Sora;font-weight:600;font-size:24px;letter-spacing:-.02em;margin:0;">Seven minutes, three things from today.</h1>
+          <div style="display:flex;flex-direction:column;border-top:1px solid var(--line);">
+            <div style="display:grid;grid-template-columns:24px 1fr auto;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px;"><span style="color:var(--mute);">1</span><span>Three words you said differently in different conversations</span><span style="color:var(--mute);font-size:12.5px;">2 min</span></div>
+            <div style="display:grid;grid-template-columns:24px 1fr auto;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px;"><span style="color:var(--mute);">2</span><span>Two sentences from your emails, in the past tense</span><span style="color:var(--mute);font-size:12.5px;">2 min</span></div>
+            <div style="display:grid;grid-template-columns:24px 1fr auto;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:14px;"><span style="color:var(--mute);">3</span><span>One minute on your product idea, without “basically”</span><span style="color:var(--mute);font-size:12.5px;">2 min</span></div>
+          </div>
+          <div style="display:flex;gap:8px;"><button onClick="{{ sNext }}" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);">Begin</button><button onClick="{{ exitSession }}" style="border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px;font-size:13.5px;cursor:pointer;">Not now</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ sExercise }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+          <span style="font-size:12.5px;color:var(--mute);">{{ ex.kind }} · {{ itemCount }}</span>
+          <button onClick="{{ exitSession }}" style="border:none;background:none;color:var(--mute);font-size:12.5px;cursor:pointer;" style-hover="color:var(--ink);">Leave session</button>
+        </div>
+        <p style="margin:0;font-size:15px;line-height:1.55;color:var(--ink);text-wrap:pretty;">{{ ex.coach }}</p>
+        <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:28px;display:flex;flex-direction:column;gap:22px;">
+          <sc-if value="{{ ex.isPron }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:6px;">
+              <span style="font-family:Sora;font-weight:600;font-size:clamp(28px,3.4vw,40px);letter-spacing:-.025em;overflow-wrap:anywhere;">{{ ex.word }}</span>
+              <div style="display:flex;gap:14px;align-items:baseline;flex-wrap:wrap;"><span style="font-size:16px;">{{ ex.syll }}</span><span style="font-size:13px;color:var(--mute);">{{ ex.ipa }}</span></div>
+            </div>
+            <span style="font-size:14px;line-height:1.5;color:var(--mute);">In a sentence: <span style="color:var(--ink);">“{{ ex.sentence }}”</span></span>
+          </sc-if>
+          <sc-if value="{{ ex.isGram }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <span style="font-size:12.5px;color:var(--mute);">You said, {{ ex.ctx }}</span>
+              <span style="font-family:Sora;font-size:22px;letter-spacing:-.01em;line-height:1.4;">“{{ ex.wrongA }}<span style="border-bottom:2px solid var(--mark);">{{ ex.wrongW }}</span>{{ ex.wrongB }}”</span>
+              <span style="font-size:13.5px;color:var(--mute);">Say it again as a finished action. {{ ex.hint }}</span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ ex.isFill }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <span style="font-family:Sora;font-size:22px;letter-spacing:-.01em;line-height:1.4;">Explain the product idea you brainstormed at 3:10 pm.</span>
+              <span style="font-size:13.5px;color:var(--mute);line-height:1.5;">60 seconds. Start with the problem, then the idea. A pause is better than a filler.</span>
+            </div>
+          </sc-if>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px;">
+            <sc-if value="{{ phaseIdle }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ record }}" style="display:flex;gap:8px;align-items:center;border:none;background:var(--primary);color:#fff;border-radius:8px;padding:9px 16px 9px 12px;font-size:13.5px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);"><span style="width:9px;height:9px;border-radius:50%;background:var(--mark);"></span>{{ recordLabel }}</button>
+            </sc-if>
+            <sc-if value="{{ phaseRec }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ stop }}" style="display:flex;gap:8px;align-items:center;border:none;background:var(--ink);color:#fff;border-radius:8px;padding:9px 16px 9px 12px;font-size:13.5px;font-weight:600;cursor:pointer;animation:rec 1.2s infinite;"><span style="width:9px;height:9px;border-radius:2px;background:var(--mark);"></span>Stop</button>
+              <span style="font-size:13.5px;font-variant-numeric:tabular-nums;font-weight:500;">{{ elapsed }}</span>
+            </sc-if>
+            <sc-if value="{{ phaseAnalysing }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size:13.5px;color:var(--mute);">Checking<span style="animation:blink 1s infinite;">.</span><span style="animation:blink 1s .2s infinite;">.</span><span style="animation:blink 1s .4s infinite;">.</span></span>
+            </sc-if>
+            <sc-if value="{{ ex.canListen }}" hint-placeholder-val="{{ true }}">
+              <button onClick="{{ listen }}" style="display:flex;gap:7px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;font-size:13.5px;cursor:pointer;" style-hover="background:#fff;">{{ i14.volume }}Hear it</button>
+            </sc-if>
+          </div>
+        </div>
+        <sc-if value="{{ phaseFeedback }}" hint-placeholder-val="{{ false }}">
+          <div style="display:flex;flex-direction:column;gap:8px;padding:2px 0 0 14px;border-left:2px solid {{ fbRule }};animation:fadeIn .3s ease;">
+            <div style="display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;"><span style="font-size:15px;font-weight:600;">{{ ex.fbTitle }}</span><span style="font-size:12.5px;color:var(--mute);">{{ ex.fbTag }} · your attempt {{ elapsed }}</span></div>
+            <span style="font-size:14px;line-height:1.55;color:var(--ink);text-wrap:pretty;">{{ ex.fbBody }}</span>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button onClick="{{ sNext }}" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);">{{ nextLabel }}</button>
+            <button onClick="{{ retry }}" style="border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px;font-size:13.5px;cursor:pointer;">Try again</button>
+          </div>
+        </sc-if>
+      </sc-if>
+
+      <sc-if value="{{ sDone }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;flex-direction:column;gap:28px;animation:fadeIn .3s ease;">
+          <div style="display:flex;flex-direction:column;gap:6px;"><h1 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">Done for today.</h1><span style="font-size:14px;color:var(--mute);">Six exercises, seven minutes.</span></div>
+          <section style="display:flex;flex-direction:column;border-top:1px solid var(--line);">
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;"><span>Three words</span><span style="color:var(--primary);font-weight:600;">2 of 3 clear</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;"><span>Past tense sentences</span><span style="color:var(--primary);font-weight:600;">2 of 2</span></div>
+            <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;"><span>Filler-free minute</span><span style="color:var(--primary);font-weight:600;">No “basically”</span></div>
+          </section>
+          <section style="display:flex;flex-direction:column;gap:10px;">
+            <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">Still to work on</h2>
+            <p style="margin:0;font-size:14px;line-height:1.55;">“Entrepreneur” — the stress still lands early. “Like” crept in twice where “basically” used to be.</p>
+          </section>
+          <section style="display:flex;flex-direction:column;gap:10px;">
+            <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">Tomorrow</h2>
+            <p style="margin:0;font-family:Sora;font-size:17px;line-height:1.45;">Describe your week in 90 seconds, past tense only.</p>
+          </section>
+          <div style="display:flex;gap:8px;">
+            <button onClick="{{ goToday }}" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-size:13.5px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);">Back to Today</button>
+            <button onClick="{{ goProgress }}" style="border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:9px 14px;font-size:13.5px;cursor:pointer;">See progress</button>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isPractice }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="08 Practice" style="max-width:880px;margin:0 auto;padding:36px 40px 56px;display:flex;flex-direction:column;gap:32px;animation:fadeIn .3s ease;">
+    <div style="display:flex;flex-direction:column;gap:6px;"><h1 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">Practice</h1><p style="margin:0;font-size:14px;color:var(--mute);">Every exercise is made from something you said this week.</p></div>
+    <div style="background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 22px;display:flex;align-items:center;gap:20px;flex-wrap:wrap;">
+      <div style="flex:1 1 300px;display:flex;flex-direction:column;gap:4px;"><span style="font-size:12.5px;color:var(--mute);">Today’s assignment · 7 min · {{ assignStatus }}</span><span style="font-size:15px;font-weight:600;">Explain your favourite topic in 60 seconds without “basically”.</span></div>
+      <button onClick="{{ startSession }}" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);">{{ sessionCta }}</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;background:rgba(36,38,34,.07);border-radius:7px;padding:2px;align-self:flex-start;flex-wrap:wrap;">
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="7"><button onClick="{{ f.go }}" style="border:none;border-radius:5px;padding:5px 12px;font-size:12.5px;font-weight:500;cursor:pointer;background:{{ f.segBg }};box-shadow:{{ f.segShadow }};">{{ f.label }}</button></sc-for>
+      </div>
+      <div style="border-top:1px solid var(--line);">
+        <sc-for list="{{ exercises }}" as="e" hint-placeholder-count="6">
+          <div style="display:grid;grid-template-columns:110px minmax(0,1fr) 60px auto;gap:16px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);">
+            <span style="font-size:12.5px;color:var(--mute);">{{ e.cat }}</span>
+            <div style="display:flex;flex-direction:column;gap:2px;min-width:0;"><span style="font-size:14px;font-weight:500;">{{ e.title }}</span><span style="font-size:12.5px;color:var(--mute);">{{ e.desc }}</span></div>
+            <span style="font-size:12.5px;color:var(--mute);">{{ e.min }}</span>
+            <button onClick="{{ e.go }}" style="border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:5px 12px;font-size:12.5px;font-weight:500;cursor:pointer;color:{{ e.fg }};min-width:72px;" style-hover="background:#fff;">{{ e.btn }}</button>
+          </div>
+        </sc-for>
+        <sc-if value="{{ noExercises }}" hint-placeholder-val="{{ false }}">
+          <p style="margin:0;padding:24px 4px;font-size:13.5px;color:var(--mute);line-height:1.5;">Nothing here yet. Exercises appear once Clappin hears enough of this from you.</p>
+        </sc-if>
+      </div>
+    </div>
+    <section style="display:flex;flex-direction:column;gap:10px;">
+      <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">Completed this week</h2>
+      <div style="border-top:1px solid var(--line);">
+        <sc-for list="{{ completed }}" as="c" hint-placeholder-count="3">
+          <div style="display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:16px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:13.5px;"><span style="color:var(--mute);">{{ c.day }}</span><span>{{ c.title }}</span><span style="color:var(--mute);">{{ c.result }}</span></div>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isProgress }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="09 My Progress" style="max-width:880px;margin:0 auto;padding:36px 40px 56px;display:flex;flex-direction:column;gap:36px;animation:fadeIn .3s ease;">
+    <div style="display:flex;flex-direction:column;gap:6px;"><h1 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">My progress</h1><p style="margin:0;font-size:14px;color:var(--mute);">Your filler words fell 18% this week.</p></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px;">
+      <section style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;"><h2 style="font-size:13px;font-weight:600;margin:0;">Filler words per 100 words</h2><span style="font-size:12px;color:var(--mute);">6 weeks</span></div>
+        <svg viewBox="0 0 400 140" style="width:100%;height:140px;overflow:visible;">
+          <line x1="0" y1="130" x2="400" y2="130" stroke="rgba(36,38,34,.12)"></line>
+          <polyline points="{{ fillerLine }}" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"></polyline>
+          <sc-for list="{{ fillerPts }}" as="p" hint-placeholder-count="6">
+            <circle cx="{{ p.x }}" cy="{{ p.y }}" r="3" fill="var(--primary)"></circle>
+            <text x="{{ p.x }}" y="{{ p.ty }}" text-anchor="middle" font-size="11" fill="#62675F" font-family="Inter">{{ p.v }}</text>
+          </sc-for>
+        </svg>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--mute);"><span>19 Oct</span><span>2 Nov</span><span>16 Nov</span><span>This week</span></div>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;"><h2 style="font-size:13px;font-weight:600;margin:0;">Minutes spoken</h2><span style="font-size:12px;color:var(--mute);">This week · 198 min</span></div>
+        <div style="display:flex;align-items:flex-end;gap:10px;height:140px;border-bottom:1px solid rgba(36,38,34,.12);">
+          <sc-for list="{{ activity }}" as="w" hint-placeholder-count="7"><div style="flex:1;height:{{ w.h }};background:{{ w.bg }};border-radius:3px 3px 0 0;"></div></sc-for>
+        </div>
+        <div style="display:flex;gap:10px;font-size:11px;color:var(--mute);"><sc-for list="{{ activity }}" as="w" hint-placeholder-count="7"><span style="flex:1;text-align:center;">{{ w.d }}</span></sc-for></div>
+      </section>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:40px;">
+      <section style="display:flex;flex-direction:column;gap:10px;">
+        <h2 style="font-size:13px;font-weight:600;margin:0;">Words</h2>
+        <div style="border-top:1px solid var(--line);"><sc-for list="{{ words }}" as="w" hint-placeholder-count="5"><div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;"><span>{{ w.w }}</span><span style="color:{{ w.fg }};font-size:12.5px;">{{ w.s }}</span></div></sc-for></div>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:10px;">
+        <h2 style="font-size:13px;font-weight:600;margin:0;">Past-tense slips per 1,000 words</h2>
+        <div style="border-top:1px solid var(--line);"><sc-for list="{{ gramRows }}" as="g" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;"><span style="color:var(--mute);">{{ g.w }}</span><span style="font-variant-numeric:tabular-nums;">{{ g.v }}</span></div></sc-for></div>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:10px;">
+        <h2 style="font-size:13px;font-weight:600;margin:0;">Sessions, last 2 weeks</h2>
+        <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;padding-top:4px;"><sc-for list="{{ streak }}" as="s" hint-placeholder-count="14"><span style="aspect-ratio:1;border-radius:4px;background:{{ s.bg }};"></span></sc-for></div>
+        <span style="font-size:12.5px;color:var(--mute);">{{ consistencyText }}</span>
+      </section>
+    </div>
+    <section style="display:flex;flex-direction:column;gap:10px;">
+      <h2 style="font-size:13px;font-weight:600;margin:0;">Daily wrap-ups</h2>
+      <div style="border-top:1px solid var(--line);">
+        <sc-for list="{{ history }}" as="h" hint-placeholder-count="5">
+          <button onClick="{{ h.go }}" style="width:100%;display:grid;grid-template-columns:180px minmax(0,1fr) 70px 16px;gap:16px;padding:12px 4px;border:none;border-bottom:1px solid var(--line);background:none;font-size:13.5px;text-align:left;cursor:pointer;align-items:center;" style-hover="background:rgba(36,38,34,.03);"><span style="font-weight:500;">{{ h.long }}</span><span style="color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ h.sum }}</span><span style="color:var(--mute);">{{ h.min }} min</span><span style="color:var(--faint);">{{ i14.chevron }}</span></button>
+        </sc-for>
+      </div>
+    </section>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isProfile }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="10 Profile" style="max-width:880px;margin:0 auto;padding:36px 40px 56px;display:flex;flex-direction:column;gap:36px;animation:fadeIn .3s ease;">
+    <div style="display:flex;flex-direction:column;gap:6px;"><h1 style="font-family:Sora;font-weight:600;font-size:26px;letter-spacing:-.02em;margin:0;">How you communicate</h1><p style="margin:0;font-size:14px;color:var(--mute);">Based on 312 conversations over five weeks. It gets more accurate as Clappin hears more.</p></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:40px;">
+      <section style="display:flex;flex-direction:column;gap:10px;">
+        <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">Strengths</h2>
+        <div style="border-top:1px solid var(--line);font-size:14px;"><div style="padding:10px 0;border-bottom:1px solid var(--line);">Good vocabulary range</div><div style="padding:10px 0;border-bottom:1px solid var(--line);">Clear explanations</div><div style="padding:10px 0;border-bottom:1px solid var(--line);">Strong conversational flow</div></div>
+      </section>
+      <section style="display:flex;flex-direction:column;gap:10px;">
+        <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">To work on</h2>
+        <div style="border-top:1px solid var(--line);font-size:14px;"><div style="padding:10px 0;border-bottom:1px solid var(--line);">Filler words</div><div style="padding:10px 0;border-bottom:1px solid var(--line);">Past-tense consistency</div><div style="padding:10px 0;border-bottom:1px solid var(--line);">Pronouncing longer words</div></div>
+      </section>
+    </div>
+    <section style="display:flex;flex-direction:column;gap:10px;">
+      <h2 style="font-size:13px;font-weight:600;margin:0;color:var(--mute);">Eight dimensions</h2>
+      <div style="border-top:1px solid var(--line);">
+        <sc-for list="{{ dims }}" as="d" hint-placeholder-count="8">
+          <button onClick="{{ d.open }}" style="width:100%;display:grid;grid-template-columns:minmax(140px,1fr) 110px 120px 96px 16px;gap:16px;align-items:center;padding:12px 4px;border:none;border-bottom:1px solid var(--line);background:none;cursor:pointer;text-align:left;" style-hover="background:rgba(36,38,34,.03);">
+            <span style="font-size:14px;font-weight:500;">{{ d.name }}</span>
+            <span style="font-size:12px;color:var(--mute);">{{ d.source }}</span>
+            <div style="display:flex;gap:3px;"><sc-for list="{{ d.segs }}" as="sg" hint-placeholder-count="5"><span style="flex:1;height:4px;border-radius:2px;background:{{ sg.bg }};"></span></sc-for></div>
+            <span style="font-size:12.5px;color:{{ d.statusFg }};">{{ d.status }}</span>
+            <span style="color:var(--faint);">{{ i14.chevron }}</span>
+          </button>
+        </sc-for>
+      </div>
+      <span style="font-size:12px;color:var(--mute);">Tone and confidence are estimated from audio. Treat them as a direction, not a score.</span>
+    </section>
+  </div>
+  </sc-if>
+
+  <sc-if value="{{ isSettings }}" hint-placeholder-val="{{ false }}">
+  <div data-screen-label="11 Settings" style="display:grid;grid-template-columns:200px minmax(0,1fr);min-height:100%;animation:fadeIn .3s ease;">
+    <div style="border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:1px;">
+      <sc-for list="{{ setTabs }}" as="t" hint-placeholder-count="7"><button onClick="{{ t.go }}" style="display:flex;gap:9px;align-items:center;text-align:left;border:none;background:{{ t.bg }};color:{{ t.fg }};font-weight:{{ t.weight }};font-size:13px;padding:6px 10px;border-radius:6px;cursor:pointer;" style-hover="background:rgba(36,38,34,.06);"><span style="opacity:.75;">{{ t.icon }}</span>{{ t.label }}</button></sc-for>
+    </div>
+    <div style="padding:28px 40px 56px;max-width:720px;width:100%;display:flex;flex-direction:column;gap:24px;">
+      <div style="display:flex;flex-direction:column;gap:4px;"><h1 style="font-size:20px;font-weight:600;letter-spacing:-.01em;margin:0;">{{ setTitle }}</h1><span style="font-size:13px;color:var(--mute);line-height:1.5;">{{ setDesc }}</span></div>
+      <sc-if value="{{ stSources }}" hint-placeholder-val="{{ false }}">
+        <div style="background:var(--panel);border:1px solid var(--line);border-radius:10px;">
+          <sc-for list="{{ sources }}" as="s" hint-placeholder-count="4">
+            <div style="display:flex;align-items:center;gap:14px;padding:13px 16px;border-top:1px solid {{ s.line }};">
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;"><span style="font-weight:500;font-size:13.5px;">{{ s.name }}</span><span style="font-size:12.5px;color:var(--mute);line-height:1.4;">{{ s.desc }}</span><span style="font-size:12px;color:var(--mute);">{{ s.kinds }} · {{ s.status }}</span></div>
+              <button onClick="{{ s.toggle }}" style="width:34px;height:20px;border-radius:10px;border:none;background:{{ s.bg }};position:relative;cursor:pointer;padding:0;flex-shrink:0;transition:background .2s;"><span style="position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transform:translateX({{ s.x }});transition:transform .2s;"></span></button>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-for list="{{ groups }}" as="g" hint-placeholder-count="2">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;flex-direction:column;gap:2px;padding:0 2px;"><span style="font-size:13px;font-weight:600;">{{ g.title }}</span><span style="font-size:12.5px;color:var(--mute);">{{ g.desc }}</span></div>
+          <div style="background:var(--panel);border:1px solid var(--line);border-radius:10px;">
+            <sc-for list="{{ g.rows }}" as="r" hint-placeholder-count="3">
+              <div style="display:flex;align-items:center;gap:16px;padding:11px 16px;border-top:1px solid {{ r.line }};min-height:46px;">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;"><span style="font-size:13.5px;">{{ r.label }}</span><span style="font-size:12px;color:var(--mute);">{{ r.desc }}</span></div>
+                <sc-if value="{{ r.isKeys }}" hint-placeholder-val="{{ false }}">
+                  <button onClick="{{ r.change }}" style="display:flex;gap:3px;border:1px solid {{ r.kbdBorder }};background:{{ r.kbdBg }};border-radius:7px;padding:4px;cursor:pointer;min-width:90px;justify-content:center;"><sc-for list="{{ r.keys }}" as="k" hint-placeholder-count="2"><span style="min-width:22px;height:20px;padding:0 6px;border-radius:4px;background:var(--cream);border:1px solid rgba(36,38,34,.16);font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;">{{ k.k }}</span></sc-for></button>
+                </sc-if>
+                <sc-if value="{{ r.isToggle }}" hint-placeholder-val="{{ true }}">
+                  <button onClick="{{ r.toggle }}" style="width:34px;height:20px;border-radius:10px;border:none;background:{{ r.bg }};position:relative;cursor:pointer;padding:0;flex-shrink:0;transition:background .2s;"><span style="position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transform:translateX({{ r.x }});transition:transform .2s;"></span></button>
+                </sc-if>
+                <sc-if value="{{ r.isValue }}" hint-placeholder-val="{{ false }}"><span style="font-size:13px;color:var(--mute);">{{ r.value }}</span></sc-if>
+                <sc-if value="{{ r.isSeg }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;background:rgba(36,38,34,.07);border-radius:7px;padding:2px;flex-shrink:0;"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="2"><button onClick="{{ o.go }}" style="border:none;border-radius:5px;padding:4px 10px;font-size:12px;font-weight:500;cursor:pointer;background:{{ o.segBg }};box-shadow:{{ o.segShadow }};white-space:nowrap;">{{ o.label }}</button></sc-for></div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-for>
+      <sc-if value="{{ stAccount }}" hint-placeholder-val="{{ false }}">
+        <div style="display:flex;gap:8px;"><button onClick="{{ replayOnboarding }}" style="border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer;">Replay onboarding</button><button style="border:1px solid rgba(168,78,49,.3);background:none;border-radius:7px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--markInk);">Delete all voice data…</button></div>
+      </sc-if>
+    </div>
+  </div>
+  </sc-if>
+  </div>
+
+  <sc-if value="{{ hasDrawer }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ closeDrawer }}" style="position:absolute;inset:0;background:rgba(21,30,25,.12);z-index:5;"></div>
+  <div data-screen-label="06 Insight detail" style="position:absolute;top:0;right:0;bottom:0;width:min(440px,92%);background:var(--cream);z-index:6;box-shadow:-16px 0 40px rgba(21,30,25,.12);border-left:1px solid var(--line);display:flex;flex-direction:column;animation:sheet .22s ease;">
+    <div style="height:52px;flex-shrink:0;display:flex;justify-content:space-between;align-items:center;padding:0 20px;border-bottom:1px solid var(--line);">
+      <span style="font-size:13px;color:var(--mute);">{{ dr.kind }} · {{ dr.source }}</span>
+      <button onClick="{{ closeDrawer }}" style="border:none;background:none;width:26px;height:26px;border-radius:6px;cursor:pointer;display:flex;align-items:center;justify-content:center;" style-hover="background:rgba(36,38,34,.06);">{{ i14.close }}</button>
+    </div>
+    <div style="flex:1;overflow:auto;padding:24px 24px 28px;display:flex;flex-direction:column;gap:24px;">
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <span style="font-family:Sora;font-weight:600;font-size:24px;letter-spacing:-.02em;">{{ dr.title }}</span>
+        <span style="font-size:14px;line-height:1.55;text-wrap:pretty;">{{ dr.summary }}</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+        <sc-for list="{{ dr.stats }}" as="s" hint-placeholder-count="3"><div style="padding:12px 0;display:flex;flex-direction:column;gap:2px;"><span style="font-size:17px;font-weight:600;">{{ s.v }}</span><span style="font-size:12px;color:var(--mute);">{{ s.l }}</span></div></sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <span style="font-size:13px;font-weight:600;color:var(--mute);padding-bottom:6px;">In your words</span>
+        <sc-for list="{{ dr.examples }}" as="e" hint-placeholder-count="3">
+          <div style="display:flex;flex-direction:column;gap:4px;padding:12px 0;border-top:1px solid var(--line);">
+            <span style="font-size:12px;color:var(--mute);">{{ e.ctx }}</span>
+            <span style="font-size:14px;line-height:1.5;">“{{ e.said }}”</span>
+            <span style="font-size:13px;color:var(--primary);line-height:1.45;">{{ e.better }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px;padding-left:12px;border-left:2px solid var(--soft);">
+        <span style="font-size:13px;font-weight:600;">{{ dr.tipTitle }}</span>
+        <span style="font-size:13.5px;line-height:1.55;">{{ dr.tip }}</span>
+      </div>
+    </div>
+    <div style="padding:14px 20px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;">
+      <sc-if value="{{ dr.canListen }}" hint-placeholder-val="{{ false }}"><button onClick="{{ dr.listen }}" style="display:flex;gap:7px;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer;">{{ i14.volume }}Hear it</button></sc-if>
+      <button onClick="{{ dr.practise }}" style="background:var(--primary);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;" style-hover="background:var(--deep);">{{ dr.cta }}</button>
+    </div>
+  </div>
+  </sc-if>
+</main>
+
+<sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
+  <div onClick="{{ toggleMenu }}" style="position:absolute;inset:0;z-index:20;"></div>
+  <div style="position:absolute;left:12px;bottom:60px;width:260px;z-index:21;background:#FBFAF7;border-radius:10px;box-shadow:0 12px 36px rgba(21,30,25,.2),0 0 0 .5px rgba(0,0,0,.18);padding:5px;display:flex;flex-direction:column;animation:fadeIn .15s ease;">
+    <div style="padding:8px 10px 6px;display:flex;flex-direction:column;gap:1px;"><span style="font-size:13px;font-weight:600;">{{ listenTitle }}</span><span style="font-size:12px;color:var(--mute);">42 min · 18 conversations today</span></div>
+    <div style="height:1px;background:var(--line);margin:4px 6px;"></div>
+    <button onClick="{{ togglePause }}" style="display:flex;justify-content:space-between;border:none;background:none;padding:6px 10px;border-radius:5px;font-size:13px;cursor:pointer;text-align:left;" style-hover="background:var(--primary);color:#fff;"><span>{{ pauseLabel }}</span><span style="opacity:.6;">{{ pauseKeys }}</span></button>
+    <button onClick="{{ goWrapup }}" style="display:flex;justify-content:space-between;border:none;background:none;padding:6px 10px;border-radius:5px;font-size:13px;cursor:pointer;text-align:left;" style-hover="background:var(--primary);color:#fff;"><span>Open today’s wrap-up</span><span style="opacity:.6;">⌘2</span></button>
+    <button onClick="{{ startSession }}" style="display:flex;justify-content:space-between;border:none;background:none;padding:6px 10px;border-radius:5px;font-size:13px;cursor:pointer;text-align:left;" style-hover="background:var(--primary);color:#fff;"><span>Start session</span><span style="opacity:.6;">{{ sessionKeys }}</span></button>
+    <div style="height:1px;background:var(--line);margin:4px 6px;"></div>
+    <button onClick="{{ goDesktopSettings }}" style="display:flex;justify-content:space-between;border:none;background:none;padding:6px 10px;border-radius:5px;font-size:13px;cursor:pointer;text-align:left;" style-hover="background:var(--primary);color:#fff;"><span>Shortcuts and listening…</span><span style="opacity:.6;">⌘,</span></button>
+  </div>
+</sc-if>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;forest&quot;,&quot;burgundy&quot;],&quot;default&quot;:&quot;forest&quot;,&quot;tsType&quot;:&quot;'forest'|'burgundy'&quot;},&quot;startOn&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;onboarding&quot;,&quot;today&quot;],&quot;default&quot;:&quot;onboarding&quot;,&quot;tsType&quot;:&quot;'onboarding'|'today'&quot;},&quot;showMascot&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true,&quot;tsType&quot;:&quot;boolean&quot;}}">
+const THEMES={forest:{deep:'#153D32',primary:'#286B50',soft:'#A9C7AE',tint:'#E4EDE3'},burgundy:{deep:'#481D32',primary:'#74354E',soft:'#C78C9D',tint:'#EBD2D6'}};
+const IC={check:'M5 12.5l4.5 4.5L19 7.5',chevron:'M9 6l6 6-6 6',close:'M6 6l12 12M18 6L6 18',volume:'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 010 7',today:'M12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7zM12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4',wrapup:'M6 3h12v18H6zM9 8h6M9 12h6M9 16h3',practice:'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM19 11a7 7 0 01-14 0M12 18v3',progress:'M4 20h16M7 16v-4M12 16V7M17 16v-7',profile:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c.9-3.6 4-5.5 8-5.5s7.1 1.9 8 5.5',settings:'M4 7h10M18 7h2M4 17h4M12 17h8M14 4.5v5M8 14.5v5',keyboard:'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10',mic:'M12 3a3 3 0 013 3v5a3 3 0 01-6 0V6a3 3 0 013-3zM19 11a7 7 0 01-14 0M12 18v3',globe:'M12 21a9 9 0 100-18 9 9 0 000 18zM3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3z',shield:'M12 21s7-3.5 7-9.5V6l-7-3-7 3v5.5C5 17.5 12 21 12 21z',bell:'M18 9a6 6 0 00-12 0c0 6-2.5 8-2.5 8h17S18 15 18 9zM10 20.5a2 2 0 004 0',coach:'M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z',user:'M12 11a4 4 0 100-8 4 4 0 000 8zM4 21c.9-3.6 4-5.5 8-5.5s7.1 1.9 8 5.5'};
+function icn(n,sz){return React.createElement('svg',{width:sz,height:sz,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round',style:{display:'block'}},React.createElement('path',{d:IC[n]}))}
+const DAYS=[
+ {tab:'Today',long:'Friday, 27 November',min:42,conv:18,words:'3,240',basically:18,period:'2–4 pm',well:'You explained your ideas more clearly and used fewer filler words than yesterday.',sum:'“Basically” ×18 · past tense · 3 words'},
+ {tab:'Thu, 26 Nov',long:'Thursday, 26 November',min:28,conv:12,words:'2,180',basically:21,period:'10–11 am',well:'Your emails were shorter and easier to follow — sentences averaged 19 words, down from 24.',sum:'“Basically” ×21 · long explanations'},
+ {tab:'Wed, 25 Nov',long:'Wednesday, 25 November',min:39,conv:16,words:'2,960',basically:21,period:'3–5 pm',well:'You used 41 words you hadn’t used before this month, mostly while brainstorming.',sum:'More varied vocabulary · past tense'},
+ {tab:'Tue, 24 Nov',long:'Tuesday, 24 November',min:31,conv:14,words:'2,410',basically:22,period:'9–10 am',well:'You said “specifically” clearly every time. Last week it tripped you up.',sum:'“Specifically” fixed · filler words'},
+ {tab:'Mon, 23 Nov',long:'Monday, 23 November',min:36,conv:15,words:'2,750',basically:26,period:'1–3 pm',well:'In afternoon calls you paused instead of filling silence more often.',sum:'“Basically” ×26 · grammar'}
+];
+const INS={
+ pron:{kind:'Pronunciation',title:'“Particularly”',source:'Audio',summary:'Said seven times today, clearly in four. Twice it came out as “par-tic-ly”, dropping two syllables.',stats:[{v:'7',l:'times today'},{v:'4 of 7',l:'clear'},{v:'3',l:'conversations'}],examples:[{ctx:'Email dictation · 11:42 am',said:'I particularly wanted her to look at pricing.',better:'Heard as “par-TIC-ly”'},{ctx:'Research with AI · 2:14 pm',said:'Which of these is particularly useful for small teams?',better:'Clear, all five syllables'},{ctx:'Brainstorm · 3:10 pm',said:'I’m particularly excited about the onboarding part.',better:'Heard as “par-tic-ly”'}],tipTitle:'How to say it',tip:'par · TIC · u · lar · ly. Five beats, stress on the second. Slow down on “u-lar” — that’s where it collapses.',cta:'Practise this word',step:1,speak:'particularly'},
+ gram:{kind:'Grammar',title:'Past tense',source:'Transcript',summary:'You often use the present tense for finished actions — mostly when dictating emails.',stats:[{v:'6',l:'today'},{v:'4',l:'emails'},{v:'5 days',l:'in a row'}],examples:[{ctx:'Email dictation · 11:42 am',said:'Yesterday I send the draft to Priya.',better:'Yesterday I sent the draft to Priya.'},{ctx:'Message · 4:05 pm',said:'We discuss it in last week’s call.',better:'We discussed it in last week’s call.'},{ctx:'Email dictation · 5:20 pm',said:'I already tell him about the delay.',better:'I already told him about the delay.'}],tipTitle:'Quick check',tip:'If “yesterday” or “last week” fits, the verb needs its past form. Irregular verbs — send, tell, spend — are where yours slip.',cta:'Practise two sentences',step:2},
+ fill:{kind:'Filler words',title:'“Basically”',source:'Transcript',summary:'18 times today, down from 21 yesterday. Usually at the start of an answer, before you’ve decided what to say.',stats:[{v:'18',l:'today'},{v:'−31%',l:'since Monday'},{v:'11 of 18',l:'opening a sentence'}],examples:[{ctx:'Research with AI · 2:14 pm',said:'Basically, I want to compare the three tools.',better:'“I want to compare the three tools.” Nothing lost.'},{ctx:'Brainstorm · 3:10 pm',said:'So basically the idea is basically a coach for speaking.',better:'“The idea is simple: a coach for how you speak.”'},{ctx:'Explaining a problem · 4:40 pm',said:'Basically the build fails when…',better:'“In short, the build fails when…”'}],tipTitle:'Instead',tip:'Usually just drop it. If you need a lead-in: “In short”, “The key point is”. A one-second pause sounds more sure than either.',cta:'Practise a filler-free minute',step:3},
+ clar:{kind:'Clarity',title:'Long explanations',source:'Transcript',summary:'In four answers, the main point arrived after 40 or more words.',stats:[{v:'4',l:'answers'},{v:'52',l:'longest, in words'},{v:'~19',l:'suggested'}],examples:[{ctx:'Email dictation · 11:42 am',said:'Pricing is the part where, like, the numbers and the plans and everything is kind of explained.',better:'“Pricing is where we explain the plans.”'},{ctx:'Explaining a problem · 4:40 pm',said:'The thing is that the issue, the main issue I mean, is that the build…',better:'“The main issue is the build…”'}],tipTitle:'Try this',tip:'Lead with the point, then one reason. If you hear yourself say “the thing is”, stop and start with the thing.',cta:'Try a shorter version',step:3}
+};
+const SESSION=[
+ {label:'Overview',meta:''},
+ {label:'Three words',meta:'2 min',items:[
+  {kind:'Pronunciation',isPron:true,canListen:true,word:'particularly',syll:'par · TIC · u · lar · ly',ipa:'/pərˈtɪkjələrli/',sentence:'I particularly wanted her to look at pricing.',speak:'particularly',coach:'You said “particularly” seven times today, but not the same way each time. Listen once, then say it.',fbTitle:'Much better — all five beats.',fbTag:'4 of 5 syllables clear',fbBody:'The stress landed on TIC, which is right. The “u” is still quick; stretch it slightly.',good:true},
+  {kind:'Pronunciation',isPron:true,canListen:true,word:'specifically',syll:'spuh · SIF · ik · lee',ipa:'/spəˈsɪfɪkli/',sentence:'Specifically, I need the numbers by Friday.',speak:'specifically',coach:'You’ve had this one right all week. A quick check to lock it in.',fbTitle:'Clear.',fbTag:'Improved this week',fbBody:'Five out of five today, and again here. Clappin will stop flagging this word.',good:true},
+  {kind:'Pronunciation',isPron:true,canListen:true,word:'entrepreneur',syll:'on · truh · pruh · NUR',ipa:'/ˌɒntrəprəˈnɜːr/',sentence:'She’s an entrepreneur building tools for teachers.',speak:'entrepreneur',coach:'In your brainstorm the stress fell on the first syllable. It belongs at the end.',fbTitle:'Close — the stress is still early.',fbTag:'Keep practising',fbBody:'Push the weight to the end: on-truh-pruh-NUR. Say it slowly once, then at normal speed.',good:false}
+ ]},
+ {label:'Past tense',meta:'2 min',items:[
+  {kind:'Grammar',isGram:true,canListen:false,ctx:'dictating an email at 11:42 am',wrongA:'Yesterday I ',wrongW:'send',wrongB:' the draft to Priya.',hint:'send → ?',coach:'Two sentences from your emails. Read each one aloud and fix the verb as you go.',fbTitle:'“Sent” — right.',fbTag:'Corrected',fbBody:'Irregular verbs cause most of your slips. Send, tell and spend come up most in your emails.',good:true},
+  {kind:'Grammar',isGram:true,canListen:false,ctx:'in a message at 4:05 pm',wrongA:'We ',wrongW:'discuss',wrongB:' it in last week’s call.',hint:'“Last week” is the clue.',coach:'One more, from a message to your team.',fbTitle:'“Discussed” — right.',fbTag:'Corrected',fbBody:'And the rest of the sentence still sounded like you. That’s the goal.',good:true}
+ ]},
+ {label:'One minute',meta:'2 min',items:[
+  {kind:'Fluency',isFill:true,canListen:false,coach:'Today’s assignment. One minute, no “basically”.',fbTitle:'No “basically” at all.',fbTag:'1 “um” · 2 “like”',fbBody:'Opening with the problem made the idea easy to follow. “Like” filled in twice where “basically” used to be — a short pause works better there.',good:true}
+ ]},
+ {label:'Summary',meta:''}
+];
+const NAV=[['today','Today','⌘1'],['wrapup','Daily Wrap-up','⌘2'],['practice','Practice','⌘3'],['progress','Progress','⌘4'],['profile','Profile','⌘5'],['settings','Settings','⌘6']];
+const TITLES={today:'Today',wrapup:'Daily Wrap-up',session:'Coaching session',practice:'Practice',progress:'Progress',profile:'Profile',settings:'Settings'};
+const SOURCES=[
+ {id:'listen',name:'Shortcut listening',desc:'Listens only while you use your shortcut, in any app.',audio:true,stat:'14 recordings today'},
+ {id:'auto',name:'Calls and voice chats',desc:'Zoom, Google Meet and ChatGPT voice, when your mic is already on.',audio:true,stat:'Off'},
+ {id:'dict',name:'Dictation transcripts',desc:'Text from macOS Dictation and voice-typing apps you already use.',audio:false,stat:'9 transcripts today'},
+ {id:'imp',name:'Imported recordings',desc:'Audio files you add yourself — calls, voice notes, practice talks.',audio:true,stat:'None yet'}
+];
+const DIMS=[
+ {id:'pron',name:'Pronunciation',source:'Audio',lvl:3,status:'Improving',obs:'Longer words (four or more syllables) are where you drop sounds. Short words are consistently clear.',trend:['61%','71%'],ex:'“Specifically” — clear 5 of 5 times this week, up from 2 of 6.'},
+ {id:'gram',name:'Grammar',source:'Transcript',lvl:3,status:'Improving',obs:'Past tense is the one recurring slip. Articles and agreement are solid.',trend:['6.2','4.9'],ex:'“Yesterday I send…” appeared in 4 of 5 email dictations.'},
+ {id:'vocab',name:'Vocabulary',source:'Transcript',lvl:4,status:'Strength',obs:'Wide range, especially when brainstorming. “Really good” is your most repeated phrase.',trend:['540','612'],ex:'37 words used for the first time this month.'},
+ {id:'flu',name:'Fluency',source:'Audio',lvl:4,status:'Strength',obs:'You rarely restart sentences. Flow dips a little when explaining technical problems.',trend:['70','76'],ex:'Longest unbroken explanation: 1 min 40 s, at 3:10 pm.'},
+ {id:'clar',name:'Clarity',source:'Transcript',lvl:3,status:'Steady',obs:'Clear in emails. Spoken explanations sometimes circle before they land.',trend:['24','19'],ex:'Average sentence: 19 words, down from 24.'},
+ {id:'fill',name:'Filler words',source:'Transcript',lvl:2,status:'Focus',obs:'“Basically” and “actually” make up most of it. Both are falling.',trend:['4.1','2.8'],ex:'“Basically” went from 26 to 18 a day since Monday.'},
+ {id:'pace',name:'Speaking pace',source:'Audio',lvl:4,status:'Steady',obs:'Around 150 words a minute — comfortable. You speed up when excited.',trend:['158','149'],ex:'Fastest stretch: 190 words a minute, while brainstorming.'},
+ {id:'del',name:'Expression',source:'Audio · estimate',lvl:3,status:'Steady',obs:'Your voice tends to rise at the end of statements, which can sound unsure. This is an estimate.',trend:['—','—'],ex:'Rising endings in about 1 in 5 statements today.'}
+];
+const GOALS=[{id:'confident',title:'Speak more confidently',desc:'Fewer hesitations, steadier delivery'},{id:'clear',title:'Communicate more clearly',desc:'Get to the point faster'},{id:'pron',title:'Improve pronunciation',desc:'The words you actually use'},{id:'fillers',title:'Reduce filler words',desc:'Basically, like, um, actually'},{id:'grammar',title:'Fix grammar I repeat',desc:'Tenses, articles, word order'},{id:'vocab',title:'Build vocabulary',desc:'Swap the words you overuse'}];
+const SPEAK=[{id:'en',title:'Mostly English',desc:'Through most of my day'},{id:'hinglish',title:'Hinglish',desc:'I mix Hindi and English'},{id:'hi',title:'Mostly Hindi',desc:'English at work or with AI tools'}];
+const FB=[{id:'en',label:'English'},{id:'hinglish',label:'Hinglish'}];
+const SC=[{id:'fn',keys:['fn'],title:'Hold fn',desc:'Hold while you speak, let go to stop'},{id:'opt',keys:['⌥','Space'],title:'Option Space',desc:'Press to start, press again to stop'},{id:'ctrl',keys:['⌃','⌥','L'],title:'Control Option L',desc:'Press to start, press again to stop'}];
+
+class Component extends DCLogic {
+  constructor(p){super(p);
+    let saved={};try{saved=JSON.parse(localStorage.getItem('clappin-v3')||'{}')}catch(e){}
+    this.state={screen:saved.screen||((p.startOn||'onboarding')==='today'?'today':'onboarding'),ob:0,goal:'confident',speakAs:'hinglish',fbLang:'en',shortcut:'fn',tryPhase:'idle',mic:false,micPrompt:false,
+      src:{listen:true,auto:false,dict:true,imp:false},drawer:null,day:0,sStep:0,sItem:0,phase:'idle',t:0,sessionDone:false,filter:'All',setTab:'desktop',menuOpen:false,paused:false,binding:null,
+      keys:{listen:['fn'],session:['⌃','⌥','S'],open:['⌃','⌥','C'],pause:['⌃','⌥','P']},remind:'7 pm',
+      tg:{sounds:true,menubar:true,login:true,autoOpen:false,localOnly:true,keepAudio:false,weekly:true,nudge:false,gentle:true,examples:true,autoSession:false},dk:{mode:'Hold to talk',indicator:'Floating pill',sessLen:'7 min'}};
+    this.scrollRef=React.createRef();
+  }
+  componentDidMount(){this.applyTheme();this.onKey=e=>this.key(e);window.addEventListener('keydown',this.onKey)}
+  componentWillUnmount(){window.removeEventListener('keydown',this.onKey);this.stopTimer();clearTimeout(this.tryTo)}
+  componentDidUpdate(){this.applyTheme();const sc=this.state.screen;if(this._lastScreen!==sc){this._lastScreen=sc;try{localStorage.setItem('clappin-v3',JSON.stringify({screen:sc}))}catch(e){}if(this.scrollRef.current)this.scrollRef.current.scrollTop=0}}
+  applyTheme(){const th=THEMES[this.props.theme]||THEMES.forest;if(this._th===th)return;this._th=th;const r=document.documentElement.style;Object.keys(th).forEach(k=>r.setProperty('--'+k,th[k]))}
+  key(e){const s=this.state;if(e.target&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+    if(s.binding){e.preventDefault();if(e.key==='Escape'){this.setState({binding:null});return}if(['Shift','Control','Alt','Meta','Fn'].includes(e.key))return;const k=[];if(e.ctrlKey)k.push('⌃');if(e.altKey)k.push('⌥');if(e.shiftKey)k.push('⇧');if(e.metaKey)k.push('⌘');const c=e.code||'';k.push(c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):e.key===' '?'Space':e.key.length===1?e.key.toUpperCase():e.key);this.setState(p=>({binding:null,keys:{...p.keys,[p.binding]:k}}));return}
+    if(s.screen==='onboarding'){if(s.micPrompt)return;
+      if(e.key==='Enter'){e.preventDefault();this.obPrimary();return}
+      if(/^[1-6]$/.test(e.key)){const n=+e.key-1;if(s.ob===1&&GOALS[n])this.setState({goal:GOALS[n].id});if(s.ob===2&&SPEAK[n])this.setState({speakAs:SPEAK[n].id});if(s.ob===3&&SC[n])this.pickSc(SC[n]);return}
+      if(s.ob===3&&((s.shortcut==='opt'&&e.altKey&&e.code==='Space')||(s.shortcut==='ctrl'&&e.ctrlKey&&e.altKey&&e.code==='KeyL'))){e.preventDefault();this.tryToggle()}
+      return}
+    if((e.metaKey||e.ctrlKey)&&/^[1-6]$/.test(e.key)){e.preventDefault();this.go(NAV[+e.key-1][0]);return}
+    if(e.key==='Escape'){if(s.menuOpen)this.setState({menuOpen:false});else if(s.drawer)this.setState({drawer:null});else if(s.screen==='session')this.go('wrapup');return}
+    if(s.screen==='wrapup'&&!s.drawer){if(e.key==='ArrowLeft')this.setState({day:Math.min(DAYS.length-1,s.day+1)});if(e.key==='ArrowRight')this.setState({day:Math.max(0,s.day-1)})}
+    if(s.screen==='session'&&!s.drawer){const ex=this.cur();
+      if(e.key===' '&&ex){e.preventDefault();if(s.phase==='idle')this.record();else if(s.phase==='rec')this.stop();}
+      if(e.key==='Enter'&&(s.phase==='feedback'||s.sStep===0)){e.preventDefault();this.next()}}}
+  go(screen){this.stopTimer();this.setState({screen,drawer:null,menuOpen:false})}
+  obPrimary(){const s=this.state;if(s.ob<5)this.setState({ob:s.ob+1});else this.go('today')}
+  pickSc(o){this.setState(p=>({shortcut:o.id,keys:{...p.keys,listen:o.keys},tryPhase:'idle'}))}
+  tryToggle(){const s=this.state;clearTimeout(this.tryTo);if(s.tryPhase==='rec'){this.setState({tryPhase:'analysing'});this.tryTo=setTimeout(()=>this.setState({tryPhase:'done'}),800)}else if(s.tryPhase!=='analysing')this.setState({tryPhase:'rec'})}
+  cur(){const st=SESSION[this.state.sStep];return st.items?st.items[this.state.sItem]:null}
+  startSession(step){this.stopTimer();this.setState({screen:'session',drawer:null,menuOpen:false,sStep:step||0,sItem:0,phase:'idle',t:0})}
+  stopTimer(){clearInterval(this.timer);clearTimeout(this.to)}
+  record(){this.stopTimer();const start=Date.now();this.setState({phase:'rec',t:0});const max=this.cur()&&this.cur().isFill?60:15;
+    this.timer=setInterval(()=>{const t=(Date.now()-start)/1000;if(t>=max){this.stop();return}this.setState({t})},100)}
+  stop(){this.stopTimer();this.setState({phase:'analysing'});this.to=setTimeout(()=>this.setState({phase:'feedback'}),1000)}
+  next(){const s=this.state,st=SESSION[s.sStep];this.stopTimer();
+    if(st.items&&s.sItem<st.items.length-1){this.setState({sItem:s.sItem+1,phase:'idle',t:0});return}
+    const n=Math.min(s.sStep+1,SESSION.length-1);this.setState({sStep:n,sItem:0,phase:'idle',t:0,sessionDone:s.sessionDone||n===SESSION.length-1})}
+  speak(w){try{const u=new SpeechSynthesisUtterance(w);u.rate=.8;u.lang='en-US';speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+  fmt(t){const s=Math.floor(t);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+
+  renderVals(){
+    const s=this.state,showMascot=this.props.showMascot??true,i={},i14={};
+    Object.keys(IC).forEach(k=>{i[k]=icn(k,18);i14[k]=icn(k,14)});
+    const seg=(label,on,go)=>({label,go,segBg:on?'#fff':'transparent',segShadow:on?'0 1px 2px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06)':'none'});
+    const tgv=(on,toggle)=>({bg:on?'var(--primary)':'rgba(36,38,34,.2)',x:on?'14px':'0px',toggle});
+    const lines=arr=>arr.map((r,n)=>({...r,line:n?'var(--line)':'transparent'}));
+    const rowSel=on=>({bg:on?'rgba(40,107,80,.06)':'transparent',op:on?1:0});
+    const flip=k=>()=>this.setState(p=>({tg:{...p.tg,[k]:!p.tg[k]}}));
+    const open=id=>()=>this.setState({drawer:{t:'ins',id}});
+    const ex=this.cur(),day=DAYS[s.day],st=SESSION[s.sStep],tp=s.tryPhase;
+    const keysStr=s.keys.listen.join(' ');
+    const goal=GOALS.find(g=>g.id===s.goal);
+    const activeNav=s.screen==='session'?'practice':s.screen;
+    // drawer
+    let dr=null;
+    if(s.drawer&&s.drawer.t==='ins'){const d=INS[s.drawer.id];dr={...d,canListen:!!d.speak,listen:()=>this.speak(d.speak),practise:()=>this.startSession(d.step)}}
+    if(s.drawer&&s.drawer.t==='dim'){const d=DIMS.find(x=>x.id===s.drawer.id);dr={kind:'Profile',source:d.source,title:d.name,summary:d.obs,stats:[{v:d.status,l:'now'},{v:d.trend[0],l:'5 weeks ago'},{v:d.trend[1],l:'this week'}],examples:[{ctx:'This week',said:d.ex,better:''}],tipTitle:'What Clappin is watching',tip:d.id==='del'?'Tone and confidence are estimated from audio — a direction, not a score.':'Your sessions keep including this until it has been steady for two weeks.',cta:'Practise this',practise:()=>this.startSession(d.id==='gram'?2:d.id==='pron'?1:3),canListen:false}}
+    // session
+    const total=6,doneCount=[0,0,3,5,6][s.sStep]+(ex?s.sItem+(s.phase==='feedback'?1:0):0);
+    const steps=SESSION.map((x,n)=>{const done=n<s.sStep||(s.sessionDone&&n===SESSION.length-1),cur=n===s.sStep&&!done;return{label:x.label,meta:x.meta,mark:done?icn('check',10):'',bg:cur?'rgba(36,38,34,.06)':'transparent',dotBg:done?'var(--primary)':'transparent',dotBorder:done||cur?'var(--primary)':'rgba(36,38,34,.2)',weight:cur?600:400,fg:done||cur?'var(--ink)':'var(--mute)'}});
+    const lastItem=st.items&&s.sItem===st.items.length-1;
+    // practice
+    const exAll=[['Pronunciation','2 min','Three words from today','Particularly, specifically, entrepreneur',1],['Grammar','2 min','Past tense, two sentences','Fix the verbs from your emails, out loud',2],['Filler words','2 min','A minute without “basically”','Explain your product idea in 60 seconds',3],['Clarity','3 min','Say it in 20 words','Retell your 4:40 pm explanation, shorter',3],['Vocabulary','3 min','Beyond “really good”','Three precise alternatives to your most repeated phrase',3],['Fluency','2 min','Pause, don’t fill','Two answers using pauses instead of “um”',3]];
+    const exercises=exAll.filter(e=>s.filter==='All'||e[0]===s.filter).map(([cat,min,title,desc,step],n)=>{const done=s.sessionDone&&exAll.findIndex(x=>x[2]===title)<3;return{cat,min,title,desc,btn:done?'Done':'Start',fg:done?'var(--mute)':'var(--ink)',go:()=>this.startSession(step)}});
+    // settings
+    const TABS=[['desktop','Shortcuts','keyboard','How Clappin runs on your Mac.'],['sources','Listening','mic','What Clappin can learn from. Audio is needed for pronunciation and pace.'],['language','Language','globe','Clappin coaches spoken English. Hindi words in Hinglish are understood, never marked as mistakes.'],['data','Privacy','shield','What is kept, and for how long.'],['notif','Notifications','bell',''],['coach','Coaching','coach',''],['account','Account','user','']];
+    const tab=TABS.find(t=>t[0]===s.setTab)||TABS[0];
+    const kr=(id,label,desc)=>({isKeys:true,label,desc,keys:(s.binding===id?['Type shortcut']:s.keys[id]).map(k=>({k})),kbdBorder:s.binding===id?'var(--primary)':'transparent',kbdBg:s.binding===id?'rgba(40,107,80,.06)':'transparent',change:()=>this.setState({binding:s.binding===id?null:id})});
+    const tr=(k,label,desc)=>({isToggle:true,label,desc:desc||'',...tgv(s.tg[k],flip(k))});
+    const vr=(label,desc,value)=>({isValue:true,label,desc:desc||'',value});
+    const dkSeg=(k,label,desc,opts)=>({isSeg:true,label,desc:desc||'',opts:opts.map(o=>seg(o,s.dk[k]===o,()=>this.setState(p=>({dk:{...p.dk,[k]:o}}))))});
+    const G={
+      desktop:[{title:'Keyboard shortcuts',desc:'Work in any app. Click one to change it.',rows:[kr('listen','Listen','Start listening while you speak'),kr('session','Start today’s session',''),kr('open','Open Clappin',''),kr('pause','Pause listening','')]},
+        {title:'While listening',desc:'',rows:[dkSeg('mode','Shortcut','',['Hold to talk','Press to toggle']),dkSeg('indicator','Show','',['Floating pill','Menu bar only']),tr('sounds','Start and stop sounds'),vr('Microphone','','MacBook Pro Microphone')]},
+        {title:'On this Mac',desc:'',rows:[tr('menubar','Show in menu bar'),tr('login','Open at login'),tr('autoOpen','Open wrap-up at reminder time','Instead of only sending a notification')]}],
+      language:[{title:'',desc:'',rows:[{isSeg:true,label:'You usually speak',desc:'',opts:SPEAK.map(o=>seg(o.title,s.speakAs===o.id,()=>this.setState({speakAs:o.id})))},{isSeg:true,label:'Explain feedback in',desc:'Exercises are always in English',opts:FB.map(o=>seg(o.label,s.fbLang===o.id,()=>this.setState({fbLang:o.id})))}]}],
+      data:[{title:'',desc:'',rows:[tr('localOnly','Analyse audio on this Mac','Only text is sent for coaching'),tr('keepAudio','Keep original audio','When off, audio is deleted after analysis'),vr('Keep transcripts for','','30 days')]}],
+      notif:[{title:'',desc:'',rows:[{isSeg:true,label:'Wrap-up ready',desc:'',opts:['6 pm','7 pm','8 pm','9 pm'].map(t=>seg(t,s.remind===t,()=>this.setState({remind:t})))},tr('weekly','Weekly summary','Sunday evening'),tr('nudge','Practice reminder','If you haven’t practised by 9 pm')]}],
+      coach:[{title:'',desc:'',rows:[tr('gentle','Start with what went well'),tr('examples','Use my own sentences in exercises'),dkSeg('sessLen','Session length','',['5 min','7 min','10 min']),tr('autoSession','Start session after wrap-up')]}],
+      account:[{title:'',desc:'',rows:[vr('Name','','Alex Rivera'),vr('Goal','',goal.title),vr('Plan','','Clappin Personal'),vr('Email','','alex@example.com')]}]
+    };
+    const groups=(G[s.setTab]||[]).map(g=>({...g,rows:lines(g.rows.map(r=>({isKeys:false,isToggle:false,isValue:false,isSeg:false,...r})))}));
+    const fv=[4.1,3.8,3.9,3.4,3.1,2.8];const fp=fv.map((v,n)=>({v,x:12+n*75,y:125-(v-2)*48,ty:125-(v-2)*48-10}));
+    const wk=[['M',1],['T',1],['W',0],['T',1],['F',s.sessionDone?1:'t'],['S','f'],['S','f']];
+    const isApp=s.screen!=='onboarding';
+    return {
+      showMascot,i,i14,isOnboarding:!isApp,isApp,
+      ob0:s.ob===0,ob1:s.ob===1,ob2:s.ob===2,ob3:s.ob===3,ob4:s.ob===4,ob5:s.ob===5,
+      obShowProgress:s.ob>0&&s.ob<5,obShowBack:s.ob>0,
+      obSegs:[1,2,3,4].map(n=>({bg:n<=s.ob?'var(--primary)':'rgba(36,38,34,.12)'})),
+      obCta:s.ob===0?'Get started':s.ob===5?'Open Clappin':s.ob===4&&!s.mic?'Skip for now':'Continue',
+      obPrimary:()=>this.obPrimary(),obBack:()=>this.setState(p=>({ob:Math.max(0,p.ob-1)})),
+      skipOnboarding:()=>this.go('today'),replayOnboarding:()=>this.setState({screen:'onboarding',ob:0}),
+      goalsList:lines(GOALS.map((g,n)=>({...g,n:n+1,...rowSel(s.goal===g.id),pick:()=>this.setState({goal:g.id})}))),
+      speakOpts:lines(SPEAK.map((o,n)=>({...o,n:n+1,...rowSel(s.speakAs===o.id),pick:()=>this.setState({speakAs:o.id})}))),
+      fbOpts:FB.map(o=>seg(o.label,s.fbLang===o.id,()=>this.setState({fbLang:o.id}))),
+      fbMsg:s.fbLang==='en'?'Example: “You said ‘basically’ 18 times today, mostly at the start of answers. Try a short pause instead.”':'Example: “Aaj aapne ‘basically’ 18 baar bola, zyada tar answer ki shuruaat mein. Uski jagah ek chhota pause try karo.”',
+      shortcutOpts:lines(SC.map(o=>({...o,keys:o.keys.map(k=>({k})),...rowSel(s.shortcut===o.id),pick:()=>this.pickSc(o)}))),
+      tryToggle:()=>this.tryToggle(),tryBtn:tp==='rec'?'Stop':tp==='analysing'?'Checking…':tp==='done'?'Try again':'Try it',
+      tryHint:tp==='rec'?'Say one sentence, the way you would to a colleague.':s.shortcut==='fn'?'Or hold fn and speak.':'Or press '+SC.find(x=>x.id===s.shortcut).keys.join(' ')+'.',
+      tryBg:tp==='rec'?'var(--ink)':'var(--panel)',tryFg:tp==='rec'?'#fff':'var(--ink)',tryBorder:tp==='rec'?'var(--ink)':'var(--line)',tryDot:tp==='rec'?'var(--mark)':'var(--faint)',tryAnim:tp==='rec'?'rec 1.2s infinite':'none',tryDone:tp==='done',
+      micStatus:s.mic?'Allowed':'Required for pronunciation and pace',micBtn:s.mic?'Allowed':'Allow…',micBg:s.mic?'transparent':'var(--primary)',micFg:s.mic?'var(--mute)':'#fff',micBorder:s.mic?'var(--line)':'var(--primary)',
+      allowMic:()=>{if(!s.mic)this.setState({micPrompt:true})},micAllow:()=>this.setState({mic:true,micPrompt:false,src:{...s.src}}),micDeny:()=>this.setState({micPrompt:false}),micPrompt:s.micPrompt,
+      autoTg:tgv(s.src.auto,()=>this.setState(p=>({src:{...p.src,auto:!p.src.auto}}))),
+      keysStr,remind:s.remind,remindOpts:['6 pm','7 pm','8 pm','9 pm'].map(t=>seg(t,s.remind===t,()=>this.setState({remind:t}))),
+      nav:NAV.map(([id,label,hint])=>({label,hint:label+'  '+hint,icon:icn(id,16),go:()=>this.go(id),bg:activeNav===id?'rgba(36,38,34,.08)':'transparent',fg:'var(--ink)',weight:activeNav===id?600:400})),
+      menuOpen:s.menuOpen,toggleMenu:()=>this.setState(p=>({menuOpen:!p.menuOpen})),menuBtnBg:s.menuOpen?'rgba(36,38,34,.08)':'transparent',
+      menuDot:s.paused?'var(--faint)':'var(--primary)',listenTitle:s.paused?'Listening paused':'Listening',listenSub:s.paused?'Resume from here':'Hold '+keysStr+' to speak',
+      pauseLabel:s.paused?'Resume listening':'Pause listening',pauseKeys:s.keys.pause.join(''),sessionKeys:s.keys.session.join(''),
+      togglePause:()=>this.setState(p=>({paused:!p.paused,menuOpen:false})),
+      goDesktopSettings:()=>this.setState({screen:'settings',setTab:'desktop',menuOpen:false,drawer:null}),
+      topTitle:TITLES[s.screen]||'',scrollRef:this.scrollRef,
+      isToday:s.screen==='today',isWrapup:s.screen==='wrapup',isSession:s.screen==='session',isPractice:s.screen==='practice',isProgress:s.screen==='progress',isProfile:s.screen==='profile',isSettings:s.screen==='settings',
+      showToolbarSession:['today','practice'].includes(s.screen),
+      ctaTitle:s.sessionDone?'You’ve finished today’s session.':'Your wrap-up for today is ready.',
+      ctaBody:s.sessionDone?'Tomorrow: describe your week in 90 seconds, past tense only.':'Four things stood out, and a 7-minute session is ready to work on them.',
+      goWrapup:()=>this.setState({screen:'wrapup',day:0,drawer:null,menuOpen:false}),
+      focusRows:lines([['pron','Pronunciation','“Particularly” and two more words','3 words'],['gram','Grammar','Present tense for finished actions','6 times'],['fill','Filler words','“Basically”','18 times'],['clar','Clarity','Some answers took too long to land','4 answers']].map(([id,kind,title,meta])=>({kind,title,meta,open:open(id)}))),
+      weekDays:wk.map(([l,v])=>({l,mark:v===1?icn('check',12):'',bg:v===1?'var(--primary)':'transparent',border:v===1||v==='t'?'var(--primary)':'rgba(36,38,34,.18)',bs:v==='f'?'dashed':'solid'})),
+      weekText:s.sessionDone?'Four sessions this week.':'Three sessions this week. Today’s is still open.',
+      day,dayPrev:()=>this.setState({day:Math.min(DAYS.length-1,s.day+1)}),dayNext:()=>this.setState({day:Math.max(0,s.day-1)}),prevOp:s.day<DAYS.length-1?1:.3,nextOp:s.day>0?1:.3,
+      openFill:open('fill'),openGram:open('gram'),openPron:open('pron'),openClar:open('clar'),
+      notes:[{n:1,id:'fill',title:'“Basically”, '+day.basically+' times',body:'Mostly at the start of answers. Usually you can just drop it.'},{n:2,id:'gram',title:'Past tense',body:'“Send” should be “sent”. You do this in most emails.'},{n:3,id:'pron',title:'“Particularly”',body:'Clear in four of seven tries. Two syllables get dropped.'},{n:4,id:'clar',title:'Long explanation',body:'The point arrives late. “Pricing is where we explain the plans.”'}].map(n=>({...n,open:open(n.id)})),
+      startSession:()=>this.startSession(0),sessionCta:s.sessionDone?'Practise again':'Start session',sessionCtaLong:s.sessionDone?'Practise again':'Start 7-minute session',
+      assignStatus:s.sessionDone?'done':'not started',
+      steps,sessionPct:(s.sessionDone?100:doneCount/total*100)+'%',
+      sIntro:s.sStep===0,sExercise:!!ex,sDone:s.sStep===SESSION.length-1,ex:ex||{},
+      itemCount:st.items?(s.sItem+1)+' of '+st.items.length:'',
+      phaseIdle:s.phase==='idle',phaseRec:s.phase==='rec',phaseAnalysing:s.phase==='analysing',phaseFeedback:s.phase==='feedback',
+      recordLabel:ex&&ex.isFill?'Start the minute':'Record',
+      elapsed:this.fmt(s.t)+(ex&&ex.isFill&&s.phase==='rec'?' / 1:00':''),fbRule:ex&&ex.good===false?'var(--mark)':'var(--primary)',
+      record:()=>this.record(),stop:()=>this.stop(),sNext:()=>this.next(),retry:()=>this.setState({phase:'idle',t:0}),
+      listen:()=>ex&&this.speak(ex.speak||''),
+      nextLabel:lastItem?(s.sStep===3?'Finish':'Next'):'Next word',
+      exitSession:()=>this.go('wrapup'),goToday:()=>this.go('today'),goProgress:()=>this.go('progress'),
+      exercises,noExercises:exercises.length===0,
+      filters:['All','Pronunciation','Grammar','Vocabulary','Fluency','Filler words','Clarity'].map(l=>seg(l,s.filter===l,()=>this.setState({filter:l}))),
+      completed:[...(s.sessionDone?[{day:'Today',title:'Coaching session, 6 exercises',result:'7 min'}]:[]),{day:'Thu 26',title:'Rewrite three long sentences',result:'3 of 3'},{day:'Tue 24',title:'“Specifically”',result:'Improved'},{day:'Mon 23',title:'Coaching session, 5 exercises',result:'6 min'}],
+      fillerLine:fp.map(p=>p.x+','+p.y).join(' '),fillerPts:fp,
+      activity:[['M',36],['T',31],['W',39],['T',28],['F',42],['S',14],['S',8]].map(([d,v],n)=>({d,h:(v/42*100)+'%',bg:n===4?'var(--primary)':'var(--soft)'})),
+      words:[['Specifically','Improved','var(--primary)'],['Comfortable','Improved','var(--primary)'],['Statistics','Improved','var(--primary)'],['Particularly','Practising','var(--mute)'],['Entrepreneur','Practising','var(--mute)']].map(([w,st2,fg])=>({w,s:st2,fg})),
+      gramRows:[['3 weeks ago','6.2'],['2 weeks ago','5.8'],['Last week','5.1'],['This week','4.9']].map(([w,v])=>({w,v})),
+      streak:[1,1,0,1,1,0,0,1,1,0,1,s.sessionDone?1:0,0,0].map((v,n)=>({bg:v?'var(--primary)':n>11?'transparent':'rgba(36,38,34,.08)'})),
+      consistencyText:s.sessionDone?'8 sessions in the last 12 days':'7 sessions in the last 12 days',
+      history:DAYS.map((d,n)=>({...d,go:()=>this.setState({screen:'wrapup',day:n})})),
+      dims:DIMS.map(d=>({...d,segs:[1,2,3,4,5].map(n=>({bg:n<=d.lvl?'var(--primary)':'rgba(36,38,34,.1)'})),statusFg:d.status==='Focus'?'var(--markInk)':'var(--mute)',open:()=>this.setState({drawer:{t:'dim',id:d.id}})})),
+      sources:lines(SOURCES.map(x=>{const on=s.src[x.id];return{...x,kinds:x.audio?'Audio and transcript':'Transcript only',status:on?(x.id==='auto'?'On':x.stat):'Off',...tgv(on,()=>this.setState(p=>({src:{...p.src,[x.id]:!p.src[x.id]}})))}})),
+      setTabs:TABS.map(([id,label,ic])=>({label,icon:icn(ic,15),go:()=>this.setState({setTab:id,binding:null}),bg:s.setTab===id?'rgba(36,38,34,.08)':'transparent',fg:'var(--ink)',weight:s.setTab===id?600:400})),
+      setTitle:tab[1],setDesc:tab[3],stSources:s.setTab==='sources',stAccount:s.setTab==='account',groups,
+      hasDrawer:!!dr,dr:dr||{},closeDrawer:()=>this.setState({drawer:null})
+    };
+  }
+}
+</script>
+</body>
+</html>
