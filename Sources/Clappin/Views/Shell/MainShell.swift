@@ -5,7 +5,7 @@ struct MainShell: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            SidebarView().frame(width: 232)
+            SidebarView().frame(width: 256)
             VStack(spacing: 0) {
                 ToolbarView()
                 Group {
@@ -35,21 +35,21 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             ArtImage(name: "logo-wordmark")
-                .frame(height: 38, alignment: .leading)
-                .padding(.top, 34).padding(.bottom, 26).padding(.horizontal, 6)
+                .frame(height: 46, alignment: .leading)
+                .padding(.top, 30).padding(.bottom, 26).padding(.horizontal, 4)
 
             VStack(spacing: 4) {
                 ForEach(Screen.allCases) { s in
                     Button { state.screen = s } label: {
                         HStack(spacing: 12) {
                             Image(systemName: s.symbol).font(.system(size: 15, weight: .medium)).frame(width: 22)
-                            Text(s.title).font(.sora(13.5, .medium))
-                            Spacer()
-                            Text("⌘\(String(describing: s.shortcut.character))")
-                                .font(.inter(11)).foregroundStyle(Theme.mute.opacity(0.7))
+                            Text(s.title).font(.sora(14, .medium)).lineLimit(1).fixedSize()
+                            Spacer(minLength: 4)
+                            Text("⌘\(String(s.shortcut.character))").font(.inter(11)).lineLimit(1)
+                                .foregroundStyle(state.screen == s ? Theme.cream.opacity(0.6) : Theme.mute.opacity(0.7))
                         }
                         .foregroundStyle(state.screen == s ? Theme.cream : Theme.ink)
-                        .padding(.horizontal, 14).frame(height: 42)
+                        .padding(.horizontal, 16).frame(height: 44)
                         .background(Capsule().fill(state.screen == s ? Theme.deep : .clear))
                         .contentShape(Capsule())
                     }
@@ -67,24 +67,32 @@ struct SidebarView: View {
 struct ListeningCard: View {
     @EnvironmentObject var state: AppState
 
+    private var ready: Bool {
+        state.micState == .granted && (!state.profile.shortcut.needsPermission || state.shortcutState == .granted)
+    }
+    private var title: String { state.isPaused ? "Paused" : (state.isListening ? "Listening" : (ready ? "Ready" : "Set up needed")) }
+    private var detail: String {
+        if state.isPaused { return "Shortcut is off" }
+        return ready ? "Hold \(state.profile.shortcut.keys.joined(separator: " ")) to talk" : "Needs permission"
+    }
+
     var body: some View {
-        let ready = state.shortcutState == .granted && state.micState == .granted
-        HStack(spacing: 10) {
+        HStack(spacing: 12) {
             Circle().fill(state.isPaused ? Theme.mute : (ready ? Theme.primary : Theme.mark)).frame(width: 9, height: 9)
             VStack(alignment: .leading, spacing: 2) {
-                Text(state.isPaused ? "Paused" : (state.isListening ? "Listening" : "Ready"))
-                    .font(.sora(13, .semibold)).foregroundStyle(Theme.ink)
-                Text(state.isPaused ? "Shortcut is off" : (ready ? "Hold fn to talk" : "Finish permissions in Settings"))
-                    .font(.inter(11.5)).foregroundStyle(Theme.mute)
+                Text(title).font(.sora(13.5, .semibold)).foregroundStyle(Theme.ink).lineLimit(1)
+                Text(detail).font(.inter(12)).foregroundStyle(Theme.mute).lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 4)
             Button { state.isPaused.toggle() } label: {
                 Image(systemName: state.isPaused ? "play.fill" : "pause.fill").font(.system(size: 11))
-                    .frame(width: 26, height: 26).background(Circle().fill(Theme.cream))
+                    .frame(width: 28, height: 28).background(Circle().fill(Theme.cream))
             }.buttonStyle(.plain).foregroundStyle(Theme.deep)
         }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.panel))
+        .padding(.horizontal, 16).frame(height: 62)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.panel))
+        .contentShape(Rectangle())
+        .onTapGesture { if !ready { state.screen = .settings } }
     }
 }
 

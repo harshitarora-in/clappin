@@ -1,40 +1,94 @@
 import SwiftUI
 import AppKit
 
+// MARK: - Small shared pieces
+
+/// A brand icon sliced from the brand icon grid.
+struct BrandIcon: View {
+    let name: String
+    var size: CGFloat = 40
+    var body: some View { ArtImage(name: name).frame(width: size, height: size) }
+}
+
+/// A physical-looking key cap.
+struct KeyCap: View {
+    let label: String
+    var width: CGFloat = 84
+    var height: CGFloat = 84
+    var fontSize: CGFloat = 28
+    var pressed = false
+    var onDark = false
+
+    var body: some View {
+        let top = pressed ? Theme.mark : (onDark ? Theme.cream : Theme.deep)
+        let side = pressed ? Theme.markInk : (onDark ? Color(hex: 0xD9CBB5) : Color(hex: 0x082A20))
+        let text = pressed ? Color(hex: 0x1E2A24) : (onDark ? Theme.deep : Theme.cream)
+        ZStack {
+            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(side).offset(y: pressed ? 2 : 6)
+            RoundedRectangle(cornerRadius: 18, style: .continuous).fill(top).offset(y: pressed ? 4 : 0)
+            Text(label).font(.sora(fontSize, .bold)).foregroundStyle(text).offset(y: pressed ? 4 : 0)
+        }
+        .frame(width: width, height: height + 6)
+        .animation(.spring(duration: 0.18), value: pressed)
+    }
+}
+
+/// Keys for a shortcut choice, sized to fit a given row height.
+struct ShortcutKeys: View {
+    let choice: ShortcutChoice
+    var scale: CGFloat = 1
+    var pressed = false
+    var onDark = false
+
+    var body: some View {
+        HStack(spacing: 10 * scale) {
+            switch choice {
+            case .fn:
+                KeyCap(label: "fn", width: 96 * scale, height: 84 * scale, fontSize: 30 * scale, pressed: pressed, onDark: onDark)
+            case .optionSpace:
+                KeyCap(label: "⌥", width: 64 * scale, height: 64 * scale, fontSize: 26 * scale, pressed: pressed, onDark: onDark)
+                KeyCap(label: "Space", width: 120 * scale, height: 64 * scale, fontSize: 18 * scale, pressed: pressed, onDark: onDark)
+            case .ctrlOptL:
+                KeyCap(label: "⌃", width: 60 * scale, height: 64 * scale, fontSize: 24 * scale, pressed: pressed, onDark: onDark)
+                KeyCap(label: "⌥", width: 60 * scale, height: 64 * scale, fontSize: 24 * scale, pressed: pressed, onDark: onDark)
+                KeyCap(label: "L", width: 60 * scale, height: 64 * scale, fontSize: 24 * scale, pressed: pressed, onDark: onDark)
+            }
+        }
+    }
+}
+
 // MARK: - 1 Welcome
 
 struct WelcomeStep: View {
-    private let points: [(String, String)] = [
-        ("mic", "Listens only when you hold a key. Never in the background."),
-        ("lock.shield", "Audio is analysed on your Mac, then deleted."),
-        ("text.quote", "Practice is built from your own sentences, every evening."),
-        ("character.bubble", "Made for Hinglish. Mixing Hindi and English is never a mistake.")
-    ]
-
     var body: some View {
-        HStack(spacing: 48) {
-            VStack(alignment: .leading, spacing: 22) {
+        HStack(spacing: 56) {
+            VStack(alignment: .leading, spacing: 26) {
                 ArtImage(name: "logo-mark").frame(width: 58, height: 58).padding(10)
                     .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.cream))
                 (Text("Your voice deserves a ").foregroundColor(Theme.cream) + Text("stage.").foregroundColor(Theme.mark))
-                    .font(.sora(56, .bold)).tracking(-2).lineSpacing(0)
-                Text("Clappin is a speaking coach that lives on your Mac. It learns how you really speak at work, spots the habits holding you back, and gives you a 7-minute practice every evening.")
-                    .font(.inter(18)).lineSpacing(4).foregroundStyle(Theme.cream.opacity(0.88))
-                    .frame(maxWidth: 500, alignment: .leading)
-                VStack(alignment: .leading, spacing: 12) {
-                    ForEach(points, id: \.0) { symbol, text in
-                        HStack(alignment: .top, spacing: 12) {
-                            Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.mark)
-                                .frame(width: 28, height: 28).background(Circle().fill(Theme.cream.opacity(0.12)))
-                            Text(text).font(.inter(14.5)).foregroundStyle(Theme.cream.opacity(0.92))
-                                .frame(maxWidth: 460, alignment: .leading)
-                        }
-                    }
+                    .font(.sora(60, .bold)).tracking(-2.2)
+                Text("A speaking coach that learns from your real day, then helps you practise every evening.")
+                    .font(.inter(21)).lineSpacing(4).foregroundStyle(Theme.cream.opacity(0.9))
+                    .frame(maxWidth: 480, alignment: .leading)
+                HStack(spacing: 10) {
+                    pill("lock.shield.fill", "Private")
+                    pill("hand.tap.fill", "Passive")
+                    pill("clock.fill", "7 min a day")
                 }
             }
-            MascotView(pose: .achiever, size: 360)
+            MascotView(pose: .achiever, size: 390)
         }
         .padding(.horizontal, 72)
+    }
+
+    private func pill(_ symbol: String, _ text: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 12, weight: .semibold)).foregroundStyle(Theme.mark)
+            Text(text).font(.sora(13.5, .semibold)).foregroundStyle(Theme.cream)
+        }
+        .padding(.horizontal, 16).frame(height: 38)
+        .background(Capsule().fill(Theme.cream.opacity(0.14)))
+        .overlay(Capsule().strokeBorder(Theme.cream.opacity(0.25)))
     }
 }
 
@@ -42,62 +96,85 @@ struct WelcomeStep: View {
 
 struct HowItWorksStep: View {
     @Binding var beat: Int
-    @Environment(\.isSnapshot) private var snapshot
-
-    private let beats: [(tab: String, title: String, body: String)] = [
-        ("You talk", "You talk, like always.",
-         "Chat with AI, dictate emails, join calls. When you want Clappin to listen, hold your shortcut. That's it."),
-        ("Clapp notices", "Clapp notices your patterns.",
-         "Filler words, repeated grammar slips, tricky words and rambling answers, across every conversation."),
-        ("You practise", "Every evening, seven minutes.",
-         "A short wrap-up of your day, then practice built from your own sentences.")
-    ]
 
     var body: some View {
-        VStack(spacing: 36) {
-            HStack(spacing: 4) {
-                ForEach(0..<3, id: \.self) { i in
-                    Button { withAnimation(.spring(duration: 0.45)) { beat = i } } label: {
-                        HStack(spacing: 8) {
-                            Text("\(i + 1)").opacity(0.55)
-                            Text(beats[i].tab)
-                        }
-                        .font(.sora(13.5, .semibold))
-                        .foregroundStyle(beat == i ? Theme.cream : (i < beat ? Theme.deep : Theme.deep.opacity(0.55)))
-                        .padding(.horizontal, 18).frame(height: 38)
-                        .background(Capsule().fill(beat == i ? Theme.deep : .clear))
-                    }.buttonStyle(.plain)
-                }
+        VStack(spacing: 34) {
+            StepHeader(title: "How Clappin works", subtitle: "Three steps. No extra effort during your day.")
+            HStack(alignment: .center, spacing: 0) {
+                StageCard(index: 1, title: "You talk", state: state(0),
+                          caption: "Hold your shortcut in any app, whenever you want Clappin to listen.") { AppLogoGrid() }
+                StageLink(symbol: "mic.fill", label: "Hold your\nshortcut", on: beat >= 1)
+                StageCard(index: 2, title: "Clapp notices", state: state(1),
+                          caption: "Spots the patterns across all your conversations. Audio stays on your Mac.") { PatternsVisual() }
+                StageLink(symbol: "bell.fill", label: "Every\nevening", on: beat >= 2)
+                StageCard(index: 3, title: "You practise", state: state(2),
+                          caption: "A short wrap-up, then 7 minutes of practice from your own sentences.") { WrapUpVisual() }
             }
-            .padding(4).background(Capsule().fill(Theme.deep.opacity(0.07)))
-
-            HStack(spacing: 0) {
-                AppsCard()
-                FlowConnector(on: beat >= 1)
-                ClappNode(showBadge: beat >= 1).opacity(beat >= 1 || snapshot ? 1 : 0.3).scaleEffect(beat >= 1 ? 1 : 0.9)
-                FlowConnector(on: beat >= 2)
-                WrapUpCard().opacity(beat >= 2 || snapshot ? 1 : 0.3).scaleEffect(beat >= 2 ? 1 : 0.92)
-            }
-            .frame(maxWidth: 900)
             .animation(.spring(duration: 0.5), value: beat)
-
-            VStack(spacing: 10) {
-                Text(beats[beat].title).font(.sora(34, .bold)).tracking(-1).foregroundStyle(Theme.deep)
-                Text(beats[beat].body).font(.inter(17)).lineSpacing(3).foregroundStyle(Theme.mute)
-                    .multilineTextAlignment(.center).frame(maxWidth: 560)
-            }
-            .id(beat).transition(.opacity)
         }
-        .padding(.horizontal, 40)
+        .padding(.horizontal, 32)
+    }
+
+    private func state(_ i: Int) -> StageState { beat == i ? .active : (beat > i ? .done : .upcoming) }
+}
+
+enum StageState { case active, done, upcoming }
+
+struct StageCard<Visual: View>: View {
+    let index: Int
+    let title: String
+    let state: StageState
+    let caption: String
+    @ViewBuilder var visual: () -> Visual
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            HStack(spacing: 10) {
+                Text("\(index)").font(.sora(13, .bold)).foregroundStyle(state == .upcoming ? Theme.mute : Color(hex: 0x1E2A24))
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(state == .upcoming ? Theme.side : Theme.mark))
+                Text(title).font(.sora(18, .bold)).foregroundStyle(Theme.deep)
+            }
+            visual().frame(height: 150).frame(maxWidth: .infinity)
+            Text(caption).font(.inter(13.5)).lineSpacing(2).foregroundStyle(Theme.mute)
+                .fixedSize(horizontal: false, vertical: true).frame(height: 56, alignment: .topLeading)
+        }
+        .padding(20).frame(width: 262)
+        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.panel))
+        .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous)
+            .strokeBorder(state == .active ? Theme.mark : .clear, lineWidth: 2.5))
+        .shadow(color: Theme.shadow, radius: state == .active ? 26 : 12, y: state == .active ? 16 : 6)
+        .scaleEffect(state == .active ? 1.03 : 1)
+        .opacity(state == .upcoming ? 0.45 : 1)
     }
 }
 
-/// Real icons of the apps the user already has, so the idea feels concrete. Falls back to a symbol tile.
+/// The arrow between two stage cards, with a short label.
+struct StageLink: View {
+    let symbol: String
+    let label: String
+    let on: Bool
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: symbol).font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(on ? Theme.cream : Theme.mute)
+                .frame(width: 32, height: 32).background(Circle().fill(on ? Theme.deep : Theme.side))
+            FlowConnector(on: on)
+            Text(label).font(.inter(11.5, .medium)).multilineTextAlignment(.center)
+                .foregroundStyle(on ? Theme.deep : Theme.mute).lineSpacing(1)
+        }
+        .frame(width: 92)
+    }
+}
+
+/// Real icons of the apps the user already has, so the idea feels concrete. Falls back to a coloured symbol tile.
 struct AppTile: View {
     let name: String
     let bundleID: String
     let symbol: String
     let tint: Color
+    var size: CGFloat = 46
 
     private var icon: NSImage? {
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
@@ -114,48 +191,94 @@ struct AppTile: View {
     }
 
     var body: some View {
-        VStack(spacing: 6) {
+        VStack(spacing: 5) {
             Group {
                 if let icon {
                     Image(nsImage: icon).resizable().interpolation(.high).scaledToFit()
                 } else {
-                    Image(systemName: symbol).font(.system(size: 22, weight: .medium)).foregroundStyle(.white)
+                    Image(systemName: symbol).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(tint))
+                        .background(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).fill(tint))
                 }
             }
-            .frame(width: 54, height: 54)
-            Text(name).font(.inter(11.5, .medium)).foregroundStyle(Theme.mute).lineLimit(1)
+            .frame(width: size, height: size)
+            Text(name).font(.inter(10.5, .medium)).foregroundStyle(Theme.mute).lineLimit(1).minimumScaleFactor(0.8)
         }
-        .frame(width: 66)
+        .frame(width: size + 8)
     }
 }
 
-struct AppsCard: View {
-    @Environment(\.isSnapshot) private var snapshot
+struct AppLogoGrid: View {
     var body: some View {
-        VStack(spacing: 16) {
-            Grid(horizontalSpacing: 14, verticalSpacing: 14) {
-                GridRow {
-                    AppTile(name: "ChatGPT", bundleID: "com.openai.chat", symbol: "bubble.left.and.bubble.right.fill", tint: Color(hex: 0x10A37F))
-                    AppTile(name: "Claude", bundleID: "com.anthropic.claudefordesktop", symbol: "sparkle", tint: Color(hex: 0xD97757))
-                    AppTile(name: "Mail", bundleID: "com.apple.mail", symbol: "envelope.fill", tint: Color(hex: 0x2F7BF6))
-                }
-                GridRow {
-                    AppTile(name: "Slack", bundleID: "com.tinyspeck.slackmacgap", symbol: "number", tint: Color(hex: 0x4A154B))
-                    AppTile(name: "Zoom", bundleID: "us.zoom.xos", symbol: "video.fill", tint: Color(hex: 0x2D8CFF))
-                    AppTile(name: "Notes", bundleID: "com.apple.Notes", symbol: "note.text", tint: Color(hex: 0xF5C542))
-                }
+        Grid(horizontalSpacing: 8, verticalSpacing: 14) {
+            GridRow {
+                AppTile(name: "ChatGPT", bundleID: "com.openai.chat", symbol: "bubble.left.and.bubble.right.fill", tint: Color(hex: 0x10A37F))
+                AppTile(name: "Claude", bundleID: "com.anthropic.claudefordesktop", symbol: "sparkle", tint: Color(hex: 0xD97757))
+                AppTile(name: "Mail", bundleID: "com.apple.mail", symbol: "envelope.fill", tint: Color(hex: 0x2F7BF6))
+                AppTile(name: "Slack", bundleID: "com.tinyspeck.slackmacgap", symbol: "number", tint: Color(hex: 0x4A154B))
             }
-            HStack(spacing: 8) {
-                Image(systemName: "mic.fill").font(.system(size: 11, weight: .bold))
-                Text("You speak").font(.sora(14, .semibold))
+            GridRow {
+                AppTile(name: "Zoom", bundleID: "us.zoom.xos", symbol: "video.fill", tint: Color(hex: 0x2D8CFF))
+                AppTile(name: "Notes", bundleID: "com.apple.Notes", symbol: "note.text", tint: Color(hex: 0xF5C542))
+                AppTile(name: "Messages", bundleID: "com.apple.MobileSMS", symbol: "message.fill", tint: Color(hex: 0x34C759))
+                AppTile(name: "Chrome", bundleID: "com.google.Chrome", symbol: "globe", tint: Color(hex: 0x4285F4))
             }
-            .foregroundStyle(Theme.deep)
-            .padding(.horizontal, 16).frame(height: 34).background(Capsule().fill(Theme.peach))
         }
-        .padding(22).background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.panel))
-        .shadow(color: Theme.shadow, radius: 20, y: 14)
+    }
+}
+
+struct PatternsVisual: View {
+    private let chips: [(String, String)] = [
+        ("icon-filler-words", "Fillers"), ("icon-grammar", "Grammar"),
+        ("icon-pace", "Pace"), ("icon-pronunciation", "Words")
+    ]
+
+    var body: some View {
+        VStack(spacing: 12) {
+            ZStack(alignment: .topTrailing) {
+                Circle().fill(Theme.deep).frame(width: 74, height: 74).overlay(MascotView(pose: .listening, size: 58))
+                Text("4").font(.sora(12, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
+                    .frame(width: 22, height: 22).background(Circle().fill(Theme.mark)).offset(x: 6, y: -2)
+            }
+            Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                GridRow { chip(chips[0]); chip(chips[1]) }
+                GridRow { chip(chips[2]); chip(chips[3]) }
+            }
+        }
+    }
+
+    private func chip(_ c: (String, String)) -> some View {
+        HStack(spacing: 6) {
+            BrandIcon(name: c.0, size: 18)
+            Text(c.1).font(.inter(11.5, .semibold)).foregroundStyle(Theme.deep)
+        }
+        .padding(.horizontal, 10).frame(maxWidth: .infinity, alignment: .leading).frame(height: 30)
+        .background(Capsule().fill(Theme.tint))
+    }
+}
+
+struct WrapUpVisual: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Your day in words").font(.sora(13.5, .semibold)).foregroundStyle(Theme.cream)
+                Spacer()
+                Text("7 pm").font(.inter(11)).foregroundStyle(Theme.cream.opacity(0.7))
+            }
+            row("icon-achievements", "What went well")
+            row("icon-goals", "3 things to work on")
+            row("icon-practice", "7-minute practice")
+        }
+        .padding(14).frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.deep))
+    }
+
+    private func row(_ icon: String, _ text: String) -> some View {
+        HStack(spacing: 10) {
+            BrandIcon(name: icon, size: 24)
+                .padding(4).background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Theme.cream))
+            Text(text).font(.inter(12.5, .medium)).foregroundStyle(Theme.cream.opacity(0.95))
+        }
     }
 }
 
@@ -190,42 +313,6 @@ struct FlowConnector: View {
             }
             .frame(maxHeight: .infinity)
         }
-    }
-}
-
-struct ClappNode: View {
-    let showBadge: Bool
-    var body: some View {
-        VStack(spacing: 12) {
-            ZStack(alignment: .topTrailing) {
-                Circle().fill(Theme.deep).frame(width: 150, height: 150)
-                    .overlay(MascotView(pose: .listening, size: 118))
-                if showBadge {
-                    Text("4 patterns").font(.sora(12.5, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
-                        .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(Theme.mark))
-                        .offset(x: 26, y: -4)
-                }
-            }
-            Text("Clapp notices").font(.sora(14, .semibold)).foregroundStyle(Theme.deep)
-        }
-    }
-}
-
-struct WrapUpCard: View {
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("7:00 pm").font(.inter(12)).foregroundStyle(Theme.cream.opacity(0.75))
-            Text("Your day in words").font(.sora(19, .semibold)).foregroundStyle(Theme.cream)
-            VStack(alignment: .leading, spacing: 6) {
-                Label("What went well", systemImage: "hands.clap").font(.inter(12.5))
-                Label("3 things to work on", systemImage: "target").font(.inter(12.5))
-            }.foregroundStyle(Theme.cream.opacity(0.85)).labelStyle(.titleAndIcon)
-            Text("Practise · 7 min").font(.sora(12.5, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
-                .padding(.horizontal, 12).padding(.vertical, 7).background(Capsule().fill(Theme.mark))
-        }
-        .padding(22).frame(width: 214, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.deep))
-        .shadow(color: Theme.shadow, radius: 20, y: 14)
     }
 }
 
@@ -268,14 +355,14 @@ struct GoalsStep: View {
     @EnvironmentObject var state: AppState
     let nudge: () -> Void
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 14, alignment: .top), count: 4)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: 4)
 
     var body: some View {
-        VStack(spacing: 20) {
+        VStack(spacing: 22) {
             StepHeader(title: "What do you want to get better at?",
                        subtitle: "Pick up to three, most important first. Each one tells Clapp which skills to watch.")
             LazyVGrid(columns: columns, spacing: 14) {
-                ForEach(GoalID.allCases) { g in card(g) }
+                ForEach(GoalID.allCases) { g in GoalCard(goal: g, rank: state.profile.goals.firstIndex(of: g)) { toggle(g) } }
             }
             if state.profile.goals.contains(.custom) {
                 TextField("", text: $state.profile.customGoal, prompt: Text("In a few words, what's your goal?").foregroundColor(Theme.mute.opacity(0.6)))
@@ -287,40 +374,6 @@ struct GoalsStep: View {
         .padding(.horizontal, 48).frame(maxWidth: 1080)
     }
 
-    private func card(_ g: GoalID) -> some View {
-        let rank = state.profile.goals.firstIndex(of: g)
-        return Button { toggle(g) } label: {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Image(systemName: g.symbol).font(.system(size: 17, weight: .medium)).foregroundStyle(Theme.deep)
-                        .frame(width: 36, height: 36).background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.peach))
-                    Spacer()
-                    if let rank {
-                        Text("\(rank + 1)").font(.sora(13, .bold)).foregroundStyle(Theme.ink)
-                            .frame(width: 26, height: 26).background(Circle().fill(Theme.mark))
-                    }
-                }
-                Text(g.label).font(.sora(15, .semibold)).foregroundStyle(Theme.deep).multilineTextAlignment(.leading)
-                Text(g.sub).font(.inter(12.5)).foregroundStyle(Theme.mute).multilineTextAlignment(.leading)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 2)
-                if g.skills.isEmpty {
-                    Text("Clapp reads your words and decides").font(.inter(11)).foregroundStyle(Theme.mute)
-                } else {
-                    FlowLayout(spacing: 5) {
-                        ForEach(g.skills, id: \.self) { s in
-                            Text(s.rawValue).font(.inter(10.5, .semibold)).foregroundStyle(Theme.primary)
-                                .padding(.horizontal, 8).padding(.vertical, 4).background(Capsule().fill(Theme.tint))
-                        }
-                    }
-                }
-            }
-            .padding(16).frame(maxWidth: .infinity, minHeight: 168, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(rank != nil ? Theme.mark : .clear, lineWidth: 2))
-        }.buttonStyle(.plain)
-    }
-
     private func toggle(_ g: GoalID) {
         if let i = state.profile.goals.firstIndex(of: g) { state.profile.goals.remove(at: i) }
         else if state.profile.goals.count >= 3 { nudge() }
@@ -328,76 +381,96 @@ struct GoalsStep: View {
     }
 }
 
-/// Shows the user what their picks mean: which skills Clapp will watch, with the first pick as the main focus.
+/// Every goal card has the same anatomy and the same height: icon + title, two-line description, three skills.
+struct GoalCard: View {
+    let goal: GoalID
+    let rank: Int?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 10) {
+                    BrandIcon(name: goal.icon, size: 34)
+                    Text(goal.label).font(.sora(15, .semibold)).foregroundStyle(Theme.deep).lineLimit(1).minimumScaleFactor(0.85)
+                    Spacer(minLength: 0)
+                    if let rank {
+                        Text("\(rank + 1)").font(.sora(12.5, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
+                            .frame(width: 24, height: 24).background(Circle().fill(Theme.mark))
+                    }
+                }
+                Text(goal.sub).font(.inter(12.5)).lineSpacing(1).foregroundStyle(Theme.mute)
+                    .multilineTextAlignment(.leading).frame(maxWidth: .infinity, minHeight: 34, maxHeight: 34, alignment: .topLeading)
+                Rectangle().fill(Theme.line).frame(height: 1)
+                skills
+            }
+            .padding(16).frame(maxWidth: .infinity, minHeight: 170, maxHeight: 170, alignment: .topLeading)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(rank != nil ? Theme.mark : .clear, lineWidth: 2))
+            .shadow(color: Theme.shadow, radius: 8, y: 4)
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private var skills: some View {
+        if goal.skills.isEmpty {
+            Text("Clapp picks the skills from your own words.").font(.inter(11.5)).foregroundStyle(Theme.mute)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+        } else {
+            FlowLayout(spacing: 5) {
+                ForEach(goal.skills, id: \.self) { s in
+                    Text(s.rawValue).font(.inter(10.5, .semibold)).foregroundStyle(Theme.primary)
+                        .padding(.horizontal, 8).padding(.vertical, 4).background(Capsule().fill(Theme.tint))
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+        }
+    }
+}
+
+/// A slim strip with three fixed slots, so the layout never jumps when goals are picked.
 struct FocusPlan: View {
     let profile: Profile
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
                 Eyebrow(text: "Your focus plan")
-                Spacer()
-                Text("Three keeps your evenings short. You can change this anytime.")
-                    .font(.inter(12)).foregroundStyle(Theme.mute)
+                Text("Three keeps your evenings short.").font(.inter(11.5)).foregroundStyle(Theme.mute)
             }
-            if profile.goals.isEmpty {
-                Text("Pick a goal to see what Clapp will watch for.").font(.inter(14)).foregroundStyle(Theme.mute)
-            } else {
-                HStack(alignment: .top, spacing: 16) {
-                    ForEach(Array(profile.goals.enumerated()), id: \.element) { i, g in
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(i == 0 ? "MAIN FOCUS" : "ALSO WORKING ON").font(.inter(10, .bold)).tracking(0.8)
-                                .foregroundStyle(i == 0 ? Theme.markInk : Theme.mute)
-                            Text(g == .custom && !profile.customGoal.isEmpty ? profile.customGoal : g.label)
-                                .font(.sora(14, .semibold)).foregroundStyle(Theme.deep)
-                            Text(g.skills.isEmpty ? "Clapp decides from your words" : g.skills.map(\.rawValue).joined(separator: " · "))
-                                .font(.inter(12)).foregroundStyle(Theme.mute)
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    ForEach(0..<(3 - profile.goals.count), id: \.self) { _ in Color.clear.frame(maxWidth: .infinity) }
-                }
-            }
+            .frame(width: 150, alignment: .leading)
+            ForEach(0..<3, id: \.self) { i in slot(i) }
         }
-        .padding(20).frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel.opacity(0.75)))
+        .padding(16).frame(maxWidth: .infinity)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel.opacity(0.8)))
     }
-}
 
-// MARK: - 5 Where
-
-struct WhereStep: View {
-    @EnvironmentObject var state: AppState
-
-    var body: some View {
-        VStack(spacing: 28) {
-            StepHeader(title: "Where do you speak during the day?",
-                       subtitle: "Pick every place that applies. Clappin pays closer attention there.")
-            FlowLayout(spacing: 12) {
-                ForEach(WhereID.allCases) { w in
-                    let on = state.profile.wheres.contains(w)
-                    Button {
-                        if on { state.profile.wheres.removeAll { $0 == w } } else { state.profile.wheres.append(w) }
-                    } label: {
-                        Label(w.label, systemImage: w.symbol).font(.sora(15, .semibold))
-                            .foregroundStyle(on ? Theme.cream : Theme.deep)
-                            .padding(.horizontal, 22).frame(height: 52)
-                            .background(Capsule().fill(on ? Theme.deep : Theme.panel))
-                            .shadow(color: Theme.shadow, radius: 8, y: 4)
-                    }.buttonStyle(.plain)
+    @ViewBuilder private func slot(_ i: Int) -> some View {
+        if i < profile.goals.count {
+            let g = profile.goals[i]
+            HStack(alignment: .top, spacing: 10) {
+                Text("\(i + 1)").font(.sora(12, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
+                    .frame(width: 24, height: 24).background(Circle().fill(i == 0 ? Theme.mark : Theme.peach))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(g == .custom && !profile.customGoal.isEmpty ? profile.customGoal : g.label)
+                        .font(.sora(13, .semibold)).foregroundStyle(Theme.deep).lineLimit(1)
+                    Text(g.skills.isEmpty ? "Chosen from your words" : g.skills.map(\.rawValue).joined(separator: " · "))
+                        .font(.inter(11)).foregroundStyle(Theme.mute).lineLimit(1).minimumScaleFactor(0.8)
                 }
             }
-            .frame(maxWidth: 700)
-            if state.profile.wheres.contains(.other) {
-                TextField("", text: $state.profile.otherWhere, prompt: Text("Where else?").foregroundColor(Theme.mute.opacity(0.6)))
-                    .textFieldStyle(.plain).font(.inter(15)).foregroundColor(Theme.deep).tint(Theme.mark)
-                    .padding(.horizontal, 20).frame(width: 360, height: 48).background(Capsule().fill(Theme.panel))
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+        } else {
+            HStack(spacing: 10) {
+                Text("\(i + 1)").font(.sora(12, .bold)).foregroundStyle(Theme.mute.opacity(0.6))
+                    .frame(width: 24, height: 24).overlay(Circle().strokeBorder(Theme.mute.opacity(0.3), style: StrokeStyle(lineWidth: 1, dash: [3])))
+                Text(i == 0 ? "Pick your main focus" : "Optional").font(.inter(12)).foregroundStyle(Theme.mute.opacity(0.8))
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
         }
     }
 }
 
-// MARK: - 6 Feedback language
+// MARK: - 5 Feedback language
 
 struct FeedbackStep: View {
     @EnvironmentObject var state: AppState
@@ -436,6 +509,64 @@ struct FeedbackStep: View {
     }
 }
 
+// MARK: - 6 Shortcut
+
+struct ShortcutStep: View {
+    @EnvironmentObject var state: AppState
+
+    private let blurbs: [ShortcutChoice: (tag: String, text: String)] = [
+        .fn: ("Most natural", "Right under your thumb. Needs one extra permission and a quick Keyboard setting."),
+        .optionSpace: ("No permission", "Works straight away. Another app may already use it."),
+        .ctrlOptL: ("No permission", "Works straight away and rarely clashes with other apps.")
+    ]
+
+    var body: some View {
+        VStack(spacing: 30) {
+            StepHeader(title: "Pick your shortcut.",
+                       subtitle: "Hold it to talk, let go to stop. Clappin hears nothing until you press it.")
+            HStack(spacing: 18) {
+                ForEach(ShortcutChoice.allCases) { c in card(c) }
+            }
+        }
+        .padding(.horizontal, 40)
+        .onAppear { state.probeShortcuts() }
+    }
+
+    private func card(_ c: ShortcutChoice) -> some View {
+        let on = state.profile.shortcut == c
+        let free = state.shortcutAvailability[c] ?? true
+        let info = blurbs[c]!
+        return Button { state.profile.shortcut = c } label: {
+            VStack(spacing: 20) {
+                ShortcutKeys(choice: c, scale: 0.9).frame(height: 96)
+                VStack(spacing: 8) {
+                    Text(c.title).font(.sora(19, .bold)).foregroundStyle(Theme.deep)
+                    Text(free ? info.text : "Another app is already using this one.")
+                        .font(.inter(13.5)).lineSpacing(2).multilineTextAlignment(.center)
+                        .foregroundStyle(free ? Theme.mute : Theme.markInk)
+                        .fixedSize(horizontal: false, vertical: true).frame(height: 56, alignment: .top)
+                }
+                Text(free ? info.tag : "Taken").font(.inter(11.5, .bold))
+                    .foregroundStyle(free ? Theme.primary : Theme.markInk)
+                    .padding(.horizontal, 12).frame(height: 26)
+                    .background(Capsule().fill(free ? Theme.tint : Theme.peach))
+            }
+            .padding(.horizontal, 22).padding(.vertical, 26).frame(width: 290)
+            .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(on ? Theme.primary : .clear, lineWidth: 3))
+            .overlay(alignment: .topTrailing) {
+                if on {
+                    Image(systemName: "checkmark.circle.fill").font(.system(size: 26)).foregroundStyle(Theme.primary)
+                        .background(Circle().fill(Theme.panel)).padding(14)
+                }
+            }
+            .shadow(color: Theme.shadow, radius: on ? 22 : 12, y: on ? 12 : 6)
+            .opacity(free ? 1 : 0.55)
+        }
+        .buttonStyle(.plain).disabled(!free)
+    }
+}
+
 // MARK: - 7 Permissions
 
 struct PermissionsStep: View {
@@ -443,36 +574,41 @@ struct PermissionsStep: View {
 
     var body: some View {
         VStack(spacing: 28) {
-            StepHeader(title: "Three quick permissions.",
-                       subtitle: "Tap Allow on each and confirm in macOS. Clappin hears nothing until you press your shortcut.")
+            StepHeader(title: "Allow what Clappin needs.",
+                       subtitle: state.profile.shortcut.needsPermission
+                       ? "Three quick permissions. Tap Allow on each and confirm in macOS."
+                       : "Two quick permissions. Your shortcut needs none.")
             VStack(spacing: 14) {
-                row("mic", "Microphone", "So Clappin can hear you, only while you hold your shortcut.", state.micState) {
+                row("icon-record", "Microphone", "So Clappin can hear you, only while you hold your shortcut.", state.micState) {
                     state.micState == .denied ? Permissions.openSettings("Privacy_Microphone") : state.requestMic()
                 }
-                row("keyboard", "Shortcut", "Lets the fn key work in every app. macOS calls this Input Monitoring.", state.shortcutState) {
-                    state.requestShortcut()
-                }
-                if state.shortcutState == .granted && state.profile.shortcut == .fn && state.hotkeyStatus != .global {
-                    HStack(spacing: 12) {
-                        Image(systemName: "arrow.clockwise.circle.fill").foregroundStyle(Theme.markInk)
-                        Text("macOS needs Clappin to restart before fn works everywhere.").font(.inter(13.5)).foregroundStyle(Theme.ink)
-                        Spacer()
-                        Button("Restart Clappin") { state.relaunch() }.buttonStyle(.pill(.chip))
+                if state.profile.shortcut.needsPermission {
+                    row("icon-listen", "Shortcut", "Lets the fn key work in every app. macOS calls this Input Monitoring.", state.shortcutState) {
+                        state.requestShortcut()
                     }
-                    .padding(14).background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.cream))
+                    if state.hotkeyStatus == .needsRestart {
+                        HStack(spacing: 12) {
+                            Image(systemName: "arrow.clockwise.circle.fill").font(.system(size: 20)).foregroundStyle(Theme.markInk)
+                            Text("Allowed. macOS applies this only after Clappin restarts. You'll land back here.")
+                                .font(.inter(13.5)).foregroundStyle(Theme.ink)
+                            Spacer()
+                            Button("Restart Clappin") { state.relaunch() }.buttonStyle(.pill(.primary))
+                        }
+                        .padding(16).background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Theme.cream))
+                    }
                 }
-                row("bell", "Notifications", "Only for your evening wrap-up.", state.notificationState) {
+                row("icon-reminders", "Notifications", "Only for your evening wrap-up.", state.notificationState) {
                     state.notificationState == .denied ? Permissions.openSettings("Privacy_Notifications") : state.requestNotifications()
                 }
             }
-            .frame(width: 660)
+            .frame(width: 680)
         }
     }
 
-    private func row(_ symbol: String, _ title: String, _ detail: String, _ s: PermissionState, action: @escaping () -> Void) -> some View {
+    private func row(_ icon: String, _ title: String, _ detail: String, _ s: PermissionState, action: @escaping () -> Void) -> some View {
         HStack(spacing: 16) {
-            Image(systemName: symbol).font(.system(size: 20, weight: .medium)).foregroundStyle(Theme.deep)
-                .frame(width: 50, height: 50).background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.peach))
+            BrandIcon(name: icon, size: 30).frame(width: 54, height: 54)
+                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.peach))
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.sora(17, .semibold)).foregroundStyle(Theme.deep)
                 Text(detail).font(.inter(13.5)).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
@@ -493,60 +629,48 @@ struct PermissionsStep: View {
 
 struct TryItStep: View {
     @EnvironmentObject var state: AppState
+    @Environment(\.isSnapshot) private var snapshot
     @State private var typed = ""
     @State private var holding = false
     @State private var tooShort = false
+    @State private var showHelp = false
     @State private var typingTask: Task<Void, Never>?
     @FocusState private var focused: Bool
     private let sentence = "So basically, I'll send the deck to Priya tomorrow."
 
     private var choice: ShortcutChoice { state.profile.shortcut }
+    private var phase: Int { holding ? 1 : (state.profile.shortcutTested ? 2 : 0) }
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 26) {
             StepHeader(title: "Hold \(choice == .fn ? "fn" : choice.keys.joined(separator: " ")). Say anything.",
-                       subtitle: "Press and hold your shortcut, say a sentence, then let go. Clappin hears nothing until you press.",
+                       subtitle: "Press and hold, say a sentence, then let go. This is how you'll use Clappin all day.",
                        onDark: true)
+            phases
 
-            // Shortcut picker
-            HStack(spacing: 10) {
-                ForEach(ShortcutChoice.allCases) { c in
-                    Button { state.profile.shortcut = c; typed = ""; tooShort = false } label: {
-                        Text(c.keys.joined(separator: " ")).font(.sora(13.5, .semibold))
-                            .foregroundStyle(choice == c ? Theme.deep : Theme.cream)
-                            .padding(.horizontal, 18).frame(height: 38)
-                            .background(Capsule().fill(choice == c ? Theme.cream : Theme.cream.opacity(0.14)))
-                    }.buttonStyle(.plain)
+            HStack(spacing: 48) {
+                ZStack {
+                    if holding { PulseRings() }
+                    MascotView(pose: .listening, size: 170).scaleEffect(holding ? 1.08 : 1)
+                        .animation(.spring(duration: 0.3), value: holding)
+                }
+                .frame(width: 230, height: 230)
+                VStack(spacing: 22) {
+                    ShortcutKeys(choice: choice, scale: 1.05, pressed: holding, onDark: true)
+                    Waveform(active: holding)
                 }
             }
 
-            // Key
-            HStack(spacing: 8) {
-                ForEach(choice.keys, id: \.self) { k in
-                    Text(k).font(.sora(k.count > 1 ? 26 : 34, .bold))
-                        .foregroundStyle(holding ? Theme.deep : Theme.cream)
-                        .frame(minWidth: 96).frame(height: 96).padding(.horizontal, 10)
-                        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(holding ? Theme.mark : Theme.cream.opacity(0.16)))
-                        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Theme.cream.opacity(0.35)))
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(holding ? "LISTENING" : "CLAPP HEARD").font(.inter(10.5, .bold)).tracking(1).foregroundStyle(Theme.primary)
+                Text(typed.isEmpty ? "Your words will appear here." : typed)
+                    .font(.inter(19, .medium)).foregroundStyle(typed.isEmpty ? Theme.mute : Theme.ink).frame(minHeight: 26, alignment: .leading)
+                if tooShort { Text("A bit too short. Hold a little longer.").font(.inter(13.5)).foregroundStyle(Theme.markInk) }
             }
-            .scaleEffect(holding ? 0.97 : 1).animation(.spring(duration: 0.25), value: holding)
+            .padding(.horizontal, 26).padding(.vertical, 18).frame(width: 620, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Theme.panel))
 
-            // Live result
-            VStack(spacing: 8) {
-                Text(typed.isEmpty ? (holding ? "Listening…" : "Your words appear here") : typed)
-                    .font(.inter(18, .medium)).foregroundStyle(typed.isEmpty ? Theme.mute : Theme.ink).frame(minHeight: 26)
-                if state.profile.shortcutTested && !holding {
-                    Label("Got it. Clapp heard you.", systemImage: "checkmark.circle.fill")
-                        .font(.inter(14, .semibold)).foregroundStyle(Theme.primary)
-                } else if tooShort {
-                    Text("A bit too short. Hold a little longer and try again.").font(.inter(14)).foregroundStyle(Theme.markInk)
-                }
-            }
-            .padding(.horizontal, 28).padding(.vertical, 18).frame(width: 600)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
-
-            statusNote
+            status
         }
         .focusable().focused($focused).focusEffectDisabled()
         .onAppear { focused = true; state.configureHotkey() }
@@ -558,33 +682,73 @@ struct TryItStep: View {
         .onDisappear { typingTask?.cancel() }
     }
 
-    @ViewBuilder private var statusNote: some View {
-        VStack(spacing: 6) {
-            switch (choice, state.hotkeyStatus) {
-            case (_, .off):
-                note("That shortcut is already used by another app. Pick a different one above.", warn: true)
-            case (.fn, .insideAppOnly):
-                note("fn works only inside Clappin for now. To use it in every app, go back and allow Shortcut. Or pick a shortcut above that needs no permission.", warn: true)
-            default:
-                note("Works in every app.", warn: false)
-            }
-            if choice == .fn {
-                HStack(spacing: 6) {
-                    Text("If fn opens emoji or dictation, set \"Press 🌐 key to\" to Do Nothing.")
-                    Button("Open Keyboard settings") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") { NSWorkspace.shared.open(url) }
-                    }.buttonStyle(.link).foregroundStyle(Theme.mark)
+    private var phases: some View {
+        HStack(spacing: 10) {
+            ForEach(Array(["Hold", "Speak", "Let go"].enumerated()), id: \.offset) { i, label in
+                let done = (state.profile.shortcutTested && !holding) || (holding && i == 0)
+                let current = (!holding && !state.profile.shortcutTested && i == 0) || (holding && i == 1) || (state.profile.shortcutTested && !holding && i == 2)
+                HStack(spacing: 8) {
+                    if done && !current { Image(systemName: "checkmark").font(.system(size: 10, weight: .bold)) }
+                    else { Text("\(i + 1)").opacity(0.7) }
+                    Text(label)
                 }
-                .font(.inter(12.5)).foregroundStyle(Theme.cream.opacity(0.75))
+                .font(.sora(13, .semibold))
+                .foregroundStyle(current ? Color(hex: 0x1E2A24) : Theme.cream.opacity(0.85))
+                .padding(.horizontal, 16).frame(height: 34)
+                .background(Capsule().fill(current ? Theme.mark : Theme.cream.opacity(0.14)))
             }
-            Text("You can also hold Space on this screen.").font(.inter(12.5)).foregroundStyle(Theme.cream.opacity(0.6))
         }
-        .frame(maxWidth: 620)
     }
 
-    private func note(_ text: String, warn: Bool) -> some View {
-        Text(text).font(.inter(13.5, .medium)).multilineTextAlignment(.center)
-            .foregroundStyle(warn ? Theme.mark : Theme.soft)
+    @ViewBuilder private var status: some View {
+        VStack(spacing: 10) {
+            switch state.hotkeyStatus {
+            case .global:
+                Text("Works in every app. Try it now.").font(.inter(14, .medium)).foregroundStyle(Theme.soft)
+            case .needsRestart:
+                HStack(spacing: 12) {
+                    Text("Allowed. Restart Clappin to use fn in every app. It works here already.")
+                        .font(.inter(14, .medium)).foregroundStyle(Theme.cream)
+                    Button("Restart Clappin") { state.relaunch() }.buttonStyle(.pill(.amber, minWidth: 0))
+                }
+            case .insideAppOnly:
+                Text("fn works only inside Clappin until you allow Shortcut.").font(.inter(14, .medium)).foregroundStyle(Theme.mark)
+            case .off:
+                Text("That shortcut is used by another app. Go back and pick a different one.").font(.inter(14, .medium)).foregroundStyle(Theme.mark)
+            }
+            Button { withAnimation { showHelp.toggle() } } label: {
+                Label(showHelp ? "Hide help" : "Not working?", systemImage: showHelp ? "chevron.up" : "questionmark.circle")
+                    .font(.inter(12.5, .semibold)).foregroundStyle(Theme.cream.opacity(0.8))
+            }.buttonStyle(.plain)
+            if showHelp { help }
+        }
+        .frame(maxWidth: 640)
+    }
+
+    private var help: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            tip("Space also works on this screen. If that works but \(choice == .fn ? "fn" : "your shortcut") doesn't, it's a permission.")
+            if choice == .fn {
+                tip("In System Settings → Keyboard, set \"Press 🌐 key to\" to Do Nothing. Otherwise macOS grabs fn.")
+                tip("Shortcut must be on in Privacy & Security → Input Monitoring, then Clappin restarted once.")
+            }
+            tip("Last key seen: \(state.lastKeyEvent)")
+            HStack(spacing: 10) {
+                if choice == .fn {
+                    Button("Keyboard settings") {
+                        if let url = URL(string: "x-apple.systempreferences:com.apple.Keyboard-Settings.extension") { NSWorkspace.shared.open(url) }
+                    }.buttonStyle(.pill(.chipOnDark))
+                    Button("Input Monitoring") { Permissions.openSettings("Privacy_ListenEvent") }.buttonStyle(.pill(.chipOnDark))
+                }
+                Button("Restart Clappin") { state.relaunch() }.buttonStyle(.pill(.chipOnDark))
+            }
+        }
+        .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Color.black.opacity(0.25)))
+    }
+
+    private func tip(_ text: String) -> some View {
+        Text(text).font(.inter(12.5)).foregroundStyle(Theme.cream.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
     }
 
     private func begin() {
@@ -606,6 +770,39 @@ struct TryItStep: View {
         typingTask?.cancel()
         if typed.count >= 12 { state.profile.shortcutTested = true; typed = sentence }
         else { tooShort = true; typed = "" }
+    }
+}
+
+struct PulseRings: View {
+    @State private var go = false
+    var body: some View {
+        ZStack {
+            ForEach(0..<2, id: \.self) { i in
+                Circle().strokeBorder(Theme.mark.opacity(go ? 0 : 0.7), lineWidth: 3)
+                    .scaleEffect(go ? 1.25 : 0.7)
+                    .animation(.easeOut(duration: 1.4).repeatForever(autoreverses: false).delay(Double(i) * 0.6), value: go)
+            }
+        }
+        .onAppear { go = true }
+    }
+}
+
+struct Waveform: View {
+    let active: Bool
+    @Environment(\.isSnapshot) private var snapshot
+
+    var body: some View {
+        TimelineView(.animation(paused: snapshot || !active)) { tl in
+            let t = tl.date.timeIntervalSinceReferenceDate
+            HStack(spacing: 5) {
+                ForEach(0..<30, id: \.self) { i in
+                    let wave = active ? (sin(t * 7 + Double(i) * 0.7) * 0.5 + 0.5) * (sin(t * 3 + Double(i) * 0.3) * 0.3 + 0.7) : 0.08
+                    Capsule().fill(active ? Theme.mark : Theme.cream.opacity(0.35))
+                        .frame(width: 5, height: 6 + CGFloat(wave) * 46)
+                }
+            }
+            .frame(height: 56)
+        }
     }
 }
 
@@ -639,20 +836,19 @@ struct ReviewStep: View {
                     }
                 }
                 divider
-                row("Where you speak", OB.places) {
-                    Text(p.wheres.map { $0 == .other && !p.otherWhere.isEmpty ? p.otherWhere : $0.label }.joined(separator: ", "))
-                        .font(.inter(14.5)).foregroundColor(Theme.cream).lineLimit(2)
-                }
-                divider
                 row("Clapp explains in", OB.language) { Text(p.feedbackLanguage.rawValue).font(.inter(14.5)).foregroundColor(Theme.cream) }
                 divider
-                row("Permissions", OB.permissions, button: "Fix") {
-                    Text("\(state.grantedCount) of 3 allowed").font(.inter(14.5))
-                        .foregroundColor(state.grantedCount == 3 ? Theme.cream : Theme.mark)
+                row("Shortcut", OB.shortcut) {
+                    Text("Hold \(p.shortcut.keys.joined(separator: " "))").font(.inter(14.5)).foregroundColor(Theme.cream)
                 }
                 divider
-                row("Shortcut", OB.tryIt, button: p.shortcutTested ? "Edit" : "Try") {
-                    Text("\(p.shortcut.keys.joined(separator: " ")) · \(p.shortcutTested ? "tested" : "not tried yet")").font(.inter(14.5))
+                row("Permissions", OB.permissions, button: "Fix") {
+                    Text("\(state.grantedCount) of \(state.neededCount) allowed").font(.inter(14.5))
+                        .foregroundColor(state.grantedCount == state.neededCount ? Theme.cream : Theme.mark)
+                }
+                divider
+                row("Shortcut test", OB.tryIt, button: p.shortcutTested ? "Edit" : "Try") {
+                    Text(p.shortcutTested ? "Tested" : "Not tried yet").font(.inter(14.5))
                         .foregroundColor(p.shortcutTested ? Theme.cream : Theme.mark)
                 }
             }

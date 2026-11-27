@@ -49,6 +49,10 @@ final class AppState: ObservableObject {
     @Published var shortcutState: PermissionState = .unknown
     @Published var notificationState: PermissionState = .unknown
     @Published var hotkeyStatus: HotkeyStatus = .off
+    @Published var lastKeyEvent = "No key events seen yet"
+    @Published var shortcutAvailability: [ShortcutChoice: Bool] = [.fn: true, .optionSpace: true, .ctrlOptL: true]
+    /// Was Input Monitoring already granted when this process started? If not, a later grant needs a relaunch.
+    private let shortcutGrantedAtLaunch = Permissions.shortcut() == .granted
 
     let hotkey = HotkeyManager()
     private let pill = ListeningPillController()
@@ -71,6 +75,9 @@ final class AppState: ObservableObject {
         $onboardingStep.dropFirst().sink { UserDefaults.standard.set($0, forKey: "clappin.onboardingStep.v2") }
             .store(in: &bag)
 
+        hotkey.onDiagnostic = { [weak self] text in
+            DispatchQueue.main.async { self?.lastKeyEvent = text + " at " + Date.now.formatted(date: .omitted, time: .standard) }
+        }
         hotkey.onPress = { [weak self] in self?.beginListening() }
         hotkey.onRelease = { [weak self] in self?.endListening() }
         configureHotkey()
@@ -79,7 +86,15 @@ final class AppState: ObservableObject {
 
     func configureHotkey() {
         lastShortcut = profile.shortcut
-        hotkeyStatus = hotkey.configure(profile.shortcut)
+        var status = hotkey.configure(profile.shortcut)
+        if profile.shortcut == .fn, status == .global, !shortcutGrantedAtLaunch { status = .needsRestart }
+        hotkeyStatus = status
+    }
+
+    func probeShortcuts() {
+        shortcutAvailability = hotkey.probeAvailability()
+        hotkeyStatus = hotkey.status
+        if profile.shortcut == .fn, hotkeyStatus == .global, !shortcutGrantedAtLaunch { hotkeyStatus = .needsRestart }
     }
 
     func refreshPermissions() async {
@@ -87,12 +102,17 @@ final class AppState: ObservableObject {
         shortcutState = Permissions.shortcut()
         notificationState = await Permissions.notifications()
         // Re-evaluate: granting Input Monitoring upgrades `fn` from in-app-only to global.
-        if profile.shortcut == .fn, hotkeyStatus != .global { configureHotkey() }
+        if profile.shortcut == .fn, hotkeyStatus != .global, hotkeyStatus != .needsRestart { configureHotkey() }
     }
 
-    var grantedCount: Int {
-        [micState, shortcutState, notificationState].filter { $0 == .granted }.count
+    /// Permissions this setup actually needs. The Shortcut (Input Monitoring) one is only needed for `fn`.
+    var neededPermissions: [PermissionState] {
+        var list = [micState, notificationState]
+        if profile.shortcut.needsPermission { list.insert(shortcutState, at: 1) }
+        return list
     }
+    var grantedCount: Int { neededPermissions.filter { $0 == .granted }.count }
+    var neededCount: Int { neededPermissions.count }
 
     func requestMic() { Task { micState = await Permissions.requestMicrophone() } }
     func requestNotifications() { Task { notificationState = await Permissions.requestNotifications() } }

@@ -8,6 +8,8 @@ enum HotkeyStatus: Equatable {
     case global
     /// `fn` chosen but Input Monitoring isn't active yet: only works while Clappin is the front app.
     case insideAppOnly
+    /// Input Monitoring was granted while Clappin was running. macOS only applies it after a relaunch.
+    case needsRestart
 }
 
 /// Global hold-to-talk. Three shortcuts:
@@ -17,6 +19,8 @@ enum HotkeyStatus: Equatable {
 final class HotkeyManager {
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
+    /// Human-readable trace of the last key events seen (for the "Not working?" panel).
+    var onDiagnostic: ((String) -> Void)?
     private(set) var status: HotkeyStatus = .off
     private(set) var choice: ShortcutChoice = .fn
 
@@ -64,7 +68,11 @@ final class HotkeyManager {
 
     private func installLocalMonitor() {
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            if event.keyCode == 63 { self?.set(down: event.modifierFlags.contains(.function)) }
+            if event.keyCode == 63 {
+                let down = event.modifierFlags.contains(.function)
+                self?.onDiagnostic?("In-app listener saw fn \(down ? "down" : "up")")
+                self?.set(down: down)
+            }
             return event
         }
     }
@@ -95,7 +103,9 @@ final class HotkeyManager {
             return
         }
         guard type == .flagsChanged, event.getIntegerValueField(.keyboardEventKeycode) == 63 else { return }
-        set(down: event.flags.contains(.maskSecondaryFn))
+        let down = event.flags.contains(.maskSecondaryFn)
+        onDiagnostic?("System-wide listener saw fn \(down ? "down" : "up")")
+        set(down: down)
     }
 
     // MARK: Carbon hot keys
@@ -115,6 +125,26 @@ final class HotkeyManager {
                                   Unmanaged.passUnretained(self).toOpaque(), &carbonHandler) == noErr else { return false }
         let id = EventHotKeyID(signature: OSType(0x434C4150), id: 1) // 'CLAP'
         return RegisterEventHotKey(keyCode, modifiers, id, GetApplicationEventTarget(), 0, &hotKeyRef) == noErr
+    }
+
+    // MARK: Availability
+
+    /// Which shortcuts can be registered right now? `fn` is always selectable. Carbon combos can be taken by other apps
+    /// (ChatGPT, for example, owns ⌥ Space by default). Temporarily releases our own registration while probing.
+    func probeAvailability() -> [ShortcutChoice: Bool] {
+        let current = choice
+        teardown()
+        var result: [ShortcutChoice: Bool] = [.fn: true]
+        for (c, code, mods) in [(ShortcutChoice.optionSpace, UInt32(kVK_Space), UInt32(optionKey)),
+                                (.ctrlOptL, UInt32(kVK_ANSI_L), UInt32(controlKey | optionKey))] {
+            var ref: EventHotKeyRef?
+            let id = EventHotKeyID(signature: OSType(0x434C4151), id: 99)
+            let ok = RegisterEventHotKey(code, mods, id, GetApplicationEventTarget(), 0, &ref) == noErr
+            if let ref { UnregisterEventHotKey(ref) }
+            result[c] = ok
+        }
+        configure(current)
+        return result
     }
 
     // MARK: Shared

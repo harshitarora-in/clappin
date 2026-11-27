@@ -2,8 +2,8 @@ import SwiftUI
 
 /// Step indices. Permissions come before Try it so the shortcut can really work when you test it.
 enum OB {
-    static let welcome = 0, how = 1, name = 2, goals = 3, places = 4, language = 5
-    static let permissions = 6, tryIt = 7, review = 8
+    static let welcome = 0, how = 1, name = 2, goals = 3, language = 4
+    static let shortcut = 5, permissions = 6, tryIt = 7, review = 8
     static let last = 8
     static let darkSteps: Set<Int> = [welcome, tryIt, review]
 }
@@ -26,7 +26,7 @@ struct OnboardingView: View {
     @State private var beat = 0
 
     private let groups = ["Intro", "About you", "Set up", "Review"]
-    private let groupOfStep = [0, 0, 1, 1, 1, 1, 2, 2, 3]
+    private let groupOfStep = [0, 0, 1, 1, 1, 2, 2, 2, 3]
 
     private var step: Int { min(max(state.onboardingStep, 0), OB.last) }
     private var dark: Bool { OB.darkSteps.contains(step) }
@@ -37,6 +37,7 @@ struct OnboardingView: View {
         case OB.welcome, OB.tryIt, OB.review: Theme.deep
         case OB.name, OB.language: Theme.tint
         case OB.goals, OB.permissions: Theme.peach
+        case OB.shortcut: Theme.cream
         default: Theme.cream
         }
     }
@@ -141,8 +142,8 @@ struct OnboardingView: View {
         case OB.how: HowItWorksStep(beat: $beat)
         case OB.name: NameStep()
         case OB.goals: GoalsStep(nudge: triggerNudge)
-        case OB.places: WhereStep()
         case OB.language: FeedbackStep()
+        case OB.shortcut: ShortcutStep()
         case OB.permissions: PermissionsStep()
         case OB.tryIt: TryItStep()
         default: ReviewStep(edit: edit)
@@ -157,7 +158,6 @@ struct OnboardingView: View {
         switch step {
         case OB.name: !blank(p.name)
         case OB.goals: !p.goals.isEmpty && (!p.goals.contains(.custom) || !blank(p.customGoal))
-        case OB.places: !p.wheres.isEmpty && (!p.wheres.contains(.other) || !blank(p.otherWhere))
         default: true
         }
     }
@@ -171,11 +171,8 @@ struct OnboardingView: View {
             if p.goals.isEmpty { return "Pick at least one goal" }
             if p.goals.contains(.custom) && blank(p.customGoal) { return "Describe your own goal in a few words" }
             return p.goals.count == 3 ? "3 of 3 picked. Tap one to swap it out." : "\(p.goals.count) of 3 picked"
-        case OB.places:
-            if p.wheres.isEmpty { return "Pick at least one" }
-            if p.wheres.contains(.other) && blank(p.otherWhere) { return "Say where else, in a few words" }
-            return "\(p.wheres.count) picked"
-        case OB.permissions: return "\(state.grantedCount) of 3 allowed. You can change these later in Settings."
+        case OB.shortcut: return "You can change this anytime in Settings"
+        case OB.permissions: return "\(state.grantedCount) of \(state.neededCount) allowed"
         case OB.tryIt: return p.shortcutTested ? "That worked." : "Optional. You can skip this."
         default: return ""
         }
@@ -186,7 +183,7 @@ struct OnboardingView: View {
         switch step {
         case OB.welcome: return "Get started"
         case OB.how: return beat < 2 ? "Next" : "Continue"
-        case OB.permissions: return state.grantedCount == 3 ? "Continue" : "Skip for now"
+        case OB.permissions: return state.grantedCount == state.neededCount ? "Continue" : "Skip for now"
         case OB.tryIt: return p.shortcutTested ? "Continue" : "Skip for now"
         case OB.review: return "Open Clappin"
         default: return "Continue"

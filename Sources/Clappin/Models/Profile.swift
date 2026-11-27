@@ -12,8 +12,8 @@ enum Skill: String, Codable, CaseIterable {
     case expression = "Expression"
 }
 
-/// What the user wants to get better at. Each goal improves a specific set of skills,
-/// so picking a goal tells Clapp what to watch for.
+/// What the user wants to get better at. Each goal trains exactly three skills, so every card reads the same
+/// and the user can see what picking it changes.
 enum GoalID: String, Codable, CaseIterable, Identifiable {
     case lead, pitch, interview, confident, fillers, accuracy, natural, custom
     var id: String { rawValue }
@@ -21,54 +21,55 @@ enum GoalID: String, Codable, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .lead: "Lead meetings"
-        case .pitch: "Pitch your ideas"
+        case .pitch: "Pitch ideas"
         case .interview: "Ace interviews"
-        case .confident: "Sound confident on calls"
+        case .confident: "Sound confident"
         case .fillers: "Drop the fillers"
-        case .accuracy: "Fix repeat mistakes"
-        case .natural: "Sound more natural"
+        case .accuracy: "Fix mistakes"
+        case .natural: "Sound natural"
         case .custom: "Something else"
         }
     }
 
-    /// One line on the situation it helps with.
+    /// One short line (kept under ~40 characters so every card is two lines at most).
     var sub: String {
         switch self {
-        case .lead: "Updates and stand-ups without rambling"
+        case .lead: "Updates and stand-ups, no rambling"
         case .pitch: "Explain a plan so people say yes"
         case .interview: "Answer clearly under pressure"
-        case .confident: "A steady voice with clients and seniors"
-        case .fillers: "Fewer \"basically\", \"like\" and \"um\""
-        case .accuracy: "Grammar slips and words you keep getting wrong"
-        case .natural: "Better words and phrasing, less textbook"
+        case .confident: "A steady voice on calls"
+        case .fillers: "Fewer basically, like and um"
+        case .accuracy: "Grammar and words you keep missing"
+        case .natural: "Better words, less textbook"
         case .custom: "Tell Clapp in a few words"
         }
     }
 
-    /// The skills Clapp will watch for this goal, in order of importance.
+    /// The three skills Clapp will watch for this goal, most important first.
     var skills: [Skill] {
         switch self {
         case .lead: [.clarity, .pace, .fillers]
         case .pitch: [.clarity, .expression, .fluency]
         case .interview: [.fillers, .fluency, .grammar]
         case .confident: [.pace, .expression, .pronunciation]
-        case .fillers: [.fillers, .fluency]
-        case .accuracy: [.grammar, .pronunciation]
-        case .natural: [.vocabulary, .expression]
+        case .fillers: [.fillers, .fluency, .pace]
+        case .accuracy: [.grammar, .pronunciation, .vocabulary]
+        case .natural: [.vocabulary, .expression, .fluency]
         case .custom: []
         }
     }
 
-    var symbol: String {
+    /// Brand icon (sliced from the brand icon grid).
+    var icon: String {
         switch self {
-        case .lead: "person.3"
-        case .pitch: "lightbulb"
-        case .interview: "person.wave.2"
-        case .confident: "phone"
-        case .fillers: "waveform.path"
-        case .accuracy: "checkmark.seal"
-        case .natural: "sparkles"
-        case .custom: "plus"
+        case .lead: "icon-practice-ai"
+        case .pitch: "icon-quick-tip"
+        case .interview: "icon-feedback"
+        case .confident: "icon-record"
+        case .fillers: "icon-filler-words"
+        case .accuracy: "icon-grammar"
+        case .natural: "icon-improve"
+        case .custom: "icon-ai-coach"
         }
     }
 }
