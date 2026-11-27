@@ -241,38 +241,26 @@ struct HowItWorksStep: View {
     private var eveningCard: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Your session").font(.sora(20, .bold)).foregroundStyle(Theme.cream)
-                    Spacer()
-                    Text("7 min").font(.inter(13, .semibold)).foregroundStyle(Theme.mark)
-                        .padding(.horizontal, 10).frame(height: 26)
-                        .background(Capsule().fill(Theme.mark.opacity(0.16)))
-                }
+                Text("YOU SAID").font(.inter(11.5, .bold)).tracking(0.8).foregroundStyle(Theme.cream.opacity(0.5))
                 Text(eveningQuote)
-                    .font(.inter(13.5, .medium)).lineSpacing(2)
+                    .font(.inter(14.5, .medium)).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
-                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
-                    .padding(.top, 14)
-                VStack(spacing: 8) {
-                    ForEach(Array(["Say it without “basically”", "Shorter prompts", "Slow down on numbers"].enumerated()), id: \.offset) { i, line in
-                        HStack(spacing: 11) {
-                            Text("\(i + 1)").font(.inter(11.5, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
-                                .frame(width: 22, height: 22).background(Circle().fill(Theme.mark))
-                            Text(line).font(.inter(14.5, .medium)).foregroundStyle(Theme.cream)
-                            Spacer(minLength: 0)
-                        }
-                        .padding(.horizontal, 12).frame(height: 42)
-                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.06)))
-                    }
-                }
-                .padding(.top, 12)
+                    .padding(.top, 8)
+                Text("SAY IT AS").font(.inter(11.5, .bold)).tracking(0.8).foregroundStyle(Theme.mark).padding(.top, 20)
+                Text("Can you write an email to Priya about the deck?")
+                    .font(.inter(16, .semibold)).foregroundStyle(Theme.cream).lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+                Text("You say the cleaner line out loud. Next time, it comes out that way.")
+                    .font(.inter(13, .medium)).foregroundStyle(Theme.cream.opacity(0.62)).lineSpacing(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 18)
                 Spacer(minLength: 0)
             }
             .padding(22)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            HowCaption(number: 3, label: "END OF DAY", title: "Practice what you said",
-                       detail: "Whenever you want it, usually once the day is done. You say each answer out loud.", onDark: true)
+            HowCaption(number: 3, label: "END OF DAY", title: "Get better at saying it",
+                       detail: "A few minutes, whenever you wrap up. The practice is your own words, said better.", onDark: true)
         }
         .background(Theme.deep)
         .howCard()
