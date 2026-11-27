@@ -443,6 +443,7 @@ struct GoalCard: View {
     let goal: GoalID
     let rank: Int?
     let action: () -> Void
+    @State private var hovering = false
 
     private var trains: String { goal.skills.isEmpty ? "Chosen from your own words" : goal.skills.map(\.rawValue).joined(separator: " · ") }
 
@@ -453,10 +454,19 @@ struct GoalCard: View {
                     BrandIcon(name: goal.icon, size: 32)
                     Text(goal.label).font(.sora(15.5, .bold)).foregroundStyle(Theme.deep).lineLimit(1).minimumScaleFactor(0.85)
                     Spacer(minLength: 0)
-                    if let rank {
-                        Text("\(rank + 1)").font(.sora(12.5, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
-                            .frame(width: 24, height: 24).background(Circle().fill(Theme.mark))
+                    // Always there, so every card reads as pickable: an empty ring, or the order you picked it in.
+                    ZStack {
+                        Circle().strokeBorder(hovering ? Theme.deep.opacity(0.5) : Theme.mute.opacity(0.32), lineWidth: 1.6)
+                            .opacity(rank == nil ? 1 : 0)
+                        Circle().fill(Theme.mark).opacity(rank == nil ? 0 : 1)
+                        if let rank {
+                            Text("\(rank + 1)").font(.sora(12.5, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
+                        } else {
+                            Image(systemName: "plus").font(.system(size: 10, weight: .bold))
+                                .foregroundStyle(hovering ? Theme.deep.opacity(0.7) : Theme.mute.opacity(0.5))
+                        }
                     }
+                    .frame(width: 24, height: 24)
                 }
                 .frame(height: 32)
                 Text(goal.sub).font(.inter(13)).lineSpacing(2).foregroundStyle(Theme.mute)
@@ -471,11 +481,20 @@ struct GoalCard: View {
                 .padding(.top, 11)
             }
             .padding(16).frame(maxWidth: .infinity, minHeight: 172, maxHeight: 172, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(rank != nil ? Theme.mark : .clear, lineWidth: 2))
-            .shadow(color: Theme.shadow, radius: 8, y: 4)
+            .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(rank != nil ? Color(hex: 0xFFF1DF) : Theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .strokeBorder(rank != nil ? Theme.mark : (hovering ? Theme.deep.opacity(0.22) : Theme.line), lineWidth: rank != nil ? 2 : 1))
+            .shadow(color: rank != nil ? Theme.mark.opacity(0.18) : Theme.shadow, radius: hovering ? 12 : 8, y: hovering ? 6 : 4)
+            .offset(y: hovering && rank == nil ? -2 : 0)
+            .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         }
         .buttonStyle(.plain)
+        .onHover { inside in
+            hovering = inside
+            if inside { NSCursor.pointingHand.push() } else { NSCursor.pop() }
+        }
+        .animation(.easeOut(duration: 0.15), value: hovering)
+        .animation(.easeOut(duration: 0.2), value: rank)
     }
 }
 
@@ -487,7 +506,7 @@ struct FocusPlan: View {
         HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
                 Eyebrow(text: "Your focus plan")
-                Text("Three keeps your evenings short.").font(.inter(11.5)).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
+                Text("Three keeps practice short.").font(.inter(11.5)).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
             }
             .frame(width: 150, alignment: .leading)
             ForEach(0..<3, id: \.self) { i in slot(i) }
