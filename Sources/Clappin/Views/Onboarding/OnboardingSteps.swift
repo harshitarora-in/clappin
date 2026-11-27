@@ -138,72 +138,67 @@ struct WelcomeStep: View {
 
 // MARK: - 2 How it works
 //
-// Three quiet columns, in the order they happen:
-//   where you talk, the line that lands in the app, the evening session built from it.
+// Three numbered steps, in the order they happen:
+//   1 talk in any app, 2 the cleaned line lands there, 3 an evening session built from what you really said.
 
 struct HowItWorksStep: View {
-    private let apps = ["claude", "slack", "zoom", "gmail", "chatgpt", "cursor"]
+    private let apps = ["chatgpt", "claude", "cursor", "vscode", "slack", "gmail",
+                        "mail", "zoom", "messages", "notes", "chrome", "safari"]
 
     var body: some View {
         VStack(spacing: 26) {
             VStack(spacing: 8) {
                 Text("How Clappin works").font(.sora(40, .bold)).tracking(-1.2).foregroundStyle(Theme.deep)
-                Text("It runs quietly through your day, then coaches you in the evening.")
+                Text("Clappin cleans up what you say as you work, then coaches you in the evening.")
                     .font(.inter(16)).foregroundStyle(Theme.mute)
             }
-            HStack(alignment: .top, spacing: 16) {
+            HStack(alignment: .center, spacing: 0) {
                 talkCard
+                HowArrow()
                 promptCard
+                HowArrow()
                 eveningCard
             }
-            .frame(maxWidth: 1120)
-            .frame(height: 448)
+            .frame(maxWidth: 1140)
+            .frame(height: 452)
         }
         .frame(maxWidth: .infinity)
     }
 
+    // 1. Talk in any app
     private var talkCard: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 26) {
-                VStack(spacing: 12) {
-                    HStack(spacing: 12) { ForEach(apps.prefix(3), id: \.self) { AppTile(name: $0) } }
-                    HStack(spacing: 12) { ForEach(apps.suffix(3), id: \.self) { AppTile(name: $0) } }
-                }
-                HStack(spacing: 8) {
-                    Text("Hold")
-                    Text("fn")
-                        .font(.inter(13, .semibold))
-                        .padding(.horizontal, 8).frame(height: 26)
-                        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Theme.panel))
-                        .shadow(color: Theme.deep.opacity(0.08), radius: 3, y: 1)
-                    Text("and speak")
-                }
-                .font(.inter(15, .medium)).foregroundStyle(Theme.deep)
+            VStack(spacing: 20) {
+                LogoGrid(apps: apps)
+                Text("Works wherever you can type")
+                    .font(.inter(13.5, .medium)).foregroundStyle(Theme.deep.opacity(0.7))
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.tint)
-            HowCaption(index: "01  ·  ANY TIME", title: "Hold and talk", detail: "Dictate, prompt an AI, or join a call.")
+            HowCaption(number: 1, label: "ANY TIME", title: "Talk in any app",
+                       detail: "Hold your shortcut and speak. Clappin types it where your cursor is.")
         }
         .howCard()
     }
 
+    // 2. Cleaned as you speak
     private var promptCard: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 14) {
+            VStack(spacing: 12) {
                 Text(spoken)
                     .font(.inter(15, .medium)).lineSpacing(3)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(16)
                     .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.panel))
-                Text("−3 fillers")
+                Text("3 fillers trimmed")
                     .font(.inter(12, .semibold)).foregroundStyle(Theme.markInk)
-                    .padding(.horizontal, 10).frame(height: 24)
+                    .padding(.horizontal, 11).frame(height: 24)
                     .background(Capsule().fill(Theme.peach))
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(spacing: 6) {
                         ArtImage(name: "app-claude").frame(width: 16, height: 16)
-                        Text("Sent to Claude").font(.inter(12, .medium)).foregroundStyle(Theme.soft)
+                        Text("Lands in Claude").font(.inter(12, .medium)).foregroundStyle(Theme.soft)
                     }
                     Text("Can you write an email to Priya about the deck?")
                         .font(.inter(16, .semibold)).foregroundStyle(Theme.cream)
@@ -213,9 +208,10 @@ struct HowItWorksStep: View {
                 .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.deep))
             }
             .padding(18)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .background(Theme.side)
-            HowCaption(index: "02  ·  AS YOU SPEAK", title: "Sharper prompts", detail: "Filler trimmed before it lands.")
+            HowCaption(number: 2, label: "AS YOU SPEAK", title: "Cleaned before it lands",
+                       detail: "Fillers and slips are fixed, so your prompts and messages come out sharper.")
         }
         .howCard()
     }
@@ -229,60 +225,110 @@ struct HowItWorksStep: View {
         return text
     }
 
+    // 3. Evening session
     private var eveningCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("7:00").font(.sora(48, .bold)).tracking(-1).foregroundStyle(Theme.mark)
-                Spacer()
-                Text("7 min  ·  3 drills").font(.inter(13, .medium)).foregroundStyle(Theme.cream.opacity(0.65))
-            }
-            VStack(spacing: 8) {
-                ForEach(Array(["Say it without “basically”", "Shorter AI prompts", "Slow down on numbers"].enumerated()), id: \.offset) { i, line in
-                    HStack(spacing: 10) {
-                        Text("\(i + 1)").font(.inter(13, .semibold)).foregroundStyle(Theme.cream.opacity(0.55)).frame(width: 14, alignment: .leading)
-                        Text(line).font(.inter(14.5, .medium)).foregroundStyle(Theme.cream)
-                        Spacer(minLength: 0)
+        VStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Tonight").font(.sora(15, .semibold)).foregroundStyle(Theme.cream.opacity(0.7))
+                    Spacer()
+                    Text("7 min").font(.sora(26, .bold)).foregroundStyle(Theme.mark)
+                }
+                VStack(spacing: 8) {
+                    ForEach(Array(["Say it without “basically”", "Shorter AI prompts", "Slow down on numbers"].enumerated()), id: \.offset) { i, line in
+                        HStack(spacing: 11) {
+                            Text("\(i + 1)").font(.inter(11.5, .bold)).foregroundStyle(Theme.cream.opacity(0.75))
+                                .frame(width: 22, height: 22).background(Circle().fill(Color.white.opacity(0.12)))
+                            Text(line).font(.inter(14.5, .medium)).foregroundStyle(Theme.cream)
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 12).frame(height: 44)
+                        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
                     }
-                    .padding(.horizontal, 14).frame(height: 42)
-                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.08)))
+                }
+                .padding(.top, 18)
+                Text("From the sentences you said today")
+                    .font(.inter(12.5, .medium)).foregroundStyle(Theme.cream.opacity(0.55)).padding(.top, 14)
+                Spacer(minLength: 0)
+            }
+            .padding(22)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            HowCaption(number: 3, label: "EVENING", title: "Practice what you said",
+                       detail: "A short session built from your own sentences. You say each answer out loud.", onDark: true)
+        }
+        .background(Theme.deep)
+        .howCard()
+    }
+}
+
+/// 12 real app icons, with a soft amber spotlight that moves from tile to tile.
+private struct LogoGrid: View {
+    let apps: [String]
+    @Environment(\.isSnapshot) private var snapshot
+
+    var body: some View {
+        TimelineView(.animation(paused: snapshot)) { tl in
+            let active = snapshot ? 5 : Int(tl.date.timeIntervalSinceReferenceDate * 1.4) % apps.count
+            VStack(spacing: 11) {
+                ForEach(0..<(apps.count / 4), id: \.self) { row in
+                    HStack(spacing: 11) {
+                        ForEach(0..<4, id: \.self) { col in
+                            let i = row * 4 + col
+                            AppTile(name: apps[i], lit: i == active)
+                        }
+                    }
                 }
             }
-            .padding(.top, 22)
-            Spacer(minLength: 16)
-            HowCaption(index: "03  ·  EVENING", title: "Your own session", detail: "Built from today's sentences.", onDark: true)
+            .animation(.easeInOut(duration: 0.35), value: active)
         }
-        .padding(22)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.deep))
-        .shadow(color: Theme.deep.opacity(0.12), radius: 18, y: 10)
     }
 }
 
 private struct AppTile: View {
     let name: String
+    var lit = false
     var body: some View {
         ArtImage(name: "app-\(name)")
             .frame(width: 30, height: 30)
-            .frame(width: 54, height: 54)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.panel))
-            .shadow(color: Theme.deep.opacity(0.07), radius: 8, y: 3)
+            .frame(width: 56, height: 56)
+            .background(RoundedRectangle(cornerRadius: 17, style: .continuous).fill(Theme.panel))
+            .overlay(RoundedRectangle(cornerRadius: 17, style: .continuous).strokeBorder(Theme.mark.opacity(lit ? 0.9 : 0), lineWidth: 2))
+            .shadow(color: lit ? Theme.mark.opacity(0.3) : Theme.deep.opacity(0.07), radius: lit ? 10 : 8, y: 3)
+            .scaleEffect(lit ? 1.07 : 1)
+    }
+}
+
+private struct HowArrow: View {
+    var body: some View {
+        Image(systemName: "chevron.right")
+            .font(.system(size: 13, weight: .bold)).foregroundStyle(Theme.deep.opacity(0.35))
+            .frame(width: 30)
     }
 }
 
 private struct HowCaption: View {
-    let index: String
+    let number: Int
+    let label: String
     let title: String
     let detail: String
     var onDark = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(index).font(.inter(11.5, .bold)).tracking(0.6)
-                .foregroundStyle(onDark ? Theme.mark : Theme.primary)
-            Text(title).font(.sora(18, .bold)).foregroundStyle(onDark ? Theme.cream : Theme.deep).padding(.top, 3)
-            Text(detail).font(.inter(13.5)).foregroundStyle(onDark ? Theme.cream.opacity(0.68) : Theme.mute)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                Text("\(number)").font(.sora(14, .bold))
+                    .foregroundStyle(onDark ? Color(hex: 0x1E2A24) : Theme.cream)
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(onDark ? Theme.mark : Theme.deep))
+                Text(label).font(.inter(11.5, .bold)).tracking(1.0)
+                    .foregroundStyle(onDark ? Theme.mark : Theme.primary)
+            }
+            Text(title).font(.sora(19, .bold)).foregroundStyle(onDark ? Theme.cream : Theme.deep).padding(.top, 12)
+            Text(detail).font(.inter(13.5)).lineSpacing(2)
+                .foregroundStyle(onDark ? Theme.cream.opacity(0.68) : Theme.mute)
+                .fixedSize(horizontal: false, vertical: true).padding(.top, 5)
         }
-        .padding(.horizontal, onDark ? 0 : 18).padding(.vertical, onDark ? 0 : 16).padding(.top, onDark ? 4 : 0)
+        .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(onDark ? Color.clear : Theme.panel)
     }
