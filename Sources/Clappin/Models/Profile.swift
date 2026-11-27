@@ -107,32 +107,36 @@ enum SpeakAs: String, Codable, CaseIterable {
     case english = "Mostly English", hinglish = "Hinglish", hindi = "Mostly Hindi"
 }
 
-/// The hold-to-talk shortcut. `fn` needs the Input Monitoring permission; the others work without any.
+/// The hold-to-talk shortcut the user picked. `custom` uses `Profile.customShortcut`.
 enum ShortcutChoice: String, Codable, CaseIterable, Identifiable {
-    case fn, optionSpace, ctrlOptL
+    case fn, ctrlOptSpace, custom
     var id: String { rawValue }
 
+    /// Older builds saved other values (e.g. "optionSpace"). Fall back to fn instead of failing to load the profile.
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = ShortcutChoice(rawValue: raw) ?? .fn
+    }
+
+    /// Keys of the two built-in options. Empty for `custom`.
     var keys: [String] {
         switch self {
         case .fn: ["fn"]
-        case .optionSpace: ["⌥", "Space"]
-        case .ctrlOptL: ["⌃", "⌥", "L"]
+        case .ctrlOptSpace: ["⌃", "⌥", "Space"]
+        case .custom: []
         }
     }
-    var title: String {
-        switch self {
-        case .fn: "Hold fn"
-        case .optionSpace: "Hold ⌥ Space"
-        case .ctrlOptL: "Hold ⌃⌥ L"
-        }
-    }
-    var detail: String {
-        switch self {
-        case .fn: "Needs the Shortcut permission"
-        case .optionSpace, .ctrlOptL: "Works without any permission"
-        }
-    }
-    var needsPermission: Bool { self == .fn }
+}
+
+/// A shortcut the user recorded by pressing it.
+struct CustomShortcut: Codable, Equatable {
+    var keyCode: UInt16
+    /// Carbon modifier mask (cmd 256, shift 512, option 2048, control 4096). 0 for a lone modifier key.
+    var carbonModifiers: UInt32
+    /// Display labels, e.g. ["⌘", "K"], ["F5"] or ["Right ⌘"].
+    var keys: [String]
+    /// A single modifier key such as Right ⌘. Needs Input Monitoring, like fn.
+    var modifierOnly: Bool
 }
 
 /// Everything the user told Clapp about themselves. Persisted as JSON in UserDefaults.
@@ -145,6 +149,7 @@ struct Profile: Codable, Equatable {
     var feedbackLanguage: FeedbackLanguage = .english
     var speakAs: SpeakAs = .hinglish
     var shortcut: ShortcutChoice = .fn
+    var customShortcut: CustomShortcut?
     var reminderHour = 19               // 7 pm
     var shortcutTested = false
     var onboarded = false
@@ -168,9 +173,24 @@ struct Profile: Codable, Equatable {
         otherWhere = try c.decodeIfPresent(String.self, forKey: .otherWhere) ?? ""
         feedbackLanguage = try c.decodeIfPresent(FeedbackLanguage.self, forKey: .feedbackLanguage) ?? .english
         speakAs = try c.decodeIfPresent(SpeakAs.self, forKey: .speakAs) ?? .hinglish
-        shortcut = try c.decodeIfPresent(ShortcutChoice.self, forKey: .shortcut) ?? .fn
+        shortcut = (try? c.decodeIfPresent(ShortcutChoice.self, forKey: .shortcut)) ?? .fn
+        customShortcut = try? c.decodeIfPresent(CustomShortcut.self, forKey: .customShortcut)
+        if shortcut == .custom && customShortcut == nil { shortcut = .fn }
         reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? 19
         shortcutTested = try c.decodeIfPresent(Bool.self, forKey: .shortcutTested) ?? false
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? false
+    }
+
+    // MARK: Shortcut helpers
+
+    var shortcutKeys: [String] { shortcut == .custom ? (customShortcut?.keys ?? []) : shortcut.keys }
+    /// "fn", "⌃ ⌥ Space", "⌘ K"
+    var shortcutSpoken: String { shortcutKeys.joined(separator: " ") }
+    var shortcutNeedsPermission: Bool {
+        switch shortcut {
+        case .fn: true
+        case .ctrlOptSpace: false
+        case .custom: customShortcut?.modifierOnly ?? false
+        }
     }
 }

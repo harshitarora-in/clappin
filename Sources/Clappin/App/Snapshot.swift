@@ -24,6 +24,15 @@ enum Snapshot {
             state.onboardingStep = step
             render(OnboardingView().environmentObject(state).environment(\.isSnapshot, true), to: "\(dir)/onboarding-\(step + 1).png")
         }
+        render(HowItWorksStep(beat: .constant(2)).environment(\.isSnapshot, true).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.cream), to: "\(dir)/how-beat2.png")
+        // Custom shortcut recorded, and the same on the Try it screen.
+        state.profile.customShortcut = CustomShortcut(keyCode: 40, carbonModifiers: 256, keys: ["⌘", "K"], modifierOnly: false)
+        state.profile.shortcut = .custom
+        for (step, name) in [(OB.shortcut, "shortcut-custom"), (OB.tryIt, "tryit-custom")] {
+            state.onboardingStep = step
+            render(OnboardingView().environmentObject(state).environment(\.isSnapshot, true), to: "\(dir)/\(name).png")
+        }
+        state.profile.shortcut = .fn
         state.profile.onboarded = true
         for s in [Screen.today, .settings] {
             state.screen = s

@@ -68,12 +68,12 @@ struct ListeningCard: View {
     @EnvironmentObject var state: AppState
 
     private var ready: Bool {
-        state.micState == .granted && (!state.profile.shortcut.needsPermission || state.shortcutState == .granted)
+        state.micState == .granted && (!state.profile.shortcutNeedsPermission || state.shortcutState == .granted)
     }
     private var title: String { state.isPaused ? "Paused" : (state.isListening ? "Listening" : (ready ? "Ready" : "Set up needed")) }
     private var detail: String {
         if state.isPaused { return "Shortcut is off" }
-        return ready ? "Hold \(state.profile.shortcut.keys.joined(separator: " ")) to talk" : "Needs permission"
+        return ready ? "Hold \(state.profile.shortcutSpoken) to talk" : "Needs permission"
     }
 
     var body: some View {

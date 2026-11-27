@@ -12,7 +12,7 @@ struct TodayView: View {
     }
 
     private var shortcutReady: Bool {
-        !state.profile.shortcut.needsPermission || state.shortcutState == .granted
+        !state.profile.shortcutNeedsPermission || state.shortcutState == .granted
     }
 
     @Environment(\.isSnapshot) private var isSnapshot
@@ -45,7 +45,7 @@ struct TodayView: View {
                     (Text("\(greeting), ").foregroundColor(Theme.cream) + Text(state.profile.name).foregroundColor(Theme.mark) + Text(".").foregroundColor(Theme.cream))
                         .font(.sora(38, .bold)).tracking(-1).lineLimit(1)
                     Text("Nothing captured yet today.").font(.inter(16)).foregroundStyle(Theme.cream.opacity(0.9)).lineLimit(1)
-                    Text("Hold \(state.profile.shortcut.keys.joined(separator: " ")) and say anything to get started.")
+                    Text("Hold \(state.profile.shortcutSpoken) and say anything to get started.")
                         .font(.inter(16)).foregroundStyle(Theme.cream.opacity(0.9)).lineLimit(1)
                     heroAction.padding(.top, 6)
                 }
@@ -62,7 +62,7 @@ struct TodayView: View {
     @ViewBuilder private var heroAction: some View {
         if shortcutReady {
             HStack(spacing: 10) {
-                ShortcutKeys(choice: state.profile.shortcut, scale: 0.36, onDark: true).frame(height: 30)
+                ShortcutKeys(keys: state.profile.shortcutKeys, maxHeight: 26, maxWidth: 150, onDark: true).frame(height: 30)
                 Text("Hold to talk").font(.sora(13.5, .semibold)).foregroundStyle(Theme.cream)
             }
             .padding(.horizontal, 18).frame(height: 44)

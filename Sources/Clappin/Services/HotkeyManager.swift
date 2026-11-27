@@ -6,23 +6,39 @@ enum HotkeyStatus: Equatable {
     case off
     /// Works everywhere on the Mac.
     case global
-    /// `fn` chosen but Input Monitoring isn't active yet: only works while Clappin is the front app.
+    /// A modifier-style key (fn, Right ⌘…) was chosen but Input Monitoring isn't active yet: only works while Clappin is in front.
     case insideAppOnly
     /// Input Monitoring was granted while Clappin was running. macOS only applies it after a relaunch.
     case needsRestart
 }
 
-/// Global hold-to-talk. Three shortcuts:
-/// - `fn`: a listen-only CGEventTap on `flagsChanged` (key code 63). Needs Input Monitoring.
+/// Modifier keys that can act as a hold-to-talk key on their own.
+enum ModifierKey {
+    /// key code -> (event flag, NSEvent flag)
+    static func flags(for keyCode: UInt16) -> (cg: CGEventFlags, ns: NSEvent.ModifierFlags)? {
+        switch keyCode {
+        case 63: (.maskSecondaryFn, .function)
+        case 54, 55: (.maskCommand, .command)
+        case 58, 61: (.maskAlternate, .option)
+        case 59, 62: (.maskControl, .control)
+        case 56, 60: (.maskShift, .shift)
+        default: nil
+        }
+    }
+}
+
+/// Global hold-to-talk. Two kinds of shortcut:
+/// - **Key combos** (⌃⌥ Space, ⌘ K, F5…): Carbon hot keys. Need no permission and report both press and release.
+/// - **A lone modifier key** (fn, Right ⌘…): a listen-only CGEventTap on `flagsChanged`. Needs Input Monitoring.
 ///   A local NSEvent monitor also catches it while Clappin is in front, with no permission at all.
-/// - `⌥ Space` / `⌃⌥ L`: Carbon hot keys. Need no permission and report both press and release.
 final class HotkeyManager {
     var onPress: (() -> Void)?
     var onRelease: (() -> Void)?
     /// Human-readable trace of the last key events seen (for the "Not working?" panel).
     var onDiagnostic: ((String) -> Void)?
+    /// Called when the system-wide listener (not just the in-app one) saw the key. Proof that it works everywhere.
+    var onSystemWideSeen: (() -> Void)?
     private(set) var status: HotkeyStatus = .off
-    private(set) var choice: ShortcutChoice = .fn
 
     private var tap: CFMachPort?
     private var tapSource: CFRunLoopSource?
@@ -31,21 +47,29 @@ final class HotkeyManager {
     private var carbonHandler: EventHandlerRef?
     private var isDown = false
 
+    private var watchKeyCode: UInt16 = 63
+    private var watchCG: CGEventFlags = .maskSecondaryFn
+    private var watchNS: NSEvent.ModifierFlags = .function
+    private var watchName = "fn"
+
     // MARK: Configure
 
     /// (Re)configures for the chosen shortcut. Safe to call repeatedly, e.g. after a permission changes.
     @discardableResult
-    func configure(_ choice: ShortcutChoice) -> HotkeyStatus {
+    func configure(_ choice: ShortcutChoice, custom: CustomShortcut?) -> HotkeyStatus {
         teardown()
-        self.choice = choice
         switch choice {
         case .fn:
-            installLocalMonitor()
-            status = installTap() ? .global : .insideAppOnly
-        case .optionSpace:
-            status = registerCarbon(keyCode: UInt32(kVK_Space), modifiers: UInt32(optionKey)) ? .global : .off
-        case .ctrlOptL:
-            status = registerCarbon(keyCode: UInt32(kVK_ANSI_L), modifiers: UInt32(controlKey | optionKey)) ? .global : .off
+            status = watchModifier(keyCode: 63, name: "fn")
+        case .ctrlOptSpace:
+            status = registerCarbon(keyCode: UInt32(kVK_Space), modifiers: UInt32(controlKey | optionKey)) ? .global : .off
+        case .custom:
+            guard let custom else { status = .off; return status }
+            if custom.modifierOnly {
+                status = watchModifier(keyCode: custom.keyCode, name: custom.keys.joined(separator: " "))
+            } else {
+                status = registerCarbon(keyCode: UInt32(custom.keyCode), modifiers: custom.carbonModifiers) ? .global : .off
+            }
         }
         return status
     }
@@ -64,15 +88,21 @@ final class HotkeyManager {
         status = .off
     }
 
-    // MARK: fn
+    // MARK: Lone modifier keys (fn, Right ⌘…)
+
+    private func watchModifier(keyCode: UInt16, name: String) -> HotkeyStatus {
+        guard let f = ModifierKey.flags(for: keyCode) else { return .off }
+        watchKeyCode = keyCode; watchCG = f.cg; watchNS = f.ns; watchName = name
+        installLocalMonitor()
+        return installTap() ? .global : .insideAppOnly
+    }
 
     private func installLocalMonitor() {
         localMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            if event.keyCode == 63 {
-                let down = event.modifierFlags.contains(.function)
-                self?.onDiagnostic?("In-app listener saw fn \(down ? "down" : "up")")
-                self?.set(down: down)
-            }
+            guard let self, event.keyCode == self.watchKeyCode else { return event }
+            let down = event.modifierFlags.contains(self.watchNS)
+            self.onDiagnostic?("In-app listener saw \(self.watchName) \(down ? "down" : "up")")
+            self.set(down: down)
             return event
         }
     }
@@ -102,9 +132,10 @@ final class HotkeyManager {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return
         }
-        guard type == .flagsChanged, event.getIntegerValueField(.keyboardEventKeycode) == 63 else { return }
-        let down = event.flags.contains(.maskSecondaryFn)
-        onDiagnostic?("System-wide listener saw fn \(down ? "down" : "up")")
+        guard type == .flagsChanged, event.getIntegerValueField(.keyboardEventKeycode) == Int64(watchKeyCode) else { return }
+        let down = event.flags.contains(watchCG)
+        onDiagnostic?("System-wide listener saw \(watchName) \(down ? "down" : "up")")
+        DispatchQueue.main.async { [weak self] in self?.onSystemWideSeen?() }
         set(down: down)
     }
 
@@ -118,7 +149,9 @@ final class HotkeyManager {
         let handler: EventHandlerUPP = { _, event, userData in
             guard let event, let userData else { return noErr }
             let me = Unmanaged<HotkeyManager>.fromOpaque(userData).takeUnretainedValue()
-            me.set(down: GetEventKind(event) == UInt32(kEventHotKeyPressed))
+            let down = GetEventKind(event) == UInt32(kEventHotKeyPressed)
+            me.onDiagnostic?("Hot key \(down ? "down" : "up")")
+            me.set(down: down)
             return noErr
         }
         guard InstallEventHandler(GetApplicationEventTarget(), handler, 2, &types,
@@ -129,22 +162,16 @@ final class HotkeyManager {
 
     // MARK: Availability
 
-    /// Which shortcuts can be registered right now? `fn` is always selectable. Carbon combos can be taken by other apps
-    /// (ChatGPT, for example, owns ⌥ Space by default). Temporarily releases our own registration while probing.
-    func probeAvailability() -> [ShortcutChoice: Bool] {
-        let current = choice
+    /// Can this key combo be registered right now? Other apps can own it (ChatGPT owns ⌥ Space, for example).
+    /// Temporarily releases our own registration while probing, then restores it.
+    func probe(keyCode: UInt32, modifiers: UInt32, restore: () -> Void) -> Bool {
         teardown()
-        var result: [ShortcutChoice: Bool] = [.fn: true]
-        for (c, code, mods) in [(ShortcutChoice.optionSpace, UInt32(kVK_Space), UInt32(optionKey)),
-                                (.ctrlOptL, UInt32(kVK_ANSI_L), UInt32(controlKey | optionKey))] {
-            var ref: EventHotKeyRef?
-            let id = EventHotKeyID(signature: OSType(0x434C4151), id: 99)
-            let ok = RegisterEventHotKey(code, mods, id, GetApplicationEventTarget(), 0, &ref) == noErr
-            if let ref { UnregisterEventHotKey(ref) }
-            result[c] = ok
-        }
-        configure(current)
-        return result
+        var ref: EventHotKeyRef?
+        let id = EventHotKeyID(signature: OSType(0x434C4151), id: 99)
+        let ok = RegisterEventHotKey(keyCode, modifiers, id, GetApplicationEventTarget(), 0, &ref) == noErr
+        if let ref { UnregisterEventHotKey(ref) }
+        restore()
+        return ok
     }
 
     // MARK: Shared
