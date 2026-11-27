@@ -241,9 +241,9 @@ struct HowItWorksStep: View {
             VStack(spacing: 8) {
                 ForEach(coaching, id: \.title) { item in
                     HStack(spacing: 12) {
-                        BrandIcon(name: item.icon, size: 22)
-                            .frame(width: 36, height: 36)
-                            .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(Theme.cream.opacity(0.12)))
+                        BrandIcon(name: item.icon, size: 24)
+                            .frame(width: 38, height: 38)
+                            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Theme.panel))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.title).font(.sora(14.5, .semibold)).foregroundStyle(Theme.cream)
                             Text(item.detail).font(.inter(12.5)).foregroundStyle(Theme.cream.opacity(0.68)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
@@ -285,13 +285,29 @@ private struct LogoGrid: View {
                         }
                     }
                 }
-                Text(apps[active].name).font(.inter(13.5, .semibold)).foregroundStyle(Theme.deep)
-                    .frame(height: 18)
-                .id(active)
-                .transition(.opacity)
+                SpeakingWave(time: tl.date.timeIntervalSinceReferenceDate, still: snapshot)
             }
             .animation(.easeInOut(duration: 0.45), value: active)
         }
+    }
+}
+
+/// A small audio wave: you are speaking into whichever app is lit.
+private struct SpeakingWave: View {
+    let time: Double
+    let still: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(0..<19, id: \.self) { i in
+                let edge = 1 - abs(Double(i) - 9) / 10          // taller in the middle
+                let live = (sin(time * 7 + Double(i) * 0.9) * 0.5 + 0.5) * (sin(time * 2.6 + Double(i) * 0.4) * 0.3 + 0.7)
+                let level = still ? [0.35, 0.6, 0.45, 0.85, 0.55, 0.95, 0.7, 0.4, 0.8, 1, 0.75, 0.45, 0.9, 0.6, 0.85, 0.5, 0.7, 0.4, 0.3][i] : live
+                Capsule().fill(Theme.mark)
+                    .frame(width: 4, height: 5 + CGFloat(level * edge) * 24)
+            }
+        }
+        .frame(height: 30)
     }
 }
 
