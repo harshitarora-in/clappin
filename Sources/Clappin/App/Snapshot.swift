@@ -20,7 +20,7 @@ enum Snapshot {
                                 wheres: [], otherWhere: "", feedbackLanguage: .hinglish,
                                 speakAs: .hinglish, reminderHour: 19, shortcutTested: true, onboarded: false)
 
-        for step in 0...8 {
+        for step in 0...OB.last {
             state.onboardingStep = step
             render(OnboardingView().environmentObject(state).environment(\.isSnapshot, true), to: "\(dir)/onboarding-\(step + 1).png")
         }
@@ -38,6 +38,8 @@ enum Snapshot {
             state.screen = s
             render(MainShell().environmentObject(state).environment(\.isSnapshot, true), to: "\(dir)/\(s.rawValue).png")
         }
+        // Settings scrolls (ScrollView doesn't render offscreen), so draw the AI card on its own.
+        render(AISettingsCard(ai: state.ai).padding(40).frame(width: 720).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(Theme.cream), to: "\(dir)/ai-card.png")
         state.screen = .today
         state.profile.customShortcut = CustomShortcut(keyCode: 54, carbonModifiers: 0, keys: ["Right ⌘"], modifierOnly: true)
         state.profile.shortcut = .custom

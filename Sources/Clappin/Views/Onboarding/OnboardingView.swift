@@ -2,9 +2,9 @@ import SwiftUI
 
 /// Step indices. Permissions come before Try it so the shortcut can really work when you test it.
 enum OB {
-    static let welcome = 0, how = 1, name = 2, goals = 3, language = 4
-    static let shortcut = 5, permissions = 6, tryIt = 7, review = 8
-    static let last = 8
+    static let welcome = 0, how = 1, name = 2, goals = 3
+    static let shortcut = 4, permissions = 5, tryIt = 6, review = 7
+    static let last = 7
     static let darkSteps: Set<Int> = [welcome, tryIt, review]
 }
 
@@ -16,7 +16,7 @@ extension EnvironmentValues {
     }
 }
 
-/// 9 steps in 4 groups (Intro, About you, Set up, Review). See Clappin Product Spec §4.
+/// 8 steps in 4 groups (Intro, About you, Set up, Review). See Clappin Product Spec §4.
 struct OnboardingView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.isSnapshot) private var snapshot
@@ -24,7 +24,7 @@ struct OnboardingView: View {
     @State private var nudge = 0
     @State private var warn = false
     private let groups = ["Intro", "About you", "Set up", "Review"]
-    private let groupOfStep = [0, 0, 1, 1, 1, 2, 2, 2, 3]
+    private let groupOfStep = [0, 0, 1, 1, 2, 2, 2, 3]
 
     private var step: Int { min(max(state.onboardingStep, 0), OB.last) }
     private var dark: Bool { OB.darkSteps.contains(step) }
@@ -33,7 +33,7 @@ struct OnboardingView: View {
     private var background: Color {
         switch step {
         case OB.welcome, OB.tryIt, OB.review: Theme.deep
-        case OB.name, OB.language: Theme.tint
+        case OB.name: Theme.tint
         case OB.goals, OB.permissions: Theme.peach
         case OB.shortcut: Theme.cream
         default: Theme.cream
@@ -140,7 +140,6 @@ struct OnboardingView: View {
         case OB.how: HowItWorksStep()
         case OB.name: NameStep()
         case OB.goals: GoalsStep(nudge: triggerNudge)
-        case OB.language: FeedbackStep()
         case OB.shortcut: ShortcutStep()
         case OB.permissions: PermissionsStep()
         case OB.tryIt: TryItStep()

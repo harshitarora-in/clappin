@@ -540,46 +540,7 @@ struct FocusPlan: View {
     }
 }
 
-// MARK: - 5 Feedback language
-
-struct FeedbackStep: View {
-    @EnvironmentObject var state: AppState
-
-    var body: some View {
-        VStack(spacing: 28) {
-            StepHeader(title: "How should Clapp explain feedback?",
-                       subtitle: "Exercises are always in English. This is only how the tips are explained. Here is the same tip both ways.")
-            HStack(spacing: 20) {
-                card(.english, sample: "You said \"basically\" 18 times today. Try pausing for a moment instead. It sounds calmer.")
-                card(.hinglish, sample: "Aaj aapne \"basically\" 18 baar bola. Bolne se pehle ek chhota pause lo. Isse aap zyada calm lagoge.")
-            }
-        }
-        .padding(.horizontal, 48)
-    }
-
-    private func card(_ lang: FeedbackLanguage, sample: String) -> some View {
-        let on = state.profile.feedbackLanguage == lang
-        return Button { state.profile.feedbackLanguage = lang } label: {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text(lang.rawValue).font(.sora(20, .bold)).foregroundStyle(Theme.deep)
-                    Spacer()
-                    Image(systemName: on ? "checkmark.circle.fill" : "circle").font(.system(size: 24))
-                        .foregroundStyle(on ? Theme.primary : Theme.mute.opacity(0.4))
-                }
-                Text(sample).font(.inter(15)).lineSpacing(3).foregroundStyle(Theme.ink).multilineTextAlignment(.leading)
-                    .padding(16).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Theme.cream))
-            }
-            .padding(22).frame(width: 400)
-            .background(RoundedRectangle(cornerRadius: 28, style: .continuous).fill(Theme.panel))
-            .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(on ? Theme.primary : .clear, lineWidth: 2))
-            .shadow(color: Theme.shadow, radius: 14, y: 8)
-        }.buttonStyle(.plain)
-    }
-}
-
-// MARK: - 6 Shortcut
+// MARK: - 5 Shortcut
 
 struct ShortcutStep: View {
     @EnvironmentObject var state: AppState
@@ -945,8 +906,6 @@ struct ReviewStep: View {
                     Text(p.goals.map { $0 == .custom && !p.customGoal.isEmpty ? p.customGoal : $0.label }.joined(separator: "  ·  "))
                         .font(.inter(14.5)).foregroundColor(Theme.cream).lineLimit(1).minimumScaleFactor(0.8)
                 }
-                divider
-                row("Clapp explains in", OB.language) { Text(p.feedbackLanguage.rawValue).font(.inter(14.5)).foregroundColor(Theme.cream) }
                 divider
                 row("Shortcut", OB.shortcut) {
                     Text("Hold \(p.shortcutSpoken)").font(.inter(14.5)).foregroundColor(Theme.cream)

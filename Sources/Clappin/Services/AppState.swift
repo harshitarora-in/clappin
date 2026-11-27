@@ -71,6 +71,7 @@ final class AppState: ObservableObject {
 
     let hotkey = HotkeyManager()
     let speech = SpeechService()
+    let ai = AIService()
     private let pill = ListeningPillController()
     private var bag = Set<AnyCancellable>()
     private var lastShortcut: ShortcutChoice?
@@ -83,13 +84,13 @@ final class AppState: ObservableObject {
         } else {
             profile = Profile()
         }
-        onboardingStep = d.integer(forKey: "clappin.onboardingStep.v2")
+        onboardingStep = d.integer(forKey: "clappin.onboardingStep.v3")
 
         $profile.dropFirst().sink { [weak self] p in
             if let data = try? JSONEncoder().encode(p) { UserDefaults.standard.set(data, forKey: "clappin.profile.v1") }
             if p.shortcut != self?.lastShortcut || p.customShortcut != self?.lastCustom { self?.configureHotkey() }
         }.store(in: &bag)
-        $onboardingStep.dropFirst().sink { UserDefaults.standard.set($0, forKey: "clappin.onboardingStep.v2") }
+        $onboardingStep.dropFirst().sink { UserDefaults.standard.set($0, forKey: "clappin.onboardingStep.v3") }
             .store(in: &bag)
 
         hotkey.onDiagnostic = { [weak self] text in
