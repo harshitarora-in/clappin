@@ -9,12 +9,12 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: 20) {
                 Text("Settings").font(.sora(28, .bold)).foregroundStyle(Theme.deep)
                 VStack(alignment: .leading, spacing: 0) {
-                    PermissionRow(title: "Microphone", detail: "Clappin listens only while you hold your shortcut.",
+                    PermissionRow(title: "Microphone and speech", detail: "Clappin listens and transcribes only while you hold your shortcut.",
                                   state: state.micState) {
                         state.micState == .denied ? Permissions.openSettings("Privacy_Microphone") : state.requestMic()
                     }
                     Divider()
-                    PermissionRow(title: "Shortcut (Input Monitoring)", detail: "Lets the fn shortcut work in every app.",
+                    PermissionRow(title: "Shortcut (Input Monitoring)", detail: "Lets modifier-key shortcuts such as fn work in every app.",
                                   state: state.shortcutState) { state.requestShortcut() }
                     Divider()
                     PermissionRow(title: "Notifications", detail: "Only for your evening wrap-up.",

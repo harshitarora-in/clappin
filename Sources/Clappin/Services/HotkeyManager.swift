@@ -51,6 +51,12 @@ final class HotkeyManager {
     private var watchCG: CGEventFlags = .maskSecondaryFn
     private var watchNS: NSEvent.ModifierFlags = .function
     private var watchName = "fn"
+    /// Lone ⌘ ⌥ ⌃ ⇧ are held all day for normal shortcuts, so they only count as "talk" after a short hold with no other key.
+    private var chordGuard = false
+    private var rawDown = false
+    private var chordBroken = false
+    private var pending: DispatchWorkItem?
+    private static let holdDelay = 0.28
 
     // MARK: Configure
 
@@ -85,6 +91,8 @@ final class HotkeyManager {
         if let carbonHandler { RemoveEventHandler(carbonHandler) }
         carbonHandler = nil
         isDown = false
+        rawDown = false; chordBroken = false
+        pending?.cancel(); pending = nil
         status = .off
     }
 
@@ -93,22 +101,25 @@ final class HotkeyManager {
     private func watchModifier(keyCode: UInt16, name: String) -> HotkeyStatus {
         guard let f = ModifierKey.flags(for: keyCode) else { return .off }
         watchKeyCode = keyCode; watchCG = f.cg; watchNS = f.ns; watchName = name
+        chordGuard = keyCode != 63
         installLocalMonitor()
         return installTap() ? .global : .insideAppOnly
     }
 
     private func installLocalMonitor() {
-        localMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            guard let self, event.keyCode == self.watchKeyCode else { return event }
+        localMonitor = NSEvent.addLocalMonitorForEvents(matching: [.flagsChanged, .keyDown]) { [weak self] event in
+            guard let self else { return event }
+            if event.type == .keyDown { self.otherKeyPressed(); return event }
+            guard event.keyCode == self.watchKeyCode else { return event }
             let down = event.modifierFlags.contains(self.watchNS)
             self.onDiagnostic?("In-app listener saw \(self.watchName) \(down ? "down" : "up")")
-            self.set(down: down)
+            self.modifier(down: down)
             return event
         }
     }
 
     private func installTap() -> Bool {
-        let mask = CGEventMask(1 << CGEventType.flagsChanged.rawValue)
+        let mask = CGEventMask((1 << CGEventType.flagsChanged.rawValue) | (1 << CGEventType.keyDown.rawValue))
         let callback: CGEventTapCallBack = { _, type, event, refcon in
             if let refcon {
                 Unmanaged<HotkeyManager>.fromOpaque(refcon).takeUnretainedValue().handleTap(type, event)
@@ -132,11 +143,40 @@ final class HotkeyManager {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return
         }
+        if type == .keyDown { DispatchQueue.main.async { [weak self] in self?.otherKeyPressed() }; return }
         guard type == .flagsChanged, event.getIntegerValueField(.keyboardEventKeycode) == Int64(watchKeyCode) else { return }
         let down = event.flags.contains(watchCG)
         onDiagnostic?("System-wide listener saw \(watchName) \(down ? "down" : "up")")
-        DispatchQueue.main.async { [weak self] in self?.onSystemWideSeen?() }
-        set(down: down)
+        DispatchQueue.main.async { [weak self] in
+            self?.onSystemWideSeen?()
+            self?.modifier(down: down)
+        }
+    }
+
+    /// The watched modifier went down or up. Applies the chord guard for ⌘ ⌥ ⌃ ⇧.
+    private func modifier(down: Bool) {
+        guard down != rawDown else { return }
+        rawDown = down
+        pending?.cancel(); pending = nil
+        guard chordGuard else { set(down: down); return }
+        if down {
+            chordBroken = false
+            let work = DispatchWorkItem { [weak self] in
+                guard let self, self.rawDown, !self.chordBroken else { return }
+                self.set(down: true)
+            }
+            pending = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.holdDelay, execute: work)
+        } else {
+            set(down: false)
+        }
+    }
+
+    /// Any other key while the modifier is held means it's part of a normal shortcut (⌘C…), not "talk".
+    private func otherKeyPressed() {
+        guard chordGuard, rawDown, !isDown else { return }
+        chordBroken = true
+        pending?.cancel(); pending = nil
     }
 
     // MARK: Carbon hot keys

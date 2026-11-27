@@ -28,9 +28,10 @@ struct KeyFace {
         case "Space": return KeyFace(caption: "space", units: 2.0)
         case "Return", "Tab", "Delete": return KeyFace(caption: label.lowercased(), units: 1.6)
         default:
-            if label.hasPrefix("Right "), let sym = label.last {
-                let name = ["⌘": "command", "⌥": "option", "⌃": "control"][String(sym)] ?? ""
-                return KeyFace(corner: String(sym), caption: "right \(name)", units: 1.7)
+            if let sym = label.last, label.hasPrefix("Right ") || label.hasPrefix("Left ") {
+                let name = ["⌘": "command", "⌥": "option", "⌃": "control", "⇧": "shift"][String(sym)] ?? ""
+                let side = label.hasPrefix("Right") ? "right" : "left"
+                return KeyFace(corner: String(sym), caption: "\(side) \(name)", units: 1.7)
             }
             return KeyFace(main: label, units: 1)
         }
@@ -43,9 +44,18 @@ struct KeyCap: View {
     var height: CGFloat = 60
     var pressed = false
     var onDark = false
+    /// Just the glyph, no legends. For small keys inside sentences.
+    var compact = false
+
+    private var face: KeyFace {
+        let f = KeyFace.of(label)
+        guard compact else { return f }
+        let glyph = f.main ?? (f.corner == "globe" ? "fn" : f.corner) ?? f.caption ?? label
+        return KeyFace(main: glyph, units: glyph.count > 1 ? (glyph == "space" ? 2.4 : 1.25) : 1)
+    }
 
     var body: some View {
-        let f = KeyFace.of(label)
+        let f = face
         let w = height * f.units
         let r = height * 0.2
         let depth = height * 0.1
@@ -94,13 +104,14 @@ struct ShortcutKeys: View {
     var maxWidth: CGFloat = 250
     var pressed = false
     var onDark = false
+    var compact = false
 
     var body: some View {
-        let units = max(keys.map { KeyFace.of($0).units }.reduce(0, +), 0.1)
+        let units = max(keys.map { compact ? 1.0 : KeyFace.of($0).units }.reduce(0, +), 0.1)
         let gapUnits = 0.14 * CGFloat(max(keys.count - 1, 0))
         let h = min(maxHeight, maxWidth / (units + gapUnits))
         HStack(spacing: h * 0.14) {
-            ForEach(Array(keys.enumerated()), id: \.offset) { _, k in KeyCap(label: k, height: h, pressed: pressed, onDark: onDark) }
+            ForEach(Array(keys.enumerated()), id: \.offset) { _, k in KeyCap(label: k, height: h, pressed: pressed, onDark: onDark, compact: compact) }
         }
     }
 }
@@ -126,197 +137,327 @@ struct WelcomeStep: View {
 }
 
 // MARK: - 2 How it works
+//
+// Two layouts, same story and same components:
+//   stage   (default): one live product moment on a dark stage.
+//   collage: staggered cards beside the steps.
+// Switch with: open build/Clappin.app --args --how=collage   (or --how=stage)
+
+enum HowVariant: String {
+    case stage, collage
+    static var current: HowVariant {
+        if let arg = CommandLine.arguments.first(where: { $0.hasPrefix("--how=") }),
+           let v = HowVariant(rawValue: String(arg.dropFirst(6))) {
+            UserDefaults.standard.set(v.rawValue, forKey: "clappin.howVariant")
+            return v
+        }
+        return HowVariant(rawValue: UserDefaults.standard.string(forKey: "clappin.howVariant") ?? "") ?? .stage
+    }
+}
 
 struct HowItWorksStep: View {
     @Binding var beat: Int
+    var variant: HowVariant = .current
     @Environment(\.isSnapshot) private var snapshot
 
     var body: some View {
-        VStack(spacing: 46) {
-            StepHeader(title: "How Clappin works", subtitle: "It runs quietly through your day, then coaches you in the evening.")
-            HStack(alignment: .top, spacing: 0) {
-                HowColumn(index: 0, time: "ANY TIME", title: "Hold and talk",
-                          text: "Hold your shortcut in any app. Dictate, prompt an AI, or join a call.", beat: beat) { AppIconsVisual() }
-                HowColumn(index: 1, time: "AS YOU SPEAK", title: "Sharper prompts",
-                          text: "Clappin trims the filler from what you say, so your prompts get clearer.", beat: beat) { PromptVisual(active: beat >= 1) }
-                HowColumn(index: 2, time: "EVENING", title: "Your own session",
-                          text: "Seven minutes of practice, built from your sentences of the day.", beat: beat) { SessionVisual(active: beat >= 2) }
+        Group {
+            switch variant {
+            case .stage: HowStage(beat: beat)
+            case .collage: HowCollage(beat: beat)
             }
         }
-        .padding(.horizontal, 40)
-        .animation(.easeInOut(duration: 0.5), value: beat)
+        .animation(.spring(duration: 0.55, bounce: 0.12), value: beat)
         .task {
-            guard !snapshot else { return }
-            try? await Task.sleep(for: .seconds(1.6)); if beat == 0 { beat = 1 }
-            try? await Task.sleep(for: .seconds(2.6)); if beat == 1 { beat = 2 }
+            // Plays once on its own. Next / Back still step through it.
+            guard !snapshot, beat == 0 else { return }
+            try? await Task.sleep(for: .seconds(4.6)); if beat == 0 { beat = 1 }
+            try? await Task.sleep(for: .seconds(3.0)); if beat == 1 { beat = 2 }
         }
     }
 }
 
-/// One column: a node on the day line, a time cue, headline, supporting line and a visual. All columns share one anatomy.
-struct HowColumn<Visual: View>: View {
-    let index: Int
-    let time: String
-    let title: String
-    let text: String
-    let beat: Int
-    @ViewBuilder var visual: () -> Visual
+// MARK: Shared story content
 
-    private var reached: Bool { beat >= index }
-    private var evening: Bool { index == 2 }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 12) {
-                Circle().fill(reached ? (evening ? Theme.mark : Theme.deep) : Theme.side).frame(width: 14, height: 14)
-                    .overlay(Circle().strokeBorder(Theme.mark.opacity(beat == index ? 0.35 : 0), lineWidth: 6).frame(width: 24, height: 24))
-                Text(time).font(.inter(11.5, .bold)).tracking(1.2)
-                    .foregroundStyle(reached ? (evening ? Theme.markInk : Theme.deep) : Theme.mute)
-                if index < 2 {
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(Theme.deep.opacity(0.1))
-                        GeometryReader { g in Capsule().fill(Theme.deep).frame(width: beat > index ? g.size.width : 0) }
-                    }
-                    .frame(height: 2)
-                }
-            }
-            .frame(height: 24)
-            .padding(.bottom, 26)
-
-            visual().frame(height: 176).frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.panel))
-                .shadow(color: Theme.shadow, radius: beat == index ? 22 : 10, y: beat == index ? 12 : 5)
-                .padding(.trailing, index < 2 ? 28 : 0)
-                .padding(.bottom, 26)
-
-            Text(title).font(.sora(22, .bold)).tracking(-0.4).foregroundStyle(Theme.deep).padding(.bottom, 8)
-            Text(text).font(.inter(14.5)).lineSpacing(3).foregroundStyle(Theme.mute)
-                .fixedSize(horizontal: false, vertical: true).frame(height: 66, alignment: .topLeading)
-                .padding(.trailing, index < 2 ? 28 : 0)
-        }
-        .frame(maxWidth: .infinity, alignment: .topLeading)
-        .opacity(reached ? 1 : 0.4)
-    }
-}
-
-/// Real icons of the apps the user already has, so it feels like their own day.
-struct AppIconsVisual: View {
-    private let apps: [(String, String, String, UInt32)] = [
-        ("ChatGPT", "com.openai.chat", "bubble.left.and.bubble.right.fill", 0x10A37F),
-        ("Claude", "com.anthropic.claudefordesktop", "sparkle", 0xD97757),
-        ("Slack", "com.tinyspeck.slackmacgap", "number", 0x4A154B),
-        ("Mail", "com.apple.mail", "envelope.fill", 0x2F7BF6),
-        ("Zoom", "us.zoom.xos", "video.fill", 0x2D8CFF),
-        ("Notes", "com.apple.Notes", "note.text", 0xF5C542)
+enum HowStory {
+    static let raw: [(word: String, filler: Bool)] = [
+        ("So", true), ("basically,", true), ("can", false), ("you", false), ("maybe", true), ("write", false), ("an", false),
+        ("email", false), ("to", false), ("Priya", false), ("like,", true), ("about", false), ("the", false), ("deck", false)
     ]
-    var body: some View {
-        Grid(horizontalSpacing: 18, verticalSpacing: 18) {
-            GridRow { tile(0); tile(1); tile(2) }
-            GridRow { tile(3); tile(4); tile(5) }
-        }
-    }
-    private func tile(_ i: Int) -> some View {
-        AppTile(name: apps[i].0, bundleID: apps[i].1, symbol: apps[i].2, tint: Color(hex: apps[i].3), size: 48)
-    }
+    static let clean = "Can you write an email to Priya about the deck?"
+    static let session = ["Say it without \"basically\"", "Shorter AI prompts", "Slow down on numbers"]
+    static let steps = ["Hold and talk in any app", "Filler trimmed as you speak", "A 7-minute session each evening"]
 }
 
-/// Filler words get struck out and the clean prompt appears.
-struct PromptVisual: View {
-    let active: Bool
-    private let words: [(String, Bool)] = [
-        ("So", true), ("basically,", true), ("can", false), ("you", false), ("maybe", true),
-        ("write", false), ("an", false), ("email", false), ("to", false), ("Priya", false), ("like,", true), ("about", false), ("the", false), ("deck", false)
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            FlowLayout(spacing: 4) {
-                ForEach(Array(words.enumerated()), id: \.offset) { i, w in
-                    Text(w.0).font(.inter(12.5, .medium))
-                        .strikethrough(w.1 && active, color: Theme.markInk)
-                        .foregroundStyle(w.1 && active ? Theme.mute.opacity(0.55) : Theme.ink.opacity(0.8))
-                        .animation(.easeInOut(duration: 0.3).delay(0.2 + Double(i) * 0.04), value: active)
-                }
-            }
-            Rectangle().fill(Theme.line).frame(height: 1)
-            HStack(alignment: .top, spacing: 8) {
-                Circle().fill(Theme.mark).frame(width: 7, height: 7).padding(.top, 5)
-                Text("Can you write an email to Priya about the deck?").font(.inter(13, .semibold)).foregroundStyle(Theme.deep)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .opacity(active ? 1 : 0.25).offset(y: active ? 0 : 4)
-            .animation(.easeOut(duration: 0.45).delay(0.7), value: active)
-        }
-        .padding(20)
-    }
-}
-
-/// The evening session card.
-struct SessionVisual: View {
-    let active: Bool
-    private let items = ["Say it without \"basically\"", "Shorter AI prompts", "Slow down on numbers"]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack {
-                Text("Today's session").font(.sora(14, .bold)).foregroundStyle(Theme.deep)
-                Spacer()
-                Text("7 pm").font(.inter(12, .semibold)).foregroundStyle(Theme.markInk)
-            }
-            ForEach(Array(items.enumerated()), id: \.offset) { i, t in
-                HStack(spacing: 10) {
-                    Text("\(i + 1)").font(.sora(11, .bold)).foregroundStyle(Theme.primary)
-                        .frame(width: 22, height: 22).background(Circle().fill(Theme.tint))
-                    Text(t).font(.inter(12.5, .medium)).foregroundStyle(Theme.ink).lineLimit(1).minimumScaleFactor(0.85)
-                }
-                .opacity(active ? 1 : 0.3).offset(x: active ? 0 : -6)
-                .animation(.easeOut(duration: 0.4).delay(0.15 + Double(i) * 0.15), value: active)
-            }
-            Spacer(minLength: 0)
-            Text("7 minutes, from your own sentences").font(.inter(11.5)).foregroundStyle(Theme.mute)
-        }
-        .padding(20).frame(maxWidth: .infinity, alignment: .topLeading)
-    }
-}
-
-/// Real icons of the apps the user already has, so the idea feels concrete. Falls back to a coloured symbol tile.
-struct AppTile: View {
+/// A real app icon (extracted from the installed app), so the logos are always correct.
+struct AppIcon: View {
     let name: String
-    let bundleID: String
-    let symbol: String
-    let tint: Color
-    var size: CGFloat = 46
-    var showName = false
-
-    private var icon: NSImage? {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return nil }
-        return Self.rasterized(NSWorkspace.shared.icon(forFile: url.path))
+    var size: CGFloat = 44
+    var body: some View {
+        ArtImage(name: "app-\(name)").frame(width: size, height: size)
+            .shadow(color: .black.opacity(0.22), radius: size * 0.1, y: size * 0.06)
     }
+}
 
-    /// App icons are lazily drawn, multi-representation images. Flatten to a plain bitmap so they render reliably.
-    private static func rasterized(_ icon: NSImage, px: Int = 128) -> NSImage {
-        let img = NSImage(size: NSSize(width: px, height: px))
-        img.lockFocus()
-        icon.draw(in: NSRect(x: 0, y: 0, width: px, height: px), from: .zero, operation: .sourceOver, fraction: 1)
-        img.unlockFocus()
-        return img
+struct AppIconGrid: View {
+    var size: CGFloat = 44
+    var spacing: CGFloat = 12
+    private let names = ["chatgpt", "claude", "slack", "gmail", "zoom", "cursor"]
+    var body: some View {
+        Grid(horizontalSpacing: spacing, verticalSpacing: spacing) {
+            GridRow { AppIcon(name: names[0], size: size); AppIcon(name: names[1], size: size); AppIcon(name: names[2], size: size) }
+            GridRow { AppIcon(name: names[3], size: size); AppIcon(name: names[4], size: size); AppIcon(name: names[5], size: size) }
+        }
     }
+}
+
+/// A ChatGPT-style window where the dictated prompt lands: raw words appear, fillers get struck, the clean prompt shows.
+struct PromptWindow: View {
+    /// 0 = dictating, 1+ = cleaned.
+    let beat: Int
+    @State private var shown = 0
+    @Environment(\.isSnapshot) private var snapshot
+
+    private var cleaned: Bool { beat >= 1 }
 
     var body: some View {
-        VStack(spacing: 5) {
-            Group {
-                if let icon {
-                    Image(nsImage: icon).resizable().interpolation(.high).scaledToFit()
-                } else {
-                    Image(systemName: symbol).font(.system(size: size * 0.42, weight: .medium)).foregroundStyle(.white)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(RoundedRectangle(cornerRadius: size * 0.26, style: .continuous).fill(tint))
+        VStack(spacing: 0) {
+            HStack(spacing: 7) {
+                ForEach([0xFF5F57, 0xFEBC2E, 0x28C840], id: \.self) { c in Circle().fill(Color(hex: UInt32(c))).frame(width: 11, height: 11) }
+                Spacer()
+                AppIcon(name: "chatgpt", size: 18).shadow(radius: 0)
+                Text("ChatGPT").font(.inter(12.5, .semibold)).foregroundStyle(Color(hex: 0x4C4A44))
+                Spacer()
+                Color.clear.frame(width: 47, height: 1)
+            }
+            .padding(.horizontal, 16).frame(height: 40)
+            .background(Color(hex: 0xF1E8D8))
+
+            VStack(alignment: .leading, spacing: 16) {
+                FlowLayout(spacing: 5) {
+                    ForEach(Array(HowStory.raw.enumerated()), id: \.offset) { i, w in
+                        let struck = w.filler && cleaned
+                        Text(w.word).font(.inter(15, .medium))
+                            .strikethrough(struck, color: Theme.markInk)
+                            .foregroundStyle(struck ? Theme.mute.opacity(0.5) : Theme.ink.opacity(0.85))
+                            .opacity(i < (snapshot ? HowStory.raw.count : shown) ? 1 : 0)
+                            .animation(.easeInOut(duration: 0.3).delay(cleaned ? Double(i) * 0.03 : 0), value: cleaned)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .topLeading)
+
+                Text(HowStory.clean).font(.sora(16, .semibold)).foregroundStyle(Theme.deep)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).frame(height: 50)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Theme.primary.opacity(0.75), lineWidth: 1.5))
+                    .opacity(cleaned ? 1 : 0).offset(y: cleaned ? 0 : 8)
+                    .animation(.easeOut(duration: 0.45).delay(cleaned ? 0.45 : 0), value: cleaned)
+            }
+            .padding(20)
+            .background(Theme.panel)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .shadow(color: .black.opacity(0.3), radius: 28, y: 16)
+        .task(id: beat) {
+            if snapshot || beat >= 1 { shown = HowStory.raw.count; return }
+            shown = 0
+            try? await Task.sleep(for: .seconds(0.8))
+            for i in 1...HowStory.raw.count {
+                try? await Task.sleep(for: .milliseconds(175))
+                if Task.isCancelled { return }
+                shown = i
+            }
+        }
+    }
+}
+
+/// The notification-style card for the evening session.
+struct SessionCard: View {
+    var dark = false
+    var body: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack {
+                Text(dark ? "EVENING" : "TONIGHT'S SESSION").font(.inter(10.5, .bold)).tracking(1.1)
+                    .foregroundStyle(dark ? Theme.mark : Theme.markInk)
+                Spacer()
+                Text("7 pm").font(.inter(12, .semibold)).foregroundStyle(dark ? Theme.mark : Theme.markInk)
+            }
+            if dark { Text("Tonight's session").font(.sora(19, .bold)).foregroundStyle(Theme.cream) }
+            ForEach(Array(HowStory.session.enumerated()), id: \.offset) { i, t in
+                HStack(spacing: 10) {
+                    Text("\(i + 1)").font(.sora(11, .bold)).foregroundStyle(dark ? Theme.deep : Theme.primary)
+                        .frame(width: 22, height: 22).background(Circle().fill(dark ? Theme.soft : Theme.tint))
+                    Text(t).font(.inter(13, .medium)).foregroundStyle(dark ? Theme.cream.opacity(0.95) : Theme.ink)
+                        .lineLimit(1).minimumScaleFactor(0.85)
                 }
             }
-            .frame(width: size, height: size)
-            if showName { Text(name).font(.inter(10.5, .medium)).foregroundStyle(Theme.mute).lineLimit(1).minimumScaleFactor(0.8) }
         }
-        .frame(width: size + 8)
+        .padding(18)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(dark ? Theme.deep : Theme.panel))
+        .shadow(color: .black.opacity(dark ? 0.3 : 0.22), radius: 22, y: 12)
+    }
+}
+
+/// The floating pill from the real product, telling the story in one line.
+struct StoryPill: View {
+    let beat: Int
+    private var text: String { ["Listening · hold your shortcut", "Cleaned up · 4 fillers trimmed", "Saved for tonight's session"][min(beat, 2)] }
+    private var dot: Color { beat == 0 ? Theme.mark : Theme.soft }
+    var body: some View {
+        HStack(spacing: 12) {
+            Circle().fill(dot).frame(width: 12, height: 12)
+                .overlay(Circle().strokeBorder(dot.opacity(0.35), lineWidth: 5).frame(width: 22, height: 22))
+            Text(text).font(.inter(13.5, .semibold)).foregroundStyle(.white).id(beat)
+                .transition(.opacity.combined(with: .offset(y: 4)))
+        }
+        .padding(.horizontal, 20).frame(height: 46)
+        .background(Capsule().fill(Color(hex: 0x1B1D1B)))
+        .overlay(Capsule().strokeBorder(Color.white.opacity(0.12)))
+        .shadow(color: .black.opacity(0.35), radius: 16, y: 8)
+    }
+}
+
+/// Three nodes on one line, lit up as the story advances.
+struct StoryLine: View {
+    let beat: Int
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            ForEach(0..<3, id: \.self) { i in
+                VStack(spacing: 12) {
+                    HStack(spacing: 0) {
+                        Rectangle().fill(i == 0 ? .clear : (beat >= i ? Theme.deep : Theme.deep.opacity(0.12))).frame(height: 2)
+                        Circle().fill(beat >= i ? (i == 2 ? Theme.mark : Theme.deep) : Theme.side).frame(width: 14, height: 14)
+                            .overlay(Circle().strokeBorder(Theme.mark.opacity(beat == i ? 0.35 : 0), lineWidth: 6).frame(width: 24, height: 24))
+                        Rectangle().fill(i == 2 ? .clear : (beat > i ? Theme.deep : Theme.deep.opacity(0.12))).frame(height: 2)
+                    }
+                    .frame(height: 24)
+                    Text(HowStory.steps[i]).font(.inter(14, beat == i ? .semibold : .medium))
+                        .foregroundStyle(beat >= i ? Theme.deep : Theme.mute).multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+}
+
+// MARK: Layout A: stage
+
+struct HowStage: View {
+    let beat: Int
+
+    var body: some View {
+        VStack(spacing: 30) {
+            Text("How Clappin works").font(.sora(40, .bold)).tracking(-1.3).foregroundStyle(Theme.deep)
+            ZStack {
+                RoundedRectangle(cornerRadius: 36, style: .continuous).fill(Theme.deep)
+                RadialGradient(colors: [Theme.mark.opacity(0.22), .clear], center: .topTrailing, startRadius: 0, endRadius: 420)
+                    .clipShape(RoundedRectangle(cornerRadius: 36, style: .continuous))
+
+                // Any app
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("ANY APP").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.soft)
+                    AppIconGrid(size: 42, spacing: 12)
+                }
+                .padding(18)
+                .background(RoundedRectangle(cornerRadius: 24, style: .continuous).fill(Color.white.opacity(0.07)))
+                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Color.white.opacity(0.1)))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding(28)
+                .opacity(beat == 0 ? 1 : 0.75)
+
+                // The moment
+                PromptWindow(beat: beat).frame(width: 470).offset(x: 26, y: 6)
+
+                // Tonight
+                SessionCard().frame(width: 262).rotationEffect(.degrees(2.2))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(28)
+                    .opacity(beat >= 2 ? 1 : 0).offset(x: beat >= 2 ? 0 : 40, y: beat >= 2 ? 0 : -14)
+
+                StoryPill(beat: beat).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 26)
+            }
+            .frame(width: 900, height: 372)
+            StoryLine(beat: beat).frame(width: 760)
+        }
+    }
+}
+
+// MARK: Layout B: collage
+
+struct HowCollage: View {
+    let beat: Int
+
+    var body: some View {
+        HStack(spacing: 56) {
+            VStack(alignment: .leading, spacing: 30) {
+                Text("How Clappin\nworks").font(.sora(46, .bold)).tracking(-1.6).foregroundStyle(Theme.deep).lineSpacing(0)
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(0..<3, id: \.self) { i in
+                        HStack(spacing: 14) {
+                            Text("\(i + 1)").font(.sora(13, .bold)).foregroundStyle(beat >= i ? Theme.cream : Theme.mute)
+                                .frame(width: 30, height: 30)
+                                .background(Circle().fill(beat >= i ? (i == 2 ? Theme.mark : Theme.deep) : Theme.side))
+                            Text(HowStory.steps[i]).font(.inter(16, beat == i ? .semibold : .regular))
+                                .foregroundStyle(beat >= i ? Theme.deep : Theme.mute)
+                        }
+                    }
+                }
+            }
+            .frame(width: 300, alignment: .leading)
+
+            ZStack(alignment: .topLeading) {
+                RoundedRectangle(cornerRadius: 40, style: .continuous).fill(Theme.tint)
+
+                // Any time
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("ANY TIME").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.mute)
+                    AppIconGrid(size: 40, spacing: 11)
+                }
+                .padding(18)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
+                .shadow(color: Theme.deep.opacity(0.15), radius: 18, y: 10)
+                .rotationEffect(.degrees(-3))
+                .offset(x: 30, y: 44)
+
+                // As you speak
+                VStack(alignment: .leading, spacing: 14) {
+                    Text("AS YOU SPEAK").font(.inter(10.5, .bold)).tracking(1.2).foregroundStyle(Theme.mute)
+                    CollagePrompt(cleaned: beat >= 1)
+                }
+                .padding(20).frame(width: 330, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(Theme.panel))
+                .shadow(color: Theme.deep.opacity(0.18), radius: 22, y: 12)
+                .offset(x: 138, y: 214)
+                .opacity(beat >= 1 ? 1 : 0).scaleEffect(beat >= 1 ? 1 : 0.94, anchor: .bottomLeading)
+
+                // Evening
+                SessionCard(dark: true).frame(width: 250).rotationEffect(.degrees(3))
+                    .offset(x: 322, y: 34)
+                    .opacity(beat >= 2 ? 1 : 0).offset(y: beat >= 2 ? 0 : -16)
+
+                MascotView(pose: .achiever, size: 130).offset(x: 470, y: 318)
+            }
+            .frame(width: 620, height: 450)
+        }
+        .padding(.horizontal, 48)
+    }
+}
+
+/// Compact prompt before/after for the collage card.
+struct CollagePrompt: View {
+    let cleaned: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            FlowLayout(spacing: 4) {
+                ForEach(Array(HowStory.raw.enumerated()), id: \.offset) { i, w in
+                    let struck = w.filler && cleaned
+                    Text(w.word).font(.inter(13, .medium)).strikethrough(struck, color: Theme.markInk)
+                        .foregroundStyle(struck ? Theme.mute.opacity(0.5) : Theme.ink.opacity(0.85))
+                }
+            }
+            HStack(alignment: .top, spacing: 9) {
+                Circle().fill(Theme.mark).frame(width: 8, height: 8).padding(.top, 6)
+                Text(HowStory.clean).font(.sora(15, .semibold)).foregroundStyle(Theme.deep).fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 }
 
@@ -675,7 +816,7 @@ struct PermissionsStep: View {
                        ? "Three quick permissions. Tap Allow on each and confirm in macOS."
                        : "Two quick permissions. Your shortcut needs none.")
             VStack(spacing: 14) {
-                row("icon-record", "Microphone", "So Clappin can hear you, only while you hold your shortcut.", state.micState) {
+                row("icon-record", "Microphone and speech", "So Clappin can hear and transcribe you, only while you hold your shortcut.", state.micState) {
                     state.micState == .denied ? Permissions.openSettings("Privacy_Microphone") : state.requestMic()
                 }
                 if p.shortcutNeedsPermission {
@@ -728,21 +869,16 @@ struct PermissionsStep: View {
 
 struct TryItStep: View {
     @EnvironmentObject var state: AppState
-    @Environment(\.isSnapshot) private var snapshot
-    @State private var typed = ""
-    @State private var holding = false
-    @State private var tooShort = false
     @State private var showHelp = false
-    @State private var typingTask: Task<Void, Never>?
     @FocusState private var focused: Bool
-    private let sentence = "So basically, I'll send the deck to Priya tomorrow."
 
     private var p: Profile { state.profile }
+    private var holding: Bool { state.isListening }
 
     var body: some View {
         VStack(spacing: 36) {
             StepHeader(title: "Hold \(p.shortcutSpoken) and say something.",
-                       subtitle: "Let go when you're done.", onDark: true)
+                       subtitle: "Let go when you're done. Clappin writes what it heard, right here.", onDark: true)
             ShortcutKeys(keys: p.shortcutKeys, maxHeight: 84, maxWidth: 440, pressed: holding, onDark: true)
             heard
             status
@@ -750,23 +886,35 @@ struct TryItStep: View {
         .focusable().focused($focused).focusEffectDisabled()
         .onAppear { focused = true; state.configureHotkey() }
         .onKeyPress(.space, phases: [.down, .up]) { press in
-            // Space always works on this screen, so you can see the flow even before the shortcut is set up.
-            if press.phase == .down { begin() } else if press.phase == .up { end() }
+            // Space also works on this screen, so you can test the microphone even before the shortcut is set up.
+            if press.phase == .down { state.beginListening() } else if press.phase == .up { state.endListening() }
             return .handled
         }
-        .onChange(of: state.isListening) { _, on in on ? begin() : end() }
-        .onDisappear { typingTask?.cancel() }
     }
 
     private var heard: some View {
         VStack(spacing: 10) {
             Group {
-                if holding && typed.isEmpty { Waveform(active: true) }
-                else if typed.isEmpty { Text("Your words will appear here.").foregroundStyle(Theme.mute) }
-                else { Text(typed).foregroundStyle(Theme.ink) }
+                switch state.voice {
+                case .listening:
+                    if state.liveTranscript.isEmpty { Waveform(active: true) }
+                    else { Text(state.liveTranscript).foregroundStyle(Theme.ink) }
+                case .processing:
+                    Text(state.liveTranscript.isEmpty ? "Listening…" : state.liveTranscript).foregroundStyle(Theme.ink.opacity(0.6))
+                case .heard(let text):
+                    Text(text).foregroundStyle(Theme.ink)
+                case .empty:
+                    Text("Didn't catch anything. Hold, speak, then let go.").foregroundStyle(Theme.markInk)
+                case .blocked(let why):
+                    VStack(spacing: 10) {
+                        Text(why).foregroundStyle(Theme.markInk)
+                        if state.micState != .granted { Button("Allow microphone") { state.requestMic() }.buttonStyle(.pill(.primary, minWidth: 0)) }
+                    }
+                case .idle:
+                    Text("Your words will appear here.").foregroundStyle(Theme.mute)
+                }
             }
             .font(.inter(19, .medium)).multilineTextAlignment(.center).frame(minHeight: 56)
-            if tooShort { Text("A bit too short. Hold a little longer.").font(.inter(13, .medium)).foregroundStyle(Theme.markInk) }
         }
         .padding(.horizontal, 32).padding(.vertical, 22).frame(width: 600)
         .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.panel))
@@ -800,7 +948,7 @@ struct TryItStep: View {
             tip("Space also works on this screen. If Space works but your shortcut doesn't, it's a permission.")
             if p.shortcutNeedsPermission {
                 tip("Turn Clappin off and on in Privacy & Security → Input Monitoring, then restart Clappin.")
-                if p.shortcut == .fn { tip("Set \"Press 🌐 key to\" to Do Nothing in Keyboard settings, or macOS takes fn.") }
+                if p.shortcut == .fn { tip("Set \"Press 🌐 key to\" to Do Nothing in Keyboard settings, or macOS takes fn. Some external keyboards don't send fn to the Mac at all. Use another key there.") }
             }
             tip("Last key seen: \(state.lastKeyEvent)")
             HStack(spacing: 10) {
@@ -821,28 +969,6 @@ struct TryItStep: View {
 
     private func tip(_ text: String) -> some View {
         Text(text).font(.inter(12.5)).foregroundStyle(Theme.cream.opacity(0.85)).fixedSize(horizontal: false, vertical: true)
-    }
-
-    private func begin() {
-        guard !holding else { return }
-        holding = true; tooShort = false; typed = ""
-        typingTask?.cancel()
-        typingTask = Task {
-            try? await Task.sleep(for: .milliseconds(450))
-            for ch in sentence {
-                try? await Task.sleep(for: .milliseconds(50))
-                if Task.isCancelled { return }
-                typed.append(ch)
-            }
-        }
-    }
-
-    private func end() {
-        guard holding else { return }
-        holding = false
-        typingTask?.cancel()
-        if typed.count >= 12 { state.profile.shortcutTested = true; typed = sentence }
-        else { tooShort = true; typed = "" }
     }
 }
 

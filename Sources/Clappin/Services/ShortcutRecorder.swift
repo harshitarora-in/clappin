@@ -88,17 +88,19 @@ final class ShortcutRecorder: ObservableObject {
         // Released: a lone modifier press counts only if nothing else was pressed in between.
         guard loneModifier == code, !sawKeyWhileHeld else { loneModifier = nil; return }
         loneModifier = nil
-        switch code {
-        case 63:
+        if code == 63 {
             finish(CustomShortcut(keyCode: 63, carbonModifiers: 0, keys: ["fn"], modifierOnly: true))
-        case 54, 61, 62:
-            let sym = code == 54 ? "⌘" : (code == 61 ? "⌥" : "⌃")
-            finish(CustomShortcut(keyCode: code, carbonModifiers: 0, keys: ["Right \(sym)"], modifierOnly: true))
-        case 56, 60:
-            problem = "Shift is used for typing. Try another key."
-        default:
-            problem = "Pick the right-hand one, like Right ⌘. The left ones are used all day."
+            return
         }
+        let right: Set<UInt16> = [54, 61, 62, 60]
+        let sym: String
+        switch code {
+        case 54, 55: sym = "⌘"
+        case 58, 61: sym = "⌥"
+        case 59, 62: sym = "⌃"
+        default: sym = "⇧"
+        }
+        finish(CustomShortcut(keyCode: code, carbonModifiers: 0, keys: ["\(right.contains(code) ? "Right" : "Left") \(sym)"], modifierOnly: true))
     }
 
     private func finish(_ shortcut: CustomShortcut) {

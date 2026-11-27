@@ -37,6 +37,14 @@ enum Screen: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the last hold-to-talk produced. Drives the Try it screen and, later, the pill.
+enum VoiceStatus: Equatable {
+    case idle, listening, processing
+    case heard(String)
+    case empty
+    case blocked(String)
+}
+
 @MainActor
 final class AppState: ObservableObject {
     @Published var profile: Profile
@@ -52,6 +60,9 @@ final class AppState: ObservableObject {
     @Published var lastKeyEvent = "No key events seen yet"
     @Published var shortcutAvailability: [ShortcutChoice: Bool] = [.fn: true, .ctrlOptSpace: true, .custom: true]
     /// True once the system-wide listener has actually seen the key. Proof it works in every app.
+    @Published var voice: VoiceStatus = .idle
+    /// Words recognised so far while the shortcut is held.
+    @Published var liveTranscript = ""
     @Published var systemWideSeen = false
     /// The user pressed Allow for the Shortcut permission at least once this session.
     @Published var askedForShortcut = false
@@ -59,6 +70,7 @@ final class AppState: ObservableObject {
     private let shortcutGrantedAtLaunch = Permissions.shortcut() == .granted
 
     let hotkey = HotkeyManager()
+    let speech = SpeechService()
     private let pill = ListeningPillController()
     private var bag = Set<AnyCancellable>()
     private var lastShortcut: ShortcutChoice?
@@ -82,6 +94,12 @@ final class AppState: ObservableObject {
 
         hotkey.onDiagnostic = { [weak self] text in
             DispatchQueue.main.async { self?.lastKeyEvent = text + " at " + Date.now.formatted(date: .omitted, time: .standard) }
+        }
+        speech.$liveText.sink { [weak self] t in self?.liveTranscript = t }.store(in: &bag)
+        speech.onFinal = { [weak self] text in
+            guard let self else { return }
+            self.voice = text.isEmpty ? .empty : .heard(text)
+            if !text.isEmpty { self.profile.shortcutTested = true }
         }
         hotkey.onSystemWideSeen = { [weak self] in self?.systemWideSeen = true }
         hotkey.onPress = { [weak self] in self?.beginListening() }
@@ -111,7 +129,7 @@ final class AppState: ObservableObject {
     }
 
     func refreshPermissions() async {
-        micState = Permissions.microphone()
+        micState = Permissions.voice()
         shortcutState = Permissions.shortcut()
         notificationState = await Permissions.notifications()
         // Re-evaluate: granting Input Monitoring upgrades `fn` from in-app-only to global.
@@ -127,7 +145,7 @@ final class AppState: ObservableObject {
     var grantedCount: Int { neededPermissions.filter { $0 == .granted }.count }
     var neededCount: Int { neededPermissions.count }
 
-    func requestMic() { Task { micState = await Permissions.requestMicrophone() } }
+    func requestMic() { Task { micState = await Permissions.requestVoice() } }
     func requestNotifications() { Task { notificationState = await Permissions.requestNotifications() } }
     func requestShortcut() {
         askedForShortcut = true
@@ -154,10 +172,11 @@ final class AppState: ObservableObject {
 
     // MARK: Listening
 
-    /// Hold-to-talk began. Real capture and transcription plug in here (next milestone).
+    /// Hold-to-talk began: start the microphone and live transcription.
     func beginListening() {
-        guard !isPaused else { return }
+        guard !isPaused, !isListening else { return }
         isListening = true
+        if let problem = speech.start() { voice = .blocked(problem) } else { voice = .listening }
         if profile.onboarded { pill.show() }
     }
 
@@ -165,6 +184,7 @@ final class AppState: ObservableObject {
         guard isListening else { return }
         isListening = false
         pill.hide()
+        if voice == .listening { voice = .processing; speech.stop() }
     }
 
     func finishOnboarding() {

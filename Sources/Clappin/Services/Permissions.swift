@@ -1,5 +1,6 @@
 import AVFoundation
 import AppKit
+import Speech
 import CoreGraphics
 import UserNotifications
 
@@ -15,6 +16,32 @@ enum Permissions {
         case .notDetermined: .unknown
         default: .denied
         }
+    }
+
+    static func speech() -> PermissionState {
+        switch SFSpeechRecognizer.authorizationStatus() {
+        case .authorized: .granted
+        case .notDetermined: .unknown
+        default: .denied
+        }
+    }
+
+    /// Microphone and speech recognition together. Both are needed to hear and transcribe you.
+    static func voice() -> PermissionState {
+        let m = microphone(), s = speech()
+        if m == .granted && s == .granted { return .granted }
+        if m == .denied || s == .denied { return .denied }
+        return .unknown
+    }
+
+    static func requestVoice() async -> PermissionState {
+        if microphone() != .granted { _ = await requestMicrophone() }
+        if speech() == .unknown {
+            await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+                SFSpeechRecognizer.requestAuthorization { _ in c.resume() }
+            }
+        }
+        return voice()
     }
 
     static func requestMicrophone() async -> PermissionState {

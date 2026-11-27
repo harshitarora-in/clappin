@@ -45,9 +45,7 @@ struct TodayView: View {
                     (Text("\(greeting), ").foregroundColor(Theme.cream) + Text(state.profile.name).foregroundColor(Theme.mark) + Text(".").foregroundColor(Theme.cream))
                         .font(.sora(38, .bold)).tracking(-1).lineLimit(1)
                     Text("Nothing captured yet today.").font(.inter(16)).foregroundStyle(Theme.cream.opacity(0.9)).lineLimit(1)
-                    Text("Hold \(state.profile.shortcutSpoken) and say anything to get started.")
-                        .font(.inter(16)).foregroundStyle(Theme.cream.opacity(0.9)).lineLimit(1)
-                    heroAction.padding(.top, 6)
+                    heroAction.padding(.top, 4)
                 }
                 Spacer()
                 MascotView(pose: .achiever, size: 220).padding(.trailing, 24)
@@ -59,14 +57,21 @@ struct TodayView: View {
         .shadow(color: Theme.shadow, radius: 16, y: 12)
     }
 
+    private var holdWord: String {
+        guard let first = state.profile.shortcutKeys.first else { return "Hold" }
+        if first.hasPrefix("Right ") { return "Hold right" }
+        if first.hasPrefix("Left ") { return "Hold left" }
+        return "Hold"
+    }
+
     @ViewBuilder private var heroAction: some View {
         if shortcutReady {
             HStack(spacing: 10) {
-                ShortcutKeys(keys: state.profile.shortcutKeys, maxHeight: 26, maxWidth: 150, onDark: true).frame(height: 30)
-                Text("Hold to talk").font(.sora(13.5, .semibold)).foregroundStyle(Theme.cream)
+                Text(holdWord).font(.inter(16)).foregroundStyle(Theme.cream.opacity(0.9))
+                ShortcutKeys(keys: state.profile.shortcutKeys, maxHeight: 28, maxWidth: 160, onDark: true, compact: true)
+                Text("and say anything to get started.").font(.inter(16)).foregroundStyle(Theme.cream.opacity(0.9))
             }
-            .padding(.horizontal, 18).frame(height: 44)
-            .background(Capsule().fill(Theme.cream.opacity(0.14))).overlay(Capsule().strokeBorder(Theme.cream.opacity(0.25)))
+            .lineLimit(1)
         } else {
             Button("Allow your shortcut") { state.screen = .settings }.buttonStyle(.pill(.amber))
         }

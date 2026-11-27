@@ -40,18 +40,19 @@ struct SidebarView: View {
 
             VStack(spacing: 4) {
                 ForEach(Screen.allCases) { s in
+                    let on = state.screen == s
                     Button { state.screen = s } label: {
                         HStack(spacing: 12) {
-                            Image(systemName: s.symbol).font(.system(size: 15, weight: .medium)).frame(width: 22)
-                            Text(s.title).font(.sora(14, .medium)).lineLimit(1).fixedSize()
-                            Spacer(minLength: 4)
-                            Text("⌘\(String(s.shortcut.character))").font(.inter(11)).lineLimit(1)
-                                .foregroundStyle(state.screen == s ? Theme.cream.opacity(0.6) : Theme.mute.opacity(0.7))
+                            BrandIcon(name: s.brandIcon, size: 22)
+                                .frame(width: 34, height: 34)
+                                .background(RoundedRectangle(cornerRadius: 11, style: .continuous).fill(on ? Theme.cream : Theme.panel))
+                            Text(s.title).font(.sora(14, on ? .semibold : .medium)).lineLimit(1)
+                            Spacer(minLength: 0)
                         }
-                        .foregroundStyle(state.screen == s ? Theme.cream : Theme.ink)
-                        .padding(.horizontal, 16).frame(height: 44)
-                        .background(Capsule().fill(state.screen == s ? Theme.deep : .clear))
-                        .contentShape(Capsule())
+                        .foregroundStyle(on ? Theme.cream : Theme.ink)
+                        .padding(.leading, 7).padding(.trailing, 14).frame(height: 48)
+                        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(on ? Theme.deep : .clear))
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
@@ -99,14 +100,35 @@ struct ListeningCard: View {
 struct ToolbarView: View {
     @EnvironmentObject var state: AppState
     var body: some View {
-        HStack {
-            Text(state.screen.title).font(.sora(15, .semibold)).foregroundStyle(Theme.deep)
-            Spacer()
-            Button("Start today's session") {}.buttonStyle(.pill(.primary)).controlSize(.small).disabled(true)
-                .help("Coming with the coaching session milestone")
+        HStack(spacing: 16) {
+            Text(state.screen.title).font(.sora(18, .semibold)).foregroundStyle(Theme.deep)
+            Spacer(minLength: 16)
+            // The coaching session arrives with its own milestone, so this reads as "not yet", not as a broken button.
+            HStack(spacing: 8) {
+                Image(systemName: "moon.stars.fill").font(.system(size: 12, weight: .semibold))
+                Text("Session opens this evening").font(.inter(13, .semibold)).lineLimit(1)
+            }
+            .foregroundStyle(Theme.mute)
+            .padding(.horizontal, 18).frame(height: 40)
+            .background(Capsule().fill(Theme.side))
+            .help("Your evening session unlocks once Clappin has heard enough of your day.")
         }
-        .padding(.horizontal, 32).padding(.top, 14).frame(height: 62)
+        .padding(.horizontal, 36).frame(height: 76)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
+    }
+}
+
+extension Screen {
+    /// Brand icon sliced from the icon grid.
+    var brandIcon: String {
+        switch self {
+        case .today: "icon-daily-plan"
+        case .wrapup: "icon-feedback"
+        case .practice: "icon-practice"
+        case .progress: "icon-progress"
+        case .profile: "icon-goals"
+        case .settings: "icon-settings"
+        }
     }
 }
 

@@ -24,7 +24,11 @@ enum Snapshot {
             state.onboardingStep = step
             render(OnboardingView().environmentObject(state).environment(\.isSnapshot, true), to: "\(dir)/onboarding-\(step + 1).png")
         }
-        render(HowItWorksStep(beat: .constant(2)).environment(\.isSnapshot, true).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.cream), to: "\(dir)/how-beat2.png")
+        for v in [HowVariant.stage, .collage] {
+            for b in 0...2 {
+                render(HowItWorksStep(beat: .constant(b), variant: v).environment(\.isSnapshot, true).frame(maxWidth: .infinity, maxHeight: .infinity).background(Theme.cream), to: "\(dir)/how-\(v.rawValue)-\(b).png")
+            }
+        }
         // Custom shortcut recorded, and the same on the Try it screen.
         state.profile.customShortcut = CustomShortcut(keyCode: 40, carbonModifiers: 256, keys: ["⌘", "K"], modifierOnly: false)
         state.profile.shortcut = .custom
@@ -38,6 +42,11 @@ enum Snapshot {
             state.screen = s
             render(MainShell().environmentObject(state).environment(\.isSnapshot, true), to: "\(dir)/\(s.rawValue).png")
         }
+        state.screen = .today
+        state.profile.customShortcut = CustomShortcut(keyCode: 54, carbonModifiers: 0, keys: ["Right ⌘"], modifierOnly: true)
+        state.profile.shortcut = .custom
+        state.shortcutState = .granted
+        render(MainShell().environmentObject(state).environment(\.isSnapshot, true), to: "\(dir)/today-ready.png")
         UserDefaults.standard.removePersistentDomain(forName: Bundle.main.bundleIdentifier ?? "")
         print("snapshots written to \(dir)")
         exit(0)
