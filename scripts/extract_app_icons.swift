@@ -7,7 +7,9 @@ let apps: [(String, String)] = [
     ("slack", "/Applications/Slack.app"), ("zoom", "/Applications/zoom.us.app"),
     ("mail", "/System/Applications/Mail.app"), ("notes", "/System/Applications/Notes.app"),
     ("cursor", "/Applications/Cursor.app"), ("chrome", "/Applications/Google Chrome.app"),
-    ("messages", "/System/Applications/Messages.app"), ("gmail", "\(NSHomeDirectory())/Applications/Chrome Apps.localized/Gmail.app")
+    ("messages", "/System/Applications/Messages.app"), ("vscode", "/Applications/Visual Studio Code.app"),
+    ("facetime", "/System/Applications/FaceTime.app"), ("safari", "/Applications/Safari.app"), ("obsidian", "/Applications/Obsidian.app"),
+    ("calendar", "/System/Applications/Calendar.app"), ("gmail", "\(NSHomeDirectory())/Applications/Chrome Apps.localized/Gmail.app")
 ]
 let px = 512
 for (name, path) in apps {
