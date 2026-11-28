@@ -4,9 +4,9 @@ import { GOALS, goalById, detail } from './plan.js';
 import { ACCENTS } from './speak.js';
 import { perDay, topFillers, whatToWork } from './stats.js';
 import * as charts from './charts.js';
-import { esc, img, wordmark, shortcutKeycap, MAC_DOWNLOAD_URL, REPO_URL, plural } from './ui.js';
+import { esc, img, icon, wordmark, shortcutKeycap, MAC_DOWNLOAD_URL, REPO_URL, plural } from './ui.js';
 import { SHORTCUTS } from './shortcuts.js';
-import { log } from './store.js';
+import { log, demoTotals, parseTranscript } from './store.js';
 
 export const ROUTES = [
   { id: 'today', label: 'Today', icon: 'icon-daily-plan' },
@@ -223,29 +223,120 @@ function progress(app) {
 }
 
 // ---- Settings ----------------------------------------------------------------------------------------------------
+// One scrolling page of sections, the way the Mac app lays it out. Every control saves the moment it changes.
+
+const section = (iconName, title, detail, body) => `
+  <section class="set-section">
+    <div class="set-head"><span class="set-tile">${icon[iconName]}</span><div><h2>${title}</h2><p>${detail}</p></div></div>
+    <div class="set-card">${body}</div>
+  </section>`;
+
+const row = (title, detail, control = '', extra = '') => `
+  <div class="set-row">
+    <div class="set-main">
+      <div class="set-text"><strong>${title}</strong>${detail ? `<p>${detail}</p>` : ''}</div>
+      ${control ? `<div class="set-ctl">${control}</div>` : ''}
+    </div>
+    ${extra}
+  </div>`;
+
+const state = (text, tone = 'good') => `<span class="set-state ${tone}">${text}</span>`;
+const chip = (action, label, extra = '') => `<button class="chip-btn" data-action="${action}" ${extra}>${label}</button>`;
+const toggle = (action, on, label) => `<button class="switch ${on ? 'on' : ''}" role="switch" aria-checked="${on}" aria-label="${esc(label)}" data-action="${action}"><i></i></button>`;
+
+function microphoneRow(app) {
+  const control = {
+    granted: state('Allowed'),
+    denied: state('Blocked. Allow it in your browser\u2019s site settings.', 'warn'),
+    unavailable: state('Not available here', 'warn'),
+  }[app.mic] || chip('allow-mic', 'Allow');
+  return row('Microphone', 'Clappin listens only while you hold your shortcut.', control);
+}
+
+function demoCard(app) {
+  const { profile } = app;
+  const totals = demoTotals();
+  const count = parseTranscript(app.pasted).length;
+  const paste = app.pasting ? `
+    <div class="paste">
+      <strong>Paste a transcript</strong>
+      <p>One thought per line works best. Long lines are cut at the end of a sentence.</p>
+      <textarea id="paste-text" rows="7" aria-label="Transcript" placeholder="Paste or type what you said">${esc(app.pasted)}</textarea>
+      <div class="paste-foot">
+        <button class="link-btn" data-action="paste-sample">Fill with a sample</button>
+        <span>${chip('paste-close', 'Cancel')} <button class="btn primary small" data-action="paste-add" ${count ? '' : 'disabled'}>${count ? `Add ${count} ${plural(count, 'entry', 'entries')}` : 'Add'}</button></span>
+      </div>
+    </div>` : '';
+  const status = totals.entries ? `
+    <div class="demo-status">
+      <strong>${totals.entries} demo ${plural(totals.entries, 'entry', 'entries')}${totals.words ? ` \u00B7 ${totals.words.toLocaleString('en')} words \u00B7 ${totals.fillers} fillers found` : ''}</strong>
+      ${chip('clear-sample', 'Remove demo data')}
+    </div>` : '';
+  return section('flask', 'Demo data', 'Try every screen without speaking.', `
+    ${row('Scripted demo tries', 'Sessions play scripted tries instead of listening, so you can see the whole flow with no microphone. Nothing from it is saved.', toggle('toggle-demo', profile.demo, 'Scripted demo tries'))}
+    <div class="set-row">
+      <div class="set-text"><strong>Demo transcripts</strong><p>Add words without speaking, to fill Progress. Each line becomes a thought from today and is checked for filler words. Everything stays in this browser.</p></div>
+      <div class="set-buttons">
+        ${chip('seed-sample', 'Load sample \u00B7 14 days')}
+        ${chip('choose-file', 'Choose file\u2026')}
+        ${chip('paste-open', 'Paste text\u2026')}
+        <input type="file" id="demo-file" accept=".txt,text/plain" hidden>
+      </div>
+      ${paste}${status}
+      ${app.demoNote ? `<p class="set-note">${esc(app.demoNote)}</p>` : ''}
+    </div>`);
+}
 
 function settings(app) {
   const { profile } = app;
-  const accents = ACCENTS.map((a) => `<button class="seg ${profile.accent === a.id ? 'on' : ''}" data-action="accent-set" data-id="${a.id}">${a.label}</button>`).join('');
-  const goals = GOALS.map((g) => {
-    const on = profile.goals.includes(g.id);
-    return `<button class="goal-toggle ${on ? 'on' : ''}" data-action="goal-set" data-id="${g.id}" aria-pressed="${on}">${img(g.icon, { width: 22 })}${g.label}${on ? `<b>${profile.goals.indexOf(g.id) + 1}</b>` : ''}</button>`;
-  }).join('');
   const custom = !SHORTCUTS.some((s) => s.code === profile.shortcut.code);
   const keys = [...SHORTCUTS, ...(custom ? [profile.shortcut] : [])]
     .map((s) => `<button class="seg ${profile.shortcut.code === s.code ? 'on' : ''}" data-action="shortcut-set" data-code="${s.code}">${esc(s.label)}</button>`)
     .join('');
+  const accent = ACCENTS.find((a) => a.id === profile.accent) || ACCENTS[0];
+  const accents = ACCENTS.map((a) => `<button class="seg ${profile.accent === a.id ? 'on' : ''}" data-action="accent-set" data-id="${a.id}">${a.label}</button>`).join('');
+  const goals = GOALS.filter((g) => g.id !== 'custom' || profile.goals.includes('custom')).map((g) => {
+    const rank = profile.goals.indexOf(g.id);
+    const label = g.id === 'custom' && profile.customGoal ? profile.customGoal : g.label;
+    return `<button class="goal-pick ${rank >= 0 ? 'on' : ''}" data-action="goal-set" data-id="${g.id}" aria-pressed="${rank >= 0}">${rank >= 0 ? `<b>${rank + 1}</b>` : ''}${esc(label)}</button>`;
+  }).join('');
+  const saved = log.all().length;
+  const shortcutDetail = app.recordingKey
+    ? '<b class="warn-text">Press the key you want. Esc cancels.</b>'
+    : `Hold <b>${esc(profile.shortcut.label)}</b> and speak. Let go to stop.`;
 
   return `
     <div class="settings">
-      <section class="panel"><h3>Your name</h3><p class="muted">Shown on the Today screen.</p><input class="ob-input left" id="settings-name" value="${esc(profile.name)}" maxlength="30" aria-label="Your name"></section>
-      <section class="panel"><h3>Goals</h3><p class="muted">Pick up to three, most important first. They decide what is in today's session.</p><div class="goal-toggles">${goals}</div></section>
-      <section class="panel row-between"><div><h3>Voice for \u201CHear it\u201D</h3><p class="muted">The accent you want to learn from.</p></div><div class="segs" role="group" aria-label="Voice">${accents}</div></section>
-      <section class="panel row-between"><div><h3>Hold to talk</h3><p class="muted">Works while this tab is in front.</p></div><div class="segs" role="group" aria-label="Shortcut">${keys}<button class="seg" data-action="record-key-settings">${app.recordingKey ? 'Press a key\u2026' : 'Your own'}</button></div></section>
-      <section class="panel"><h3>Sound check</h3><p class="muted">${app.status.soundCheck ? 'On. Words are scored sound by sound.' : 'The key is not set on this server, so words are checked from what your browser heard. Everything else works the same.'}</p></section>
-      <section class="panel"><h3>Privacy</h3><p class="muted">Audio is recorded only while you hold the key, turned into one short clip, checked and thrown away. Your name, goals and practice history stay in this browser.</p><button class="btn ghost-btn" data-action="reset">Clear my data and start again</button></section>
-      <section class="panel row-between"><div><h3>Clappin for Mac</h3><p class="muted">Hold your shortcut in any app, with a daily wrap-up built from what you actually said.</p></div><a class="btn primary" href="${MAC_DOWNLOAD_URL}" target="_blank" rel="noopener">Download</a></section>
-      <p class="fine">Built for the India Runs on Voice hackathon \u00B7 <a href="${REPO_URL}" target="_blank" rel="noopener">Source</a></p>
+      <div class="set-title"><h2>Settings</h2><p>Everything here saves the moment you change it.</p></div>
+
+      ${section('keyboard', 'Shortcuts', 'How you start and stop talking.', `
+        ${row('Shortcut', shortcutDetail, `<div class="segs" role="group" aria-label="Shortcut">${keys}<button class="seg ${app.recordingKey ? 'on' : ''}" data-action="record-key-settings">${app.recordingKey ? 'Listening\u2026' : 'Record your own'}</button></div>`)}
+        ${row('Where it works', 'A web page can only hear keys while its tab is in front. The Mac app works in every app.', state('This tab', 'mute'))}`)}
+
+      ${section('mic', 'Microphone', 'What Clappin listens with.', `
+        ${row('Input', 'Your browser uses the microphone your computer is set to, so switching headphones just works.', state('Auto-detect', 'mute'))}
+        ${microphoneRow(app)}
+        ${row('Words as you speak', 'Chrome and Edge write down what you said, for the checks and the filler count.', app.canRecognize ? state('Available') : state('Not in this browser', 'warn'))}`)}
+
+      ${section('shield', 'Privacy', 'What leaves this browser, and what stays.', `
+        ${row('Your voice', 'While you hold the shortcut, the recording becomes one short clip, is checked and thrown away. Nothing is stored.', state('Never saved'))}
+        ${row('Your practice history', `Saved only in this browser. ${saved.toLocaleString('en')} ${plural(saved, 'entry', 'entries')} saved so far.`, chip('delete-log', 'Delete all\u2026', saved ? '' : 'disabled'))}
+        ${row('Sound check', app.status.soundCheck ? 'A practice word is sent to a speech service to be scored sound by sound, then dropped.' : 'The key is not set on this server, so words are checked from what your browser heard. Nothing extra is sent.', app.status.soundCheck ? state('On') : state('Key not set', 'mute'))}`)}
+
+      ${section('sparkle', 'Coaching', 'How practice sounds.', `
+        ${row('Voice for \u201CHear it\u201D', `The English you hear when Clappin says a word or sentence. Using: ${esc(accent.label)} (${accent.lang}).`, `<div class="segs" role="group" aria-label="Voice">${accents}</div>`,
+          `<div class="set-extra">${chip('hear-accent', `${icon.speaker} Hear it`, `data-id="${accent.id}"`)}<span>Your computer\u2019s own voices are used. Install a better English voice in its settings for a more natural sound.</span></div>`)}`)}
+
+      ${section('person', 'Account', 'You and what you\u2019re working on.', `
+        ${row('Name', '', `<input class="set-input" id="settings-name" value="${esc(profile.name)}" maxlength="30" placeholder="Your name" aria-label="Your name">`)}
+        <div class="set-row"><div class="set-text"><strong>Goals</strong><p>Pick up to three. The first is your main focus.</p></div><div class="goal-picks">${goals}</div></div>
+        ${row('Start over', 'Go through the welcome questions again. Your answers stay filled in.', `<button class="btn ghost-btn small" data-action="rerun-onboarding">Run onboarding again</button>`)}
+        ${row('Clear everything', 'Remove your name, goals and practice history from this browser.', `<button class="btn ghost-btn small" data-action="reset">Clear my data</button>`)}`)}
+
+      ${demoCard(app)}
+
+      ${section('download', 'Clappin for Mac', 'The full version.', row('Download the Mac app', 'Hold your shortcut in any app, with a daily wrap-up built from what you actually said.', `<a class="btn primary small" href="${MAC_DOWNLOAD_URL}" target="_blank" rel="noopener">Download</a>`))}
+
+      <p class="fine set-foot">Clappin on the web \u00B7 built for the India Runs on Voice hackathon \u00B7 <a href="${REPO_URL}" target="_blank" rel="noopener">Source</a></p>
     </div>`;
 }
-

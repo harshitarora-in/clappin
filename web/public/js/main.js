@@ -3,7 +3,7 @@
 import { Capture, MicError, support, holdKey, WORD_SECONDS, TALK_SECONDS } from './capture.js';
 import { speak, stopSpeaking } from './speak.js';
 import { loadContent, loadStatus } from './content.js';
-import { profile, daily, log, seedSample } from './store.js';
+import { profile, daily, log, seedSample, importTranscript, parseTranscript, SAMPLE_TRANSCRIPT } from './store.js';
 import { dailyDrills, practiceList, sessionOffer, fillerDrill, fixDrill, sayDrill } from './plan.js';
 import { Runner } from './runner.js';
 import { analyze, paceOf } from './delivery.js';
@@ -33,6 +33,9 @@ const app = {
   holdNote: '',
   tryit: { text: '', listening: false, note: '' },
   recordingKey: false,
+  pasting: false, // the paste box in Settings > Demo data
+  pasted: '',
+  demoNote: '',
 };
 
 const capture = new Capture({ onLimit: () => endTry(), onText: (text) => { app.liveText = text; paintLive(); } });
@@ -49,8 +52,12 @@ const update = (change) => {
 
 // ---- Loading -----------------------------------------------------------------------------------------------------
 
+// The loading GIF stays up for at least this long, so a fast load doesn't flash it.
+const PRELOAD_MS = 900;
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
 async function load() {
-  const [content, status] = await Promise.all([loadContent(), loadStatus()]);
+  const [[content, status]] = await Promise.all([Promise.all([loadContent(), loadStatus()]), pause(PRELOAD_MS)]);
   app.content = content;
   app.status = status;
   app.canRecordFor = (drill) => support.recorder && (drill.type === 'delivery' || status.soundCheck || support.recognition);
@@ -418,8 +425,26 @@ root.addEventListener('click', (event) => {
       const drill = workDrill(target);
       return drill && startRunner([drill], { title: 'Practice', isDaily: false });
     }
-    case 'seed-sample': seedSample(); return render(false);
-    case 'clear-sample': log.clearDemo(); return render(false);
+    case 'seed-sample': seedSample(); app.demoNote = 'Added two weeks of sample practice. See it under Progress.'; return render(false);
+    case 'clear-sample': log.clearDemo(); app.demoNote = 'Demo data removed.'; return render(false);
+    case 'toggle-demo': update({ demo: !app.profile.demo }); app.demoNote = app.profile.demo ? 'Demo tries are on. Start a session to see them.' : 'Demo tries are off.'; return render(false);
+    case 'delete-log':
+      if (!confirm('Delete every practice entry from this browser? This cannot be undone.')) return;
+      log.clearAll();
+      app.demoNote = '';
+      return render(false);
+    case 'rerun-onboarding': update({ onboarded: false, step: 0, demo: false, shortcutTested: false }); return render();
+    case 'choose-file': return document.getElementById('demo-file')?.click();
+    case 'paste-open': app.pasting = true; return render(false);
+    case 'paste-close': app.pasting = false; return render(false);
+    case 'paste-sample': app.pasted = SAMPLE_TRANSCRIPT; return render(false);
+    case 'paste-add': {
+      const added = importTranscript(app.pasted);
+      app.pasting = false;
+      app.pasted = '';
+      app.demoNote = added ? `Added ${added} ${added === 1 ? 'entry' : 'entries'} from today. See them under Progress.` : 'Nothing to add. Try a longer text.';
+      return render(false);
+    }
     case 'hear': return speak(target.dataset.say, { accent: app.profile.accent, slow: Boolean(target.dataset.slow) });
 
     // In a session
@@ -452,6 +477,15 @@ function renderSessionAll() {
 
 root.addEventListener('input', (event) => {
   const el = event.target;
+  if (el.id === 'paste-text') {
+    app.pasted = el.value;
+    const add = root.querySelector('[data-action="paste-add"]');
+    const count = parseTranscript(app.pasted).length;
+    if (add) {
+      add.disabled = !count;
+      add.textContent = count ? `Add ${count} ${count === 1 ? 'entry' : 'entries'}` : 'Add';
+    }
+  }
   if (el.id === 'name-input' || el.id === 'settings-name') {
     update({ name: el.value });
     const next = root.querySelector('[data-continue]');
@@ -464,6 +498,22 @@ root.addEventListener('input', (event) => {
     const next = root.querySelector('[data-continue]');
     if (next) next.disabled = !canContinue(app);
   }
+});
+
+root.addEventListener('change', async (event) => {
+  if (event.target.id !== 'demo-file') return;
+  const file = event.target.files?.[0];
+  if (!file) return;
+  if (file.size > 1_000_000) app.demoNote = 'That file is too big. Try one under 1 MB.';
+  else {
+    try {
+      const added = importTranscript(await file.text());
+      app.demoNote = added ? `Added ${added} ${added === 1 ? 'entry' : 'entries'} from ${file.name}. See them under Progress.` : 'No text found in that file.';
+    } catch {
+      app.demoNote = 'That file could not be read as text.';
+    }
+  }
+  render(false);
 });
 
 root.addEventListener('keydown', (event) => {

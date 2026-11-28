@@ -3,6 +3,7 @@
 
 import { dayKey } from './plan.js';
 import { SHORTCUTS } from './shortcuts.js';
+import { tokens, fillersIn, fillerCounts } from './coach.js';
 
 const PROFILE = 'clappin.web.profile.v2';
 const DAILY = 'clappin.web.daily.v1';
@@ -84,7 +85,59 @@ export const log = {
   },
   demoCount: () => log.all().filter((e) => e.demo).length,
   clearDemo: () => write(LOG, log.all().filter((e) => !e.demo)),
+  clearAll: () => write(LOG, []),
 };
+
+/** A made-up day of talking, with fillers in it, for trying the app without speaking. */
+export const SAMPLE_TRANSCRIPT = `So basically I wanted to give a quick update on the onboarding project.
+Um, the design is done and we actually shipped the first version last week.
+You know, the feedback so far has been really good, like people finish setup in under two minutes.
+The next step is the pricing page, and basically I need a decision from the team by Friday.
+Uh, one risk is that the payment provider is still reviewing our account, so we might slip a few days.
+I think we should, you know, keep the launch date but tell customers early.
+That is all from me, and I am happy to take questions.`;
+
+/** Splits pasted text into thoughts: one per line, and long lines are cut at the end of a sentence. */
+export function parseTranscript(text, longest = 35) {
+  const chunks = [];
+  for (const line of String(text).split(/\r?\n/)) {
+    let chunk = '';
+    for (const sentence of line.match(/[^.!?]+[.!?]*\s*/g) || []) {
+      if (chunk && tokens(chunk + sentence).length > longest) {
+        chunks.push(chunk.trim());
+        chunk = '';
+      }
+      chunk += sentence;
+    }
+    if (chunk.trim()) chunks.push(chunk.trim());
+  }
+  return chunks.filter((chunk) => tokens(chunk).length >= 2);
+}
+
+/** Adds a transcript to the practice log as today's talking, marked as demo data. Returns how many entries it added. */
+export function importTranscript(text, now = new Date()) {
+  const chunks = parseTranscript(text).slice(0, 200);
+  const entries = chunks.map((chunk, i) => {
+    const words = tokens(chunk).length;
+    const fillers = Object.fromEntries(fillerCounts(fillersIn(chunk)));
+    return {
+      at: new Date(now.getTime() - (chunks.length - i) * 20_000).toISOString(),
+      type: 'try', kind: 'talk', words, seconds: Math.max(1, Math.round(words / 2.5)), fillers, demo: true,
+    };
+  });
+  write(LOG, [...log.all(), ...entries].sort((a, b) => a.at.localeCompare(b.at)).slice(-600));
+  return entries.length;
+}
+
+/** What the demo entries add up to, for the Demo data card. */
+export function demoTotals() {
+  const demo = log.all().filter((e) => e.demo && e.type === 'try');
+  return {
+    entries: log.demoCount(),
+    words: demo.reduce((sum, e) => sum + (e.words || 0), 0),
+    fillers: demo.reduce((sum, e) => sum + Object.values(e.fillers || {}).reduce((a, b) => a + b, 0), 0),
+  };
+}
 
 /** Two weeks of made-up practice, marked as sample data, so the charts can be seen before there is any of your own. */
 export function seedSample(now = new Date()) {

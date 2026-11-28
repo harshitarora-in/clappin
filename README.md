@@ -27,7 +27,8 @@ That is all. **No keys and no `.env` file are needed.** The main screen loads st
 
 1. On the first screen choose **Skip setup and watch the demo**. It opens the app with scripted tries and sample progress, so you can see every screen without a microphone.
 2. Or do the setup: a short onboarding (your name, your goals, a hold-to-talk key, microphone check), then **Start today's session** on the Today screen.
-3. A session is a few drills, each with a short lesson, a few tries and a recap, then a summary. Today picks them from your goals.
+3. **Settings → Demo data** adds sample progress, a transcript from a file or pasted text, and a switch for scripted demo tries, so every screen can be filled without speaking.
+4. A session is a few drills, each with a short lesson, a few tries and a recap, then a summary. Today picks them from your goals.
 
 The web app has the same screens as the Mac app: onboarding, **Today**, **Practice**, **Progress** and **Settings**, with the same look and the same session rules (a score of 75 passes, two misses show the answer).
 

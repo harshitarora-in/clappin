@@ -10,6 +10,7 @@ import path from 'node:path';
 import { Runner, MISSES_BEFORE_ANSWER } from '../public/js/runner.js';
 import { dailyDrills, practiceList, sessionOffer, fixDrill, vocabDrill, sayDrill, fillerDrill, deliveryDrill, dayKey } from '../public/js/plan.js';
 import { perDay, topFillers } from '../public/js/stats.js';
+import { parseTranscript, SAMPLE_TRANSCRIPT } from '../public/js/store.js';
 import { matches, missedWords, fillersIn, PASS_MARK, vocabJudge } from '../public/js/coach.js';
 
 const shared = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'shared');
@@ -219,4 +220,21 @@ test('topFillers sorts by how often each was used', () => {
 
 test('the pass mark is 75', () => {
   assert.equal(PASS_MARK, 75);
+});
+
+// ---- Demo transcripts ------------------------------------------------------------------------------------------
+
+test('parseTranscript makes one entry per line and cuts long lines at a sentence end', () => {
+  const lines = parseTranscript('Um so basically it works.\n\nSecond thought here.');
+  assert.deepEqual(lines, ['Um so basically it works.', 'Second thought here.']);
+  const long = Array.from({ length: 6 }, (_, i) => `This is sentence number ${i} of a long paragraph with words.`).join(' ');
+  const chunks = parseTranscript(long, 20);
+  assert.ok(chunks.length > 1);
+  assert.ok(chunks.every((chunk) => /[.!?]$/.test(chunk)), 'every cut lands on a sentence end');
+});
+
+test('parseTranscript ignores empty input and single words', () => {
+  assert.deepEqual(parseTranscript(''), []);
+  assert.deepEqual(parseTranscript('hello'), []);
+  assert.equal(parseTranscript(SAMPLE_TRANSCRIPT).length, 7);
 });

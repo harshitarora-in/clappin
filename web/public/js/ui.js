@@ -20,6 +20,12 @@ export const icon = {
   retry: svg('<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', 18),
   plus: svg('<path d="M12 5v14M5 12h14"/>', 16),
   arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 14),
+  keyboard: svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7 14h10"/>', 18),
+  shield: svg('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>', 18),
+  sparkle: svg('<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/>', 18),
+  person: svg('<circle cx="12" cy="9" r="3.5"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>', 18),
+  flask: svg('<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 18l-5-9V3"/><path d="M8 15h8"/>', 18),
+  download: svg('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', 18),
 };
 
 export const img = (name, { width, alt = '', cls = '' } = {}) => `<img class="${cls}" src="/img/${name}.png" alt="${esc(alt)}"${width ? ` width="${width}"` : ''} draggable="false">`;

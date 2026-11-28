@@ -13,7 +13,10 @@
 </head>
 <body>
   <div id="app" class="app">
-    <p class="loading">Loading Clappin…</p>
+    <div class="preloader" role="status" aria-live="polite">
+      <img src="/img/clapp-loading.gif" width="180" height="180" alt="">
+      <p>Loading Clappin…</p>
+    </div>
   </div>
   <noscript><p class="loading">Clappin needs JavaScript to run.</p></noscript>
   <script type="module" src="/js/main.js"></script>
