@@ -540,6 +540,60 @@ struct FocusPlan: View {
     }
 }
 
+// MARK: - Accent
+
+/// Which English to hear when Clappin says a word out loud. Three choices, each with a preview.
+struct AccentStep: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        VStack(spacing: 30) {
+            StepHeader(title: "Which English should Clapp speak?",
+                       subtitle: "When you tap \u{201C}Hear it\u{201D} on a word or sentence, this is the voice you will hear. You can change it anytime in Settings.")
+            HStack(alignment: .top, spacing: 18) {
+                ForEach(Accent.allCases) { accent in card(accent) }
+            }
+            .frame(maxWidth: 860)
+            Text("Voices are the ones on your Mac, so nothing is sent anywhere.")
+                .font(.inter(13)).foregroundStyle(Theme.mute)
+        }
+        .padding(.horizontal, 48)
+    }
+
+    private func card(_ accent: Accent) -> some View {
+        let selected = state.profile.accent == accent
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text(accent.label).font(.sora(20, .bold)).foregroundStyle(Theme.deep)
+                Spacer(minLength: 0)
+                ZStack {
+                    Circle().strokeBorder(Theme.mute.opacity(0.35), lineWidth: 1.6).opacity(selected ? 0 : 1)
+                    Circle().fill(Theme.mark).opacity(selected ? 1 : 0)
+                    if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(Color(hex: 0x1E2A24)) }
+                }
+                .frame(width: 24, height: 24)
+            }
+            Text(accent.detail).font(.inter(13.5)).foregroundStyle(Theme.mute)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button {
+                state.profile.accent = accent
+                state.player.accent = accent
+                state.player.say(accent.sample)
+            } label: {
+                Label("Hear it", systemImage: "speaker.wave.2")
+            }
+            .buttonStyle(.pill(.chip))
+        }
+        .padding(20).frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(selected ? Color(hex: 0xFFF1DF) : Theme.panel))
+        .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous)
+            .strokeBorder(selected ? Theme.mark : Theme.line, lineWidth: selected ? 2 : 1))
+        .contentShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .onTapGesture { state.profile.accent = accent }
+    }
+}
+
 // MARK: - 5 Shortcut
 
 struct ShortcutStep: View {
@@ -789,7 +843,7 @@ struct TryItStep: View {
             Group {
                 switch state.voice {
                 case .listening:
-                    if state.liveTranscript.isEmpty { Waveform(active: true) }
+                    if state.liveTranscript.isEmpty { LiveWaveform(speech: state.speech) }
                     else { Text(state.liveTranscript).foregroundStyle(Theme.ink) }
                 case .processing:
                     Text(state.liveTranscript.isEmpty ? "Listening…" : state.liveTranscript).foregroundStyle(Theme.ink.opacity(0.6))
@@ -883,22 +937,105 @@ struct TryItStep: View {
     }
 }
 
+/// Follows the microphone: low bars while you are quiet, taller as you speak louder.
+struct LiveWaveform: View {
+    @ObservedObject var speech: SpeechService
+    var body: some View { Waveform(active: true, level: speech.level) }
+}
+
 struct Waveform: View {
     let active: Bool
+    /// Live loudness from 0 to 1. When given, the bars follow it and rest low in silence.
+    var level: Double? = nil
     @Environment(\.isSnapshot) private var snapshot
 
     var body: some View {
         TimelineView(.animation(paused: snapshot || !active)) { tl in
             let t = tl.date.timeIntervalSinceReferenceDate
+            let strength = level.map { 0.06 + 0.94 * pow($0, 0.8) } ?? 1
             HStack(spacing: 5) {
                 ForEach(0..<28, id: \.self) { i in
-                    let wave = active ? (sin(t * 7 + Double(i) * 0.7) * 0.5 + 0.5) * (sin(t * 3 + Double(i) * 0.3) * 0.3 + 0.7) : 0.08
+                    let shape = (sin(t * 7 + Double(i) * 0.7) * 0.5 + 0.5) * (sin(t * 3 + Double(i) * 0.3) * 0.3 + 0.7)
+                    let wave = active ? shape * strength : 0.08
                     Capsule().fill(active ? Theme.mark : Theme.mute.opacity(0.35))
                         .frame(width: 5, height: 6 + CGFloat(wave) * 40)
                 }
             }
             .frame(height: 48)
         }
+    }
+}
+
+// MARK: - 8 Talk volume
+
+/// How much you talk in a day. It sets how long a session runs. Rough is fine: real numbers replace it later.
+struct TalkStep: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        VStack(spacing: 34) {
+            StepHeader(title: "How much do you talk in a day?",
+                       subtitle: "For scale: 100 words is about one short email, so 1,000 words is about ten. A rough guess is fine. Clappin adjusts it once it sees your real numbers.",
+                       onDark: true)
+            HStack(spacing: 12) {
+                ForEach(TalkVolume.allCases) { v in card(v) }
+            }
+            .frame(maxWidth: 760)
+            consequence
+        }
+        .padding(.horizontal, 48)
+    }
+
+    /// What the pick means in plain terms: when the first session opens, and the daily floor after that.
+    private var consequence: some View {
+        let v = state.profile.talkVolume
+        return Text(v.map {
+            "Your first session opens after about \($0.unlockWords.formatted()) words, around \($0.unlockWords / 100) emails' worth. "
+            + "After that, Clappin needs about \($0.dailyMinimumWords) words a day to build a session worth doing."
+        } ?? " ")
+        .font(.inter(14, .medium)).foregroundStyle(Theme.cream.opacity(0.85))
+        .multilineTextAlignment(.center).lineSpacing(3)
+        .frame(maxWidth: 560, minHeight: 44)
+    }
+
+    private func card(_ v: TalkVolume) -> some View {
+        let on = state.profile.talkVolume == v
+        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
+        return Button { state.profile.talkVolume = v } label: {
+            VStack(spacing: 10) {
+                Text(v.label).font(.inter(16, .semibold))
+                Text(v.detail).font(.inter(12.5)).multilineTextAlignment(.center).opacity(0.75)
+            }
+            .foregroundStyle(on ? Color(hex: 0x1E2A24) : Theme.cream)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity).frame(height: 112)
+            .background(shape.fill(on ? Theme.mark : Theme.cream.opacity(0.12)))
+            .overlay(shape.strokeBorder(on ? Theme.mark : Theme.cream.opacity(0.25), lineWidth: on ? 1.5 : 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+// MARK: - 9 Session time
+
+/// Asked late, on its own screen, so it isn't missed and the goals screen doesn't scroll.
+struct SessionStep: View {
+    @EnvironmentObject var state: AppState
+
+    var body: some View {
+        VStack(spacing: 34) {
+            StepHeader(title: "When should your session happen?",
+                       subtitle: "Clappin collects your day as you talk, then coaches you at the time that fits your routine.",
+                       onDark: true)
+            SessionTimePicker(selection: $state.profile.sessionTime, onDark: true)
+            HStack(spacing: 8) {
+                Image(systemName: "gearshape").font(.system(size: 12, weight: .semibold))
+                Text("You can change this anytime in Settings.").font(.inter(14, .medium))
+            }
+            .foregroundStyle(Theme.cream.opacity(0.8))
+        }
+        .padding(.horizontal, 48)
     }
 }
 
@@ -926,8 +1063,22 @@ struct ReviewStep: View {
                         .font(.inter(14.5)).foregroundColor(Theme.cream).lineLimit(1).minimumScaleFactor(0.8)
                 }
                 divider
+                row("Voice", OB.accent) {
+                    Text("\(p.accent.label) English").font(.inter(14.5)).foregroundColor(Theme.cream)
+                }
+                divider
                 row("Shortcut", OB.shortcut) {
                     Text("Hold \(p.shortcutSpoken)").font(.inter(14.5)).foregroundColor(Theme.cream)
+                }
+                divider
+                row("Talking", OB.talk) {
+                    Text(p.talkVolume.map { "\($0.label) · \($0.detail)" } ?? "Not picked yet")
+                        .font(.inter(14.5)).foregroundColor(p.talkVolume == nil ? Theme.mark : Theme.cream)
+                }
+                divider
+                row("Session", OB.session) {
+                    Text(p.sessionTime.map { "\($0.label) · \($0.detail)" } ?? "Not picked yet")
+                        .font(.inter(14.5)).foregroundColor(p.sessionTime == nil ? Theme.mark : Theme.cream)
                 }
                 divider
                 row("Permissions", OB.permissions, button: "Fix") {

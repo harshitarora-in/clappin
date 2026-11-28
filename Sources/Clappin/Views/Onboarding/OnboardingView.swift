@@ -2,10 +2,10 @@ import SwiftUI
 
 /// Step indices. Permissions come before Try it so the shortcut can really work when you test it.
 enum OB {
-    static let welcome = 0, how = 1, name = 2, goals = 3
-    static let shortcut = 4, permissions = 5, tryIt = 6, review = 7
-    static let last = 7
-    static let darkSteps: Set<Int> = [welcome, tryIt, review]
+    static let welcome = 0, how = 1, name = 2, goals = 3, accent = 4
+    static let shortcut = 5, permissions = 6, tryIt = 7, talk = 8, session = 9, review = 10
+    static let last = 10
+    static let darkSteps: Set<Int> = [welcome, tryIt, talk, session, review]
 }
 
 private struct SnapshotKey: EnvironmentKey { static let defaultValue = false }
@@ -16,7 +16,7 @@ extension EnvironmentValues {
     }
 }
 
-/// 8 steps in 4 groups (Intro, About you, Set up, Review). See Clappin Product Spec §4.
+/// 11 steps in 4 groups (Intro, About you, Set up, Review). See Clappin Product Spec §4.
 struct OnboardingView: View {
     @EnvironmentObject var state: AppState
     @Environment(\.isSnapshot) private var snapshot
@@ -24,7 +24,7 @@ struct OnboardingView: View {
     @State private var nudge = 0
     @State private var warn = false
     private let groups = ["Intro", "About you", "Set up", "Review"]
-    private let groupOfStep = [0, 0, 1, 1, 2, 2, 2, 3]
+    private let groupOfStep = [0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 3]
 
     private var step: Int { min(max(state.onboardingStep, 0), OB.last) }
     private var dark: Bool { OB.darkSteps.contains(step) }
@@ -32,9 +32,10 @@ struct OnboardingView: View {
 
     private var background: Color {
         switch step {
-        case OB.welcome, OB.tryIt, OB.review: Theme.deep
+        case OB.welcome, OB.tryIt, OB.talk, OB.session, OB.review: Theme.deep
         case OB.name: Theme.tint
         case OB.goals, OB.permissions: Theme.peach
+        case OB.accent: Theme.tint
         case OB.shortcut: Theme.cream
         default: Theme.cream
         }
@@ -59,7 +60,7 @@ struct OnboardingView: View {
         case OB.welcome:
             ArtImage(name: "bg-spotlight").scaledToFill()
             LinearGradient(colors: [Theme.deep.opacity(0.85), Theme.deep.opacity(0.2)], startPoint: .leading, endPoint: .trailing)
-        case OB.tryIt:
+        case OB.tryIt, OB.talk, OB.session:
             ArtImage(name: "bg-glow").scaledToFill()
             Theme.deep.opacity(0.25)
         case OB.review:
@@ -103,11 +104,12 @@ struct OnboardingView: View {
             content.id(step).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             GeometryReader { geo in
-                ScrollView(showsIndicators: false) {
+                ScrollView {
                     content.id(step)
                         .padding(.vertical, 12)
                         .frame(maxWidth: .infinity, minHeight: geo.size.height)
                         .transition(.opacity)
+                        .thinScrollbar()
                 }
                 .scrollBounceBehavior(.basedOnSize)
             }
@@ -140,9 +142,12 @@ struct OnboardingView: View {
         case OB.how: HowItWorksStep()
         case OB.name: NameStep()
         case OB.goals: GoalsStep(nudge: triggerNudge)
+        case OB.accent: AccentStep()
         case OB.shortcut: ShortcutStep()
         case OB.permissions: PermissionsStep()
         case OB.tryIt: TryItStep()
+        case OB.talk: TalkStep()
+        case OB.session: SessionStep()
         default: ReviewStep(edit: edit)
         }
     }
@@ -155,6 +160,8 @@ struct OnboardingView: View {
         switch step {
         case OB.name: !blank(p.name)
         case OB.goals: !p.goals.isEmpty && (!p.goals.contains(.custom) || !blank(p.customGoal))
+        case OB.talk: p.talkVolume != nil
+        case OB.session: p.sessionTime != nil
         default: true
         }
     }
@@ -168,9 +175,12 @@ struct OnboardingView: View {
             if p.goals.isEmpty { return "Pick at least one goal" }
             if p.goals.contains(.custom) && blank(p.customGoal) { return "Describe your own goal in a few words" }
             return p.goals.count == 3 ? "3 of 3 picked. Tap one to swap it out." : "\(p.goals.count) of 3 picked"
+        case OB.accent: return "Tap Hear it on each to compare"
         case OB.shortcut: return "You can change this anytime in Settings"
         case OB.permissions: return "\(state.grantedCount) of \(state.neededCount) allowed"
         case OB.tryIt: return p.shortcutTested ? "That worked." : "Optional. You can skip this."
+        case OB.talk: return p.talkVolume == nil ? "Pick one to continue" : ""
+        case OB.session: return p.sessionTime == nil ? "Pick a time to continue" : ""
         default: return ""
         }
     }

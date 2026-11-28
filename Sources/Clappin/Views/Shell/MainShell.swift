@@ -4,28 +4,37 @@ struct MainShell: View {
     @EnvironmentObject var state: AppState
 
     var body: some View {
-        HStack(spacing: 0) {
-            SidebarView().frame(width: 256)
-            VStack(spacing: 0) {
-                ToolbarView()
-                Group {
-                    switch state.screen {
-                    case .today: TodayView()
-                    case .wrapup: PlaceholderScreen(title: "Daily Wrap-up", blurb: "Your day in words. Built from what you actually said.")
-                    case .practice: PlaceholderScreen(title: "Practice", blurb: "Exercises made from your own sentences.")
-                    case .progress: PlaceholderScreen(title: "Progress", blurb: "Filler rate, pace and more over the weeks.")
-                    case .profile: PlaceholderScreen(title: "How you communicate", blurb: "Eight dimensions, from pronunciation to pace.")
-                    case .settings: SettingsView()
+        Group {
+            if let session = state.session {
+                // A session takes the whole window. The only way out is Exit, so nothing underneath can be clicked.
+                SessionView(runner: session)
+            } else {
+                HStack(spacing: 0) {
+                    SidebarView().frame(width: 256)
+                    VStack(spacing: 0) {
+                        ToolbarView()
+                        Group {
+                            switch state.screen {
+                            case .today: TodayView()
+                            case .wrapup: WrapUpView(store: state.sentences)
+                            case .practice: PracticeView(store: state.sentences)
+                            case .progress: ProgressScreen(store: state.sentences)
+                            case .profile: PlaceholderScreen(title: "How you communicate", blurb: "Eight dimensions, from pronunciation to pace.")
+                            case .settings: SettingsView()
+                            }
+                        }
+                        .id(state.screen)
+                        .transition(.opacity)
                     }
+                    .background(Theme.cream)
                 }
-                .id(state.screen)
-                .transition(.opacity)
             }
-            .background(Theme.cream)
         }
         .background(Theme.cream)
         .animation(.easeOut(duration: 0.25), value: state.screen)
+        .animation(.easeOut(duration: 0.25), value: state.session != nil)
         .ignoresSafeArea(.container, edges: .top)
+        .overlay { ClapCelebration(token: state.celebrateToken) }
     }
 }
 
@@ -59,6 +68,10 @@ struct SidebarView: View {
             }
             Spacer()
             ListeningCard()
+            Text(AppVersion.label)
+                .font(.inter(11)).foregroundStyle(Theme.mute)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 10).padding(.horizontal, 6)
         }
         .padding(.horizontal, 14).padding(.bottom, 16)
         .background(Theme.side)
@@ -103,19 +116,12 @@ struct ToolbarView: View {
         HStack(spacing: 16) {
             Text(state.screen.title).font(.sora(18, .semibold)).foregroundStyle(Theme.deep)
             Spacer(minLength: 16)
-            // The coaching session arrives with its own milestone, so this reads as "not yet", not as a broken button.
-            HStack(spacing: 8) {
-                Image(systemName: "moon.stars.fill").font(.system(size: 12, weight: .semibold))
-                Text("Session opens this evening").font(.inter(13, .semibold)).lineLimit(1)
-            }
-            .foregroundStyle(Theme.mute)
-            .padding(.horizontal, 18).frame(height: 40)
-            .background(Capsule().fill(Theme.side))
-            .help("Your evening session unlocks once Clappin has heard enough of your day.")
+            SessionChip()
         }
         .padding(.horizontal, 36).frame(height: 76)
         .overlay(alignment: .bottom) { Rectangle().fill(Theme.line).frame(height: 1) }
     }
+
 }
 
 extension Screen {

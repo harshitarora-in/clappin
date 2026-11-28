@@ -27,7 +27,15 @@ cp "$BIN" "$APP/Contents/MacOS/Clappin"
 cp -R Resources/Images "$APP/Contents/Resources/Images"
 cp -R Resources/Fonts "$APP/Contents/Resources/Fonts"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
+cp Resources/Sounds/clap.wav "$APP/Contents/Resources/clap.wav"
 cp Support/Info.plist "$APP/Contents/Info.plist"
+# Stamp this build with its time (yyyyMMdd.HHmm). Clappin shows it in the sidebar and Settings.
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion $(date +%Y%m%d.%H%M)" "$APP/Contents/Info.plist"
+
+# Local keys from .env.local go only into debug builds on this Mac. Release builds never get them.
+if [ "$CONFIG" = "debug" ] && [ -f .env.local ]; then
+  cp .env.local "$APP/Contents/Resources/dev.env"
+fi
 
 codesign --force --deep --sign "$IDENTITY" ${KEYCHAIN_ARGS[@]+"${KEYCHAIN_ARGS[@]}"} --options runtime \
   --entitlements Support/Clappin.entitlements "$APP"
