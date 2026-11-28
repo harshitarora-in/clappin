@@ -71,3 +71,40 @@ export function whatToWork(entries, days) {
   }
   return items;
 }
+
+// ---- Streak ------------------------------------------------------------------------------------------------------
+
+const dayNumberOf = (key) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return Date.UTC(y, m - 1, d) / 86_400_000;
+};
+
+/**
+ * Days in a row with some practice. `dayKeys` are the days practised, as "2026-11-29".
+ * The streak is still alive if today is not done yet: it counts back from yesterday until the day ends.
+ */
+export function streak(dayKeys, now = new Date()) {
+  const done = new Set(dayKeys);
+  const keyBack = (back) => dayKey(new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, 12));
+  const practisedToday = done.has(keyBack(0));
+
+  let current = 0;
+  for (let back = practisedToday ? 0 : 1; done.has(keyBack(back)); back++) current++;
+
+  let best = 0;
+  let run = 0;
+  let previous = null;
+  for (const key of [...done].sort()) {
+    const n = dayNumberOf(key);
+    run = previous !== null && n - previous === 1 ? run + 1 : 1;
+    previous = n;
+    best = Math.max(best, run);
+  }
+
+  const week = [];
+  for (let back = 6; back >= 0; back--) {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - back, 12);
+    week.push({ key: dayKey(date), letter: date.toLocaleDateString('en', { weekday: 'narrow' }), done: done.has(dayKey(date)), today: back === 0 });
+  }
+  return { current, best, practisedToday, week };
+}

@@ -9,7 +9,7 @@ import path from 'node:path';
 
 import { Runner, MISSES_BEFORE_ANSWER } from '../public/js/runner.js';
 import { dailyDrills, practiceList, sessionOffer, fixDrill, vocabDrill, sayDrill, fillerDrill, deliveryDrill, dayKey } from '../public/js/plan.js';
-import { perDay, topFillers } from '../public/js/stats.js';
+import { perDay, topFillers, streak } from '../public/js/stats.js';
 import { parseTranscript, SAMPLE_TRANSCRIPT } from '../public/js/store.js';
 import { matches, missedWords, fillersIn, PASS_MARK, vocabJudge } from '../public/js/coach.js';
 
@@ -237,4 +237,37 @@ test('parseTranscript ignores empty input and single words', () => {
   assert.deepEqual(parseTranscript(''), []);
   assert.deepEqual(parseTranscript('hello'), []);
   assert.equal(parseTranscript(SAMPLE_TRANSCRIPT).length, 7);
+});
+
+// ---- Streak ----------------------------------------------------------------------------------------------------
+
+const keyOf = (month, day) => dayKey(new Date(2026, month, day, 12));
+
+test('streak counts days in a row back from today', () => {
+  const now = new Date(2026, 10, 29, 9);
+  const result = streak([keyOf(10, 29), keyOf(10, 28), keyOf(10, 27), keyOf(10, 24)], now);
+  assert.equal(result.current, 3);
+  assert.equal(result.practisedToday, true);
+  assert.equal(result.best, 3);
+});
+
+test('streak stays alive until the day ends, and breaks after a missed day', () => {
+  const now = new Date(2026, 10, 29, 9);
+  const alive = streak([keyOf(10, 28), keyOf(10, 27)], now);
+  assert.equal(alive.current, 2);
+  assert.equal(alive.practisedToday, false);
+  const broken = streak([keyOf(10, 27), keyOf(10, 26)], now);
+  assert.equal(broken.current, 0);
+  assert.equal(broken.best, 2, 'the best run is kept after a break');
+});
+
+test('streak handles month ends, empty history and the week strip', () => {
+  const now = new Date(2026, 11, 2, 9); // 2 December
+  const across = streak([keyOf(10, 30), keyOf(11, 1), keyOf(11, 2)], now);
+  assert.equal(across.current, 3);
+  assert.deepEqual(streak([], now).week.map((d) => d.done), Array(7).fill(false));
+  assert.equal(streak([], now).current, 0);
+  assert.equal(across.week.length, 7);
+  assert.equal(across.week.at(-1).today, true);
+  assert.deepEqual(across.week.slice(-3).map((d) => d.done), [true, true, true]);
 });

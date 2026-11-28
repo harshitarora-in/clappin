@@ -8,6 +8,7 @@ import { tokens, fillersIn, fillerCounts } from './coach.js';
 const PROFILE = 'clappin.web.profile.v2';
 const DAILY = 'clappin.web.daily.v1';
 const LOG = 'clappin.web.log.v1';
+const DAYS = 'clappin.web.days.v1';
 
 function read(key, fallback) {
   try {
@@ -48,7 +49,7 @@ export const profile = {
   },
   set: (change) => write(PROFILE, { ...profile.get(), ...change }),
   reset() {
-    for (const key of [PROFILE, DAILY, LOG]) {
+    for (const key of [PROFILE, DAILY, LOG, DAYS]) {
       try { localStorage.removeItem(key); } catch { /* nothing to remove */ }
     }
   },
@@ -85,8 +86,27 @@ export const log = {
   },
   demoCount: () => log.all().filter((e) => e.demo).length,
   clearDemo: () => write(LOG, log.all().filter((e) => !e.demo)),
-  clearAll: () => write(LOG, []),
+  clearAll() {
+    write(LOG, []);
+    days.clear();
+  },
 };
+
+/** The days something was passed. A separate list, so a streak survives the log being trimmed to its last 600 entries. */
+export const days = {
+  all: () => read(DAYS, []),
+  add(key = dayKey()) {
+    const saved = days.all();
+    if (!saved.includes(key)) write(DAYS, [...saved, key].sort().slice(-400));
+  },
+  clear: () => write(DAYS, []),
+};
+
+/** Every day with practice in it: a drill passed, or a try in the log (sample data included, so the demo shows a streak). */
+export function practisedDays() {
+  const fromLog = log.all().filter((e) => e.type === 'try' || (e.type === 'drill' && e.passed)).map((e) => dayKey(new Date(e.at)));
+  return [...new Set([...days.all(), ...fromLog])];
+}
 
 /** A made-up day of talking, with fillers in it, for trying the app without speaking. */
 export const SAMPLE_TRANSCRIPT = `So basically I wanted to give a quick update on the onboarding project.

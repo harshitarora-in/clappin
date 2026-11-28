@@ -1,6 +1,8 @@
 // The session screens: the rail down the left, then the overview, each drill's lesson, tries and recap, and the summary.
 // Every function takes the app state and returns HTML. The rules live in runner.js.
 
+import { streak } from './stats.js';
+import { practisedDays } from './store.js';
 import { PASS_MARK, DELIVERY_TOPICS, missedWords, segments, fillerCounts } from './coach.js';
 import { MISSES_BEFORE_ANSWER } from './runner.js';
 import { dayNumber } from './plan.js';
@@ -360,8 +362,9 @@ function summary(app) {
     })
     .join('');
 
+  const run = streak(practisedDays()).current;
   return `
-    ${bubble(all ? "That's the whole session done. Come back tomorrow for a new one." : 'The rest need another go. Read what to remember, then try those again.', { pose: all ? 'achiever' : 'coach', width: 96 })}
+    ${bubble(all ? `That's the whole session done.${run > 1 ? ` ${run} days in a row.` : ''} Come back tomorrow for a new one.` : 'The rest need another go. Read what to remember, then try those again.', { pose: all ? 'achiever' : 'coach', width: 96 })}
     <p class="eyebrow">${eyebrow}</p>
     <h1 class="sess-title lg">${title}</h1>
     <section class="card sum">${rows}</section>

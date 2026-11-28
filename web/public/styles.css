@@ -383,6 +383,24 @@ em { font-style: normal; color: var(--mark); }
 .goal-toggle.on { border-color: var(--mark); background: #fdf1e0; }
 .goal-toggle b { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--mark); color: #2a1a0a; font-size: 11px; }
 
+/* Streak */
+.streak { display: flex; align-items: center; gap: 28px; margin: 24px 0; padding: 20px 28px; flex-wrap: wrap; }
+.streak-main { display: flex; align-items: center; gap: 16px; flex: 1; min-width: 240px; }
+.flame { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; background: var(--side); color: var(--mute); flex: none; }
+.flame svg { width: 28px; height: 28px; }
+.streak.live .flame { background: var(--peach); color: var(--mark); }
+.streak-main b { display: block; font: 700 22px var(--display); color: var(--deep); }
+.streak-main span { font-size: 13.5px; color: var(--mute); }
+.week { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; }
+.week li { display: grid; justify-items: center; gap: 5px; }
+.week i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--side); color: #fff; }
+.week i svg { width: 15px; height: 15px; }
+.week li.done i { background: var(--primary); }
+.week li.today i { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--mark); }
+.week span { font: 700 11px "Inter", sans-serif; color: var(--mute); }
+.streak-best { font: 600 12.5px "Inter", sans-serif; color: var(--mute); }
+@media (max-width: 760px) { .streak { gap: 16px; } .week { gap: 7px; } }
+
 /* ================================================================ Session */
 .sess { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 100vh; }
 .rail { background: var(--side); padding: 40px 22px 24px; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }

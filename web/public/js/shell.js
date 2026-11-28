@@ -2,11 +2,11 @@
 
 import { GOALS, goalById, detail } from './plan.js';
 import { ACCENTS } from './speak.js';
-import { perDay, topFillers, whatToWork } from './stats.js';
+import { perDay, topFillers, whatToWork, streak } from './stats.js';
 import * as charts from './charts.js';
 import { esc, img, icon, wordmark, shortcutKeycap, MAC_DOWNLOAD_URL, REPO_URL, plural } from './ui.js';
 import { SHORTCUTS } from './shortcuts.js';
-import { log, demoTotals, parseTranscript } from './store.js';
+import { log, demoTotals, parseTranscript, practisedDays } from './store.js';
 
 export const ROUTES = [
   { id: 'today', label: 'Today', icon: 'icon-daily-plan' },
@@ -98,6 +98,24 @@ function macCard() {
 
 // ---- Today -------------------------------------------------------------------------------------------------------
 
+/** The streak strip on Today: days in a row, the last week as dots, and what to do next. */
+function streakCard() {
+  const s = streak(practisedDays());
+  const title = s.current ? `${s.current} day${s.current === 1 ? '' : 's'} in a row` : 'Start a streak';
+  const sub = !s.current
+    ? 'Pass one drill today and day one is on the board.'
+    : s.practisedToday
+      ? 'Today is done. See you tomorrow.'
+      : 'Pass one drill today to keep it going.';
+  const dots = s.week.map((d) => `<li class="${d.done ? 'done' : ''} ${d.today ? 'today' : ''}" aria-label="${d.key}${d.done ? ', practised' : ''}"><i>${d.done ? icon.check : ''}</i><span>${d.letter}</span></li>`).join('');
+  return `
+    <section class="panel streak ${s.current ? 'live' : ''}" aria-label="Practice streak">
+      <div class="streak-main"><span class="flame">${icon.flame}</span><div><b>${title}</b><span>${sub}</span></div></div>
+      <ol class="week">${dots}</ol>
+      ${s.best > s.current ? `<small class="streak-best">Best: ${s.best} days</small>` : ''}
+    </section>`;
+}
+
 function today(app) {
   const { profile, offer } = app;
   const entries = log.today();
@@ -132,6 +150,7 @@ function today(app) {
       </div>
       ${img('clapp-achiever', { cls: 'hero-art', alt: 'Clapp on a podium', width: 230 })}
     </section>
+    ${streakCard()}
     <div class="two-col">
       <section class="panel"><small class="eyebrow">Your goals</small>${goals || '<p class="muted">No goals picked yet. Add some in Settings.</p>'}</section>
       <section class="panel tint">

@@ -3,7 +3,7 @@
 import { Capture, MicError, support, holdKey, WORD_SECONDS, TALK_SECONDS } from './capture.js';
 import { speak, stopSpeaking } from './speak.js';
 import { loadContent, loadStatus } from './content.js';
-import { profile, daily, log, seedSample, importTranscript, parseTranscript, SAMPLE_TRANSCRIPT } from './store.js';
+import { profile, daily, log, days, seedSample, importTranscript, parseTranscript, SAMPLE_TRANSCRIPT } from './store.js';
 import { dailyDrills, practiceList, sessionOffer, fillerDrill, fixDrill, sayDrill } from './plan.js';
 import { Runner } from './runner.js';
 import { analyze, paceOf } from './delivery.js';
@@ -127,6 +127,7 @@ function onRunnerEvent(runner, event) {
   if (event.type === 'drillFinished') {
     const drill = runner.drills.find((d) => d.id === event.id);
     if (event.passed) daily.update((d) => { if (!d.passed.includes(event.id)) d.passed.push(event.id); });
+    if (event.passed) days.add();
     if (!app.profile.demo) log.add({ type: 'drill', id: event.id, title: drill.title, kind: drill.type, key: drill.key, passed: event.passed });
   }
   if (event.type === 'summary' && runner.isDaily) daily.update((d) => { d.finished = true; });
