@@ -72,6 +72,7 @@ final class AppState: ObservableObject {
     let hotkey = HotkeyManager()
     let speech = SpeechService()
     let ai = AIService()
+    let sentences = SentenceStore()
     private let pill = ListeningPillController()
     private var bag = Set<AnyCancellable>()
     private var lastShortcut: ShortcutChoice?
@@ -100,7 +101,10 @@ final class AppState: ObservableObject {
         speech.onFinal = { [weak self] text in
             guard let self else { return }
             self.voice = text.isEmpty ? .empty : .heard(text)
-            if !text.isEmpty { self.profile.shortcutTested = true }
+            if !text.isEmpty {
+                self.profile.shortcutTested = true
+                self.record(text)
+            }
         }
         hotkey.onSystemWideSeen = { [weak self] in self?.systemWideSeen = true }
         hotkey.onPress = { [weak self] in self?.beginListening() }
@@ -179,6 +183,20 @@ final class AppState: ObservableObject {
         isListening = true
         if let problem = speech.start() { voice = .blocked(problem) } else { voice = .listening }
         if profile.onboarded { pill.show() }
+    }
+
+    /// Saves what was said, then asks the model for the cleaned line. Only text leaves the Mac, and only if a key is saved.
+    private func record(_ text: String) {
+        let id = sentences.add(said: text)
+        guard ai.hasKey else { return }
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                self.sentences.setCleaned(id, try await self.ai.cleanUp(text))
+            } catch {
+                self.sentences.setError(id, error.localizedDescription)
+            }
+        }
     }
 
     func endListening() {

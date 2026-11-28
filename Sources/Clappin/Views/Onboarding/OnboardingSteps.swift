@@ -807,9 +807,28 @@ struct TryItStep: View {
                 }
             }
             .font(.inter(19, .medium)).multilineTextAlignment(.center).frame(minHeight: 56)
+            cleanedLine
         }
         .padding(.horizontal, 32).padding(.vertical, 22).frame(width: 600)
         .background(RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Theme.panel))
+    }
+
+    /// The line Clapp would send on: the model's cleaned version of the last thing you said.
+    @ViewBuilder private var cleanedLine: some View {
+        if let s = state.sentences.latest, case .heard = state.voice {
+            VStack(spacing: 4) {
+                Text("CLEANED").font(.inter(10.5, .bold)).tracking(1.1).foregroundStyle(Theme.primary)
+                if let cleaned = s.cleaned {
+                    Text(cleaned).font(.inter(16, .semibold)).foregroundStyle(Theme.deep).multilineTextAlignment(.center)
+                } else if let err = s.cleanError {
+                    Text(err).font(.inter(12.5)).foregroundStyle(Theme.markInk).multilineTextAlignment(.center)
+                } else {
+                    Text(state.ai.hasKey ? "Cleaning…" : "Add an OpenRouter key in Settings to clean it up.")
+                        .font(.inter(13)).foregroundStyle(Theme.mute)
+                }
+            }
+            .padding(.top, 6)
+        }
     }
 
     @ViewBuilder private var status: some View {
