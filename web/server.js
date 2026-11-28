@@ -65,7 +65,10 @@ function serveFile(response, root, relative) {
   fs.readFile(target, (error, data) => {
     if (error) return sendJson(response, 404, { error: 'not_found' });
     const type = TYPES[path.extname(target).toLowerCase()] || 'application/octet-stream';
-    const cache = type.startsWith('text/html') ? 'no-cache' : 'public, max-age=3600';
+    // Pages, scripts and content are small and change on every deploy, so they are always fetched fresh.
+    // Fonts and images never change under the same name, so they can be kept for a day.
+    const fresh = /^(text\/|application\/json)/.test(type);
+    const cache = fresh ? 'no-cache' : 'public, max-age=86400';
     send(response, 200, data, { 'Content-Type': type, 'Cache-Control': cache });
   });
 }

@@ -1,0 +1,127 @@
+{
+  "fewer-less": {
+    "title": "Fewer or less",
+    "rule": "Use “fewer” for things you can count one by one, like people, bugs or meetings. Use “less” for amounts you can't count, like time, money or noise.",
+    "why": "In daily talk “less” is used for both, so it sounds fine. At work and in writing, “fewer” is the word people expect for anything countable.",
+    "trick": "Put a number in front. “Three bugs” works, so say “fewer bugs”. “Three time” doesn't, so say “less time”.",
+    "examples": [
+      {
+        "wrong": "There are less people today.",
+        "right": "There are fewer people today."
+      },
+      {
+        "wrong": "I have less meetings this week.",
+        "right": "I have fewer meetings this week."
+      },
+      {
+        "wrong": "We need fewer time to finish.",
+        "right": "We need less time to finish."
+      }
+    ],
+    "practice": [
+      "We have fewer bugs than last month.",
+      "There are fewer people in the meeting today.",
+      "I want fewer meetings and less noise."
+    ]
+  },
+  "agreement": {
+    "title": "Subject and verb agreement",
+    "rule": "The verb has to match the subject. One person or thing takes “is, was, has, does”. More than one takes “are, were, have, do”. “He” and “she” take “doesn't”, never “don't”.",
+    "why": "A word right before the verb can pull your ear away from the real subject. And “Ravi and me” is two people, so it needs “are”, even though it feels like one group.",
+    "trick": "Find the subject first and cover everything else. “Ravi and I” is two people, so “are”. “He” is one, so “doesn't”.",
+    "examples": [
+      {
+        "wrong": "Ravi and me is handling it.",
+        "right": "Ravi and I are handling it."
+      },
+      {
+        "wrong": "He don't like long forms.",
+        "right": "He doesn't like long forms."
+      },
+      {
+        "wrong": "The numbers is looking good.",
+        "right": "The numbers are looking good."
+      }
+    ],
+    "practice": [
+      "Ravi and I are reviewing the plan.",
+      "She doesn't have time this week.",
+      "The numbers are looking good."
+    ]
+  },
+  "articles": {
+    "title": "Articles: a, an, the",
+    "rule": "Use “a” or “an” for one of something that isn't specific yet. Use “the” for something you both already know. Pick “an” when the next word starts with a vowel sound.",
+    "why": "Hindi and many Indian languages don't use articles, so they are easy to drop or swap when you speak English.",
+    "trick": "First time you mention it: “a”. Second time: “the”. “I have an idea. The idea is simple.” Say “an” before a vowel sound: an idea, an hour.",
+    "examples": [
+      {
+        "wrong": "I have a idea.",
+        "right": "I have an idea."
+      },
+      {
+        "wrong": "I will talk to manager.",
+        "right": "I will talk to the manager."
+      },
+      {
+        "wrong": "She is engineer.",
+        "right": "She is an engineer."
+      }
+    ],
+    "practice": [
+      "I have an idea for the welcome screen.",
+      "Please send me the report after the call.",
+      "She is an engineer on the design team."
+    ]
+  },
+  "tense": {
+    "title": "Past and present tense",
+    "rule": "Use the simple past for something finished at a known time: “Yesterday I sent it.” Use “have” plus the past participle when it connects to now: “I have finished.” Words like “know” and “like” don't take “-ing”.",
+    "why": "“Send, sent” and “went, gone” are easy to mix up when speaking quickly, and “I am knowing” copies the pattern of “I am going”.",
+    "trick": "Yesterday, last week or “ago” means past tense. After “have”, use “gone”, not “went”.",
+    "examples": [
+      {
+        "wrong": "Yesterday I send the draft.",
+        "right": "Yesterday I sent the draft."
+      },
+      {
+        "wrong": "I have went through the feedback.",
+        "right": "I have gone through the feedback."
+      },
+      {
+        "wrong": "I am knowing him for years.",
+        "right": "I have known him for years."
+      }
+    ],
+    "practice": [
+      "Yesterday I sent the draft to Priya.",
+      "I have gone through all the feedback.",
+      "I have known him for years."
+    ]
+  },
+  "prepositions": {
+    "title": "Prepositions",
+    "rule": "Many verbs and adjectives go with one fixed small word, and some take none. “Discuss” takes none: “discuss the plan”. Others: good at, worried about, depends on.",
+    "why": "Other languages put these words in different places, so “discuss about” comes from translating word for word.",
+    "trick": "Learn each verb with its small word as one chunk: “depends on”, “good at”, “worried about”, and “discuss” on its own.",
+    "examples": [
+      {
+        "wrong": "Let's discuss about the plan.",
+        "right": "Let's discuss the plan."
+      },
+      {
+        "wrong": "She is good in design.",
+        "right": "She is good at design."
+      },
+      {
+        "wrong": "It depends of the time.",
+        "right": "It depends on the time."
+      }
+    ],
+    "practice": [
+      "Let's discuss the pricing tomorrow.",
+      "She is good at explaining things.",
+      "It depends on how much time we have."
+    ]
+  }
+}

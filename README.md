@@ -25,8 +25,11 @@ That is all. **No keys and no `.env` file are needed.** The main screen loads st
 
 ### What to try
 
-1. Click **Try the demo**. It plays a scripted session with no microphone, so you can see the whole flow on any browser: a word that needs a second try, the sound-by-sound feedback, rhythm advice on a sentence, and the no-fillers talk drill.
-2. Click **Start today's practice** to speak for real (see below).
+1. On the first screen choose **Skip setup and watch the demo**. It opens the app with scripted tries and sample progress, so you can see every screen without a microphone.
+2. Or do the setup: a short onboarding (your name, your goals, a hold-to-talk key, microphone check), then **Start today's session** on the Today screen.
+3. A session is a few drills, each with a short lesson, a few tries and a recap, then a summary. Today picks them from your goals.
+
+The web app has the same screens as the Mac app: onboarding, **Today**, **Practice**, **Progress** and **Settings**, with the same look and the same session rules (a score of 75 passes, two misses show the answer).
 
 ### Turning on the sound-by-sound check (optional)
 
@@ -42,10 +45,10 @@ The key lives only on the server. It is never sent to the browser, never logged,
 
 ## Speaking in the browser
 
-- **Browser:** Chrome or Edge work best. Safari and Firefox can run the demo, but cannot listen for live practice.
-- **Hold to speak:** hold the on-screen button, or hold **Right ⌘** (the Windows key on a PC). Let go to finish. Right ⌘ only works while the Clappin tab is in front, because a web page cannot listen for keys in the background. The Mac app does that.
-- **Talk drill:** tap to start, tap to stop. If the microphone is not available you can type instead.
-- **Privacy:** audio is recorded only while you hold the key or button. The recording is turned into one short clip, scored if the sound check is on, and dropped. Nothing is stored. Chrome's built-in speech recognition may send audio to Google to write down what it heard; that is a browser feature, not something Clappin controls.
+- **Browser:** Chrome or Edge work best. Safari and Firefox can run the demo and typed answers, but cannot listen for live practice.
+- **Hold to talk:** hold **Right ⌘** (the Windows key on a PC), Right ⌥, or a key you choose in setup. Let go to finish. The key only works while the Clappin tab is in front, because a web page cannot listen for keys in the background. The Mac app does that.
+- **Talk drills:** the fillers and "how you sound" drills are hold-to-talk too, up to a minute. If the microphone is not available you can type instead.
+- **Privacy:** audio is recorded only while you hold the key. It becomes one short clip, is scored if the sound check is on, and is dropped. Your name, goals and progress stay in this browser's local storage. Chrome's built-in speech recognition may send audio to Google to write down what it heard; that is a browser feature, not something Clappin controls.
 
 ## The Mac app
 
@@ -65,18 +68,23 @@ web/
   lib/azure.js       Azure Pronunciation Assessment client and response parser
   lib/limits.js      Per-visitor and daily limits on scored recordings
   public/            The app: plain JavaScript modules, no build step
-    js/coach.js      Scores to plain advice (ported from the Mac app's SoundCoach)
-    js/session.js    The session rules: 75 passes, two misses show the answer
-    js/capture.js    Microphone, speech recognition, WAV encoding, Right ⌘ hold
-    js/views.js      Screens as HTML builders
-    js/main.js       Wiring
+    js/runner.js     The session rules (ported from the Mac app's SessionRunner)
+    js/plan.js       Goals, today's drills, Practice list, what the start button says
+    js/coach.js      Scores to plain advice, text matching, fillers, vocabulary
+    js/delivery.js   Pace, pauses, pitch and endings, measured in the browser
+    js/capture.js    Microphone, speech recognition, WAV encoding, hold-to-talk key
+    js/store.js      Profile, daily progress and practice log in local storage
+    js/stats.js      The practice log as the numbers Progress draws
+    js/charts.js     Small SVG charts
+    js/onboarding.js, shell.js, sessionview.js   The screens, as HTML builders
+    js/main.js       Wiring: state, recording, events
   test/              Node's built-in test runner
-shared/              Words, sentences and sound tips, exported from the Swift source
+shared/              Words, sound tips, lessons and vocabulary, exported from the Swift source
 ```
 
 - **Routes:** `GET /api/health`, `GET /api/status` (is the sound check set up), `POST /api/assess?reference=<text>` (a 16 kHz mono WAV, up to 30 s, answered with per-sound scores and prosody).
 - **Spend guard:** scored recordings are limited per visitor per hour and for the whole server per day (`ASSESS_PER_VISITOR_PER_HOUR`, `ASSESS_TOTAL_PER_DAY`). Requests are only counted when a key is set.
-- **One source of truth:** the 43 practice words and 40 sound tips come from the Mac app's Swift files. After editing them, run `python3 scripts/export_shared.py` to refresh `shared/`.
+- **One source of truth:** the practice words, sound tips, grammar lessons and vocabulary come from the Mac app's Swift files. After editing them, run `python3 scripts/export_shared.py` to refresh `shared/`.
 
 ### Tests
 
@@ -84,8 +92,8 @@ shared/              Words, sentences and sound tips, exported from the Swift so
 cd web && npm test     # Node 20+, no install step
 ```
 
-They cover the Azure response parser, the limits, WAV validation, the server with no key set, and the session rules (pass mark, two misses, "different word" versus "couldn't make that out", the no-fillers drill).
+They cover the Azure response parser, the limits, WAV validation, the server with no key set, and the rules: the runner (pass mark, two misses, empty tries), the daily plan, the start button, answer matching and the progress numbers.
 
-## What is not in the web version
+## What differs from the Mac app
 
-The browser cannot do these, so they are Mac-only: dictating into any app, the always-on menu-bar pill, and the word-by-word loudness and pitch analysis that tells you which words to push (the browser does not give the app raw audio levels per word). The web version still gives rhythm and pitch advice for sentences when the sound check is on.
+The browser cannot do these, so they are Mac-only: dictating into any app, the always-on menu-bar pill, the evening wrap-up built from your own sentences, and the word-by-word loudness and pitch analysis that tells you which words to push. The web version practises from a built-in set of lessons, words and vocabulary instead, and its delivery drill covers pace, pauses, pitch and sentence endings.

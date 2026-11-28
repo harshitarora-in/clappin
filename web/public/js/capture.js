@@ -1,8 +1,8 @@
-// Listening in the browser: the microphone is recorded (for the sound check) while the browser's own speech
-// recognition writes down what it heard (the fallback when the sound check key is not set).
+// Listening in the browser: the microphone is recorded (for the sound check and the delivery measures) while the
+// browser's own speech recognition writes down what it heard (the fallback when the sound check key is not set).
 //
 // Audio is recorded only while the speaker holds the key or button. Nothing is kept: the recording is turned into one
-// short 16 kHz WAV, sent for scoring if the sound check is on, and then dropped.
+// 16 kHz clip, scored or measured, and then dropped.
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
@@ -12,7 +12,9 @@ export const support = {
 };
 
 export const MIN_SECONDS = 0.4;
-export const MAX_SECONDS = 28; // the sound check accepts up to 30
+/** The sound check accepts up to 30 s per word. A delivery talk is measured here, so it can run longer. */
+export const WORD_SECONDS = 28;
+export const TALK_SECONDS = 60;
 
 export class MicError extends Error {
   constructor(code, message) {
@@ -22,8 +24,9 @@ export class MicError extends Error {
 }
 
 export class Capture {
-  constructor({ onLimit = () => {} } = {}) {
+  constructor({ onLimit = () => {}, onText = () => {} } = {}) {
     this.onLimit = onLimit;
+    this.onText = onText;
     this.stream = null;
     this.recorder = null;
     this.recognition = null;
@@ -53,7 +56,7 @@ export class Capture {
 
   get isOpen() { return Boolean(this.stream?.active); }
 
-  start() {
+  start({ maxSeconds = WORD_SECONDS } = {}) {
     this.chunks = [];
     this.transcript = '';
     this.recorder = new MediaRecorder(this.stream);
@@ -61,7 +64,7 @@ export class Capture {
     this.recorder.start();
     this.startedAt = performance.now();
     this.#listen();
-    this.limitTimer = setTimeout(() => this.onLimit(), MAX_SECONDS * 1000);
+    this.limitTimer = setTimeout(() => this.onLimit(), maxSeconds * 1000);
   }
 
   #listen() {
@@ -74,6 +77,7 @@ export class Capture {
       let text = '';
       for (let i = 0; i < event.results.length; i++) text += `${event.results[i][0].transcript} `;
       this.transcript = text.trim();
+      this.onText(this.transcript);
     };
     recognition.onerror = () => {};
     this.ended = new Promise((resolve) => (recognition.onend = resolve));
@@ -85,7 +89,7 @@ export class Capture {
     }
   }
 
-  /** Finishes the try. Resolves to { transcript, wav, seconds, tooShort }. */
+  /** Finishes the try. Resolves to { transcript, wav, samples, seconds, tooShort }. */
   async stop() {
     clearTimeout(this.limitTimer);
     const seconds = (performance.now() - this.startedAt) / 1000;
@@ -97,14 +101,16 @@ export class Capture {
     await Promise.race([this.ended ?? Promise.resolve(), new Promise((resolve) => setTimeout(resolve, 1500))]);
     await stopped;
 
-    if (seconds < MIN_SECONDS) return { transcript: '', wav: null, seconds, tooShort: true };
+    if (seconds < MIN_SECONDS) return { transcript: '', wav: null, samples: null, seconds, tooShort: true };
+    let samples = null;
     let wav = null;
     try {
-      wav = await toWav(new Blob(this.chunks, { type: recorder.mimeType }));
+      samples = await decode16k(new Blob(this.chunks, { type: recorder.mimeType }));
+      wav = encodeWav(samples.length > WORD_SECONDS * 16000 ? samples.subarray(0, WORD_SECONDS * 16000) : samples, 16000);
     } catch {
-      wav = null; // the browser's recording could not be decoded; the transcript still works
+      // The browser's recording could not be decoded. The transcript still works.
     }
-    return { transcript: this.transcript, wav, seconds, tooShort: false };
+    return { transcript: this.transcript, wav, samples, seconds, tooShort: false };
   }
 
   abort() {
@@ -114,8 +120,8 @@ export class Capture {
   }
 }
 
-/** Any recording the browser makes -> a 16 kHz mono 16-bit WAV, which is what the sound check wants. */
-export async function toWav(blob) {
+/** Any recording the browser makes -> 16 kHz mono samples, which is what the sound check and the analysis want. */
+export async function decode16k(blob) {
   const context = new (window.AudioContext || window.webkitAudioContext)();
   let decoded;
   try {
@@ -123,17 +129,17 @@ export async function toWav(blob) {
   } finally {
     context.close();
   }
-  const seconds = Math.min(decoded.duration, MAX_SECONDS);
+  const seconds = Math.min(decoded.duration, TALK_SECONDS);
   const rate = 16000;
   const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(seconds * rate)), rate);
   const source = offline.createBufferSource();
   source.buffer = decoded;
   source.connect(offline.destination);
   source.start();
-  const samples = (await offline.startRendering()).getChannelData(0);
-  return encodeWav(samples, rate);
+  return (await offline.startRendering()).getChannelData(0);
 }
 
+/** 16 kHz mono 16-bit WAV. */
 export function encodeWav(samples, rate) {
   const buffer = new ArrayBuffer(44 + samples.length * 2);
   const view = new DataView(buffer);
@@ -158,19 +164,21 @@ export function encodeWav(samples, rate) {
 }
 
 /**
- * Hold Right Command (the Windows key on a PC) to speak. It works while this tab is in front, and only then: a web
- * page can't listen for keys in the background, which is what the Mac app is for. Letting go, or leaving the tab, ends the try.
+ * Hold a key to speak (Right Command by default, the Windows key on a PC). It works while this tab is in front, and
+ * only then: a web page can't listen for keys in the background, which is what the Mac app is for. Letting go, or
+ * leaving the tab, ends the try.
  */
-export function holdRightCommand({ onDown, onUp }) {
+export function holdKey({ code, onDown, onUp }) {
   let held = false;
   const down = (event) => {
-    if (event.code !== 'MetaRight' || event.repeat || held) return;
+    if (event.code !== code || event.repeat || held) return;
+    if (event.target instanceof HTMLElement && /^(INPUT|TEXTAREA)$/.test(event.target.tagName) && code !== 'MetaRight' && code !== 'AltRight') return;
     held = true;
     event.preventDefault();
     onDown();
   };
   const up = (event) => {
-    if (event.code !== 'MetaRight' || !held) return;
+    if (event.code !== code || !held) return;
     held = false;
     onUp();
   };

@@ -1,0 +1,597 @@
+[
+  {
+    "word": "good",
+    "forms": [
+      "good"
+    ],
+    "why": "“Good” is safe, but it doesn't tell the listener what was good. A sharper word shows you thought about it.",
+    "swaps": [
+      {
+        "word": "solid",
+        "meaning": "dependable and well done",
+        "example": "The plan looks solid."
+      },
+      {
+        "word": "effective",
+        "meaning": "it works well",
+        "example": "That was an effective demo."
+      },
+      {
+        "word": "strong",
+        "meaning": "high quality",
+        "example": "She gave a strong presentation."
+      },
+      {
+        "word": "valuable",
+        "meaning": "worth having",
+        "example": "The feedback was valuable."
+      }
+    ],
+    "accepts": [
+      "excellent",
+      "great",
+      "useful",
+      "impressive",
+      "successful",
+      "productive",
+      "helpful",
+      "positive",
+      "reliable"
+    ],
+    "tip": "Ask yourself: good how? Then say that word: fast, clear, reliable, useful.",
+    "clozes": [
+      "The meeting was good.",
+      "She did a good job on the report."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "very",
+    "forms": [
+      "very"
+    ],
+    "why": "“Very” props up a plain word. One strong word is shorter and clearer than “very” plus a weak one.",
+    "swaps": [
+      {
+        "word": "exhausted",
+        "meaning": "very tired",
+        "example": "I was exhausted after the launch."
+      },
+      {
+        "word": "critical",
+        "meaning": "very important",
+        "example": "This deadline is critical."
+      },
+      {
+        "word": "huge",
+        "meaning": "very big",
+        "example": "It was a huge improvement."
+      },
+      {
+        "word": "excellent",
+        "meaning": "very good",
+        "example": "The results were excellent."
+      }
+    ],
+    "accepts": [
+      "drained",
+      "essential",
+      "vital",
+      "crucial",
+      "enormous",
+      "massive",
+      "outstanding",
+      "terrific",
+      "fantastic",
+      "tiny",
+      "swamped",
+      "thrilled",
+      "delighted",
+      "furious",
+      "brilliant"
+    ],
+    "tip": "When you hear yourself say “very”, stop and pick the one word that means “very + that”.",
+    "clozes": [
+      "I am very tired today.",
+      "This is very important for the team."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "really",
+    "forms": [
+      "really"
+    ],
+    "why": "“Really” pushes a plain word instead of choosing a better one. Most of the time the sentence works without it.",
+    "swaps": [
+      {
+        "word": "genuinely",
+        "meaning": "you mean it",
+        "example": "I genuinely like this idea."
+      },
+      {
+        "word": "truly",
+        "meaning": "strong, sincere feeling",
+        "example": "She is truly talented."
+      },
+      {
+        "word": "especially",
+        "meaning": "more than the rest",
+        "example": "I'm especially happy with the design."
+      }
+    ],
+    "accepts": [
+      "honestly",
+      "particularly",
+      "deeply",
+      "seriously",
+      "sincerely"
+    ],
+    "tip": "Say the sentence again without “really”. If it still works, leave it out.",
+    "clozes": [
+      "I really like this idea.",
+      "It was really hard to decide."
+    ],
+    "cuttable": true
+  },
+  {
+    "word": "nice",
+    "forms": [
+      "nice"
+    ],
+    "why": "“Nice” is polite but vague. Say what made it nice and people remember it.",
+    "swaps": [
+      {
+        "word": "pleasant",
+        "meaning": "easy and enjoyable",
+        "example": "It was a pleasant conversation."
+      },
+      {
+        "word": "thoughtful",
+        "meaning": "shows care",
+        "example": "That was a thoughtful note."
+      },
+      {
+        "word": "impressive",
+        "meaning": "makes people take notice",
+        "example": "The demo was impressive."
+      },
+      {
+        "word": "well designed",
+        "meaning": "looks and works well",
+        "example": "The page is well designed."
+      }
+    ],
+    "accepts": [
+      "kind",
+      "friendly",
+      "helpful",
+      "clean",
+      "elegant",
+      "lovely",
+      "polished",
+      "warm",
+      "welcoming"
+    ],
+    "tip": "Name the reason: the look, the idea, the effort, the kindness.",
+    "clozes": [
+      "That is a nice design.",
+      "She is a nice person to work with."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "thing",
+    "forms": [
+      "thing",
+      "things"
+    ],
+    "why": "“Thing” hides what you mean, so the listener has to guess. A named noun is clearer.",
+    "swaps": [
+      {
+        "word": "point",
+        "meaning": "an idea in a discussion",
+        "example": "The main point is the deadline."
+      },
+      {
+        "word": "issue",
+        "meaning": "a problem to fix",
+        "example": "We have one issue left."
+      },
+      {
+        "word": "task",
+        "meaning": "work to do",
+        "example": "The next task is testing."
+      },
+      {
+        "word": "risk",
+        "meaning": "something that could go wrong",
+        "example": "The biggest risk is time."
+      }
+    ],
+    "accepts": [
+      "points",
+      "issues",
+      "tasks",
+      "risks",
+      "item",
+      "items",
+      "idea",
+      "ideas",
+      "problem",
+      "problems",
+      "matter",
+      "matters",
+      "priority",
+      "priorities",
+      "step",
+      "steps"
+    ],
+    "tip": "Name it: issue, task, idea, risk, update, decision.",
+    "clozes": [
+      "The main thing is the deadline.",
+      "There are a few things we need to fix."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "big",
+    "forms": [
+      "big"
+    ],
+    "why": "“Big” doesn't say how it is big. A precise word sounds more professional.",
+    "swaps": [
+      {
+        "word": "major",
+        "meaning": "important in size or effect",
+        "example": "This is a major change."
+      },
+      {
+        "word": "significant",
+        "meaning": "large enough to matter",
+        "example": "We saw a significant increase."
+      },
+      {
+        "word": "substantial",
+        "meaning": "a large amount",
+        "example": "It needs a substantial budget."
+      },
+      {
+        "word": "serious",
+        "meaning": "big and worrying",
+        "example": "That is a serious problem."
+      }
+    ],
+    "accepts": [
+      "huge",
+      "large",
+      "critical",
+      "considerable",
+      "important",
+      "enormous",
+      "massive"
+    ],
+    "tip": "Big in size, effect, or risk? Pick the word for that.",
+    "clozes": [
+      "This is a big problem.",
+      "We made a big change."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "bad",
+    "forms": [
+      "bad"
+    ],
+    "why": "“Bad” is blunt and gives no detail. A specific word is more useful and sounds more thoughtful.",
+    "swaps": [
+      {
+        "word": "poor",
+        "meaning": "below the level you need",
+        "example": "The results were poor."
+      },
+      {
+        "word": "disappointing",
+        "meaning": "worse than expected",
+        "example": "The turnout was disappointing."
+      },
+      {
+        "word": "risky",
+        "meaning": "likely to cause trouble",
+        "example": "That plan is risky."
+      },
+      {
+        "word": "flawed",
+        "meaning": "has a real problem",
+        "example": "The design is flawed."
+      }
+    ],
+    "accepts": [
+      "weak",
+      "serious",
+      "unhelpful",
+      "harmful",
+      "terrible",
+      "unacceptable",
+      "unclear",
+      "problematic"
+    ],
+    "tip": "Bad how? Poor quality, risky, disappointing, or wrong?",
+    "clozes": [
+      "The results were bad.",
+      "That is a bad idea."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "important",
+    "forms": [
+      "important"
+    ],
+    "why": "Everything is “important” when you say it every time. A stronger word shows what matters most.",
+    "swaps": [
+      {
+        "word": "critical",
+        "meaning": "things fail without it",
+        "example": "This step is critical."
+      },
+      {
+        "word": "essential",
+        "meaning": "you can't do without it",
+        "example": "Clear goals are essential."
+      },
+      {
+        "word": "a priority",
+        "meaning": "do it first",
+        "example": "Security is a priority."
+      },
+      {
+        "word": "key",
+        "meaning": "the main part",
+        "example": "Timing is key."
+      }
+    ],
+    "accepts": [
+      "crucial",
+      "vital",
+      "priority",
+      "fundamental",
+      "necessary"
+    ],
+    "tip": "Say why it matters in the same sentence: “critical, because the launch depends on it”.",
+    "clozes": [
+      "This is important for the launch.",
+      "It is important to start early."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "get",
+    "forms": [
+      "get",
+      "gets",
+      "got",
+      "getting"
+    ],
+    "why": "“Get” means a dozen things. A precise verb makes the sentence clearer in one word.",
+    "swaps": [
+      {
+        "word": "receive",
+        "meaning": "something arrives",
+        "example": "I received your email."
+      },
+      {
+        "word": "understand",
+        "meaning": "you follow the idea",
+        "example": "I understand what you mean."
+      },
+      {
+        "word": "become",
+        "meaning": "a change over time",
+        "example": "It became clear last week."
+      },
+      {
+        "word": "obtain",
+        "meaning": "you work to have it",
+        "example": "We need to obtain approval."
+      }
+    ],
+    "accepts": [
+      "received",
+      "understood",
+      "became",
+      "obtained",
+      "bring",
+      "brought",
+      "fetch",
+      "reach",
+      "reached",
+      "earn",
+      "earned",
+      "gain",
+      "gained",
+      "arrange",
+      "arranged",
+      "buy",
+      "bought"
+    ],
+    "tip": "Ask what “get” really means in this sentence: receive, understand, become, buy?",
+    "clozes": [
+      "I got your email.",
+      "I get what you mean."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "a lot of",
+    "forms": [
+      "a lot of",
+      "lots of"
+    ],
+    "why": "“A lot of” is casual. In meetings and emails a clear quantity sounds sharper.",
+    "swaps": [
+      {
+        "word": "many",
+        "meaning": "things you can count",
+        "example": "We have many customers."
+      },
+      {
+        "word": "plenty of",
+        "meaning": "more than enough",
+        "example": "There is plenty of time."
+      },
+      {
+        "word": "numerous",
+        "meaning": "a formal “many”",
+        "example": "We got numerous requests."
+      },
+      {
+        "word": "a great deal of",
+        "meaning": "a lot of something uncountable",
+        "example": "It took a great deal of effort."
+      }
+    ],
+    "accepts": [
+      "much",
+      "several",
+      "countless",
+      "a number of",
+      "considerable",
+      "significant",
+      "substantial"
+    ],
+    "tip": "If you can give a number or a size, say it: “about 40”, “most of”.",
+    "clozes": [
+      "We have a lot of work.",
+      "There are a lot of bugs."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "help",
+    "forms": [
+      "help"
+    ],
+    "why": "“Help” is correct but flat. A precise verb tells people what you are asking for.",
+    "swaps": [
+      {
+        "word": "support",
+        "meaning": "back someone up",
+        "example": "Can you support me on this?"
+      },
+      {
+        "word": "assist",
+        "meaning": "do part of the work",
+        "example": "She will assist with testing."
+      },
+      {
+        "word": "enable",
+        "meaning": "make it possible",
+        "example": "This tool enables the team."
+      },
+      {
+        "word": "guide",
+        "meaning": "show the way",
+        "example": "Can you guide me through it?"
+      }
+    ],
+    "accepts": [
+      "supports",
+      "assists",
+      "enables",
+      "guides",
+      "contribute",
+      "contributes",
+      "unblock",
+      "unblocks",
+      "back"
+    ],
+    "tip": "What kind of help? Do the work, show the way, or remove a block?",
+    "clozes": [
+      "Can you help me with this?",
+      "This will help the team."
+    ],
+    "cuttable": false
+  },
+  {
+    "word": "I think",
+    "forms": [
+      "i think"
+    ],
+    "why": "Starting every opinion with “I think” makes you sound unsure, even when you are not. Mix in firmer openings.",
+    "swaps": [
+      {
+        "word": "I recommend",
+        "meaning": "you suggest an action",
+        "example": "I recommend we ship on Friday."
+      },
+      {
+        "word": "my view is",
+        "meaning": "you state your position",
+        "example": "My view is that we are ready."
+      },
+      {
+        "word": "I suggest",
+        "meaning": "a polite push",
+        "example": "I suggest we start with the demo."
+      },
+      {
+        "word": "I believe",
+        "meaning": "you're confident but open",
+        "example": "I believe this is the right plan."
+      }
+    ],
+    "accepts": [
+      "i propose",
+      "in my view",
+      "my take",
+      "i'd say",
+      "i would say",
+      "it seems",
+      "clearly",
+      "i am confident"
+    ],
+    "tip": "Use “I think” when you are really unsure. For a decision, say “I recommend”.",
+    "clozes": [
+      "I think we should ship on Friday.",
+      "I think this is the right plan."
+    ],
+    "cuttable": true
+  },
+  {
+    "word": "just",
+    "forms": [
+      "just"
+    ],
+    "why": "“Just” makes you sound like you are apologising: “I just wanted to check”. Say it directly.",
+    "swaps": [
+      {
+        "word": "I wanted to",
+        "meaning": "a direct, calm start",
+        "example": "I wanted to check the status."
+      },
+      {
+        "word": "I am checking",
+        "meaning": "state what you are doing",
+        "example": "I am checking the status."
+      },
+      {
+        "word": "quick question",
+        "meaning": "a friendly, direct opener",
+        "example": "Quick question about the invoice."
+      }
+    ],
+    "accepts": [
+      "i need",
+      "i would like to",
+      "i'd like to",
+      "i am writing to"
+    ],
+    "tip": "Delete “just” and say the sentence again. It sounds more confident.",
+    "clozes": [
+      "I just wanted to check the status.",
+      "I just need a quick answer."
+    ],
+    "cuttable": true
+  }
+]

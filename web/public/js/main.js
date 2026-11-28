@@ -1,150 +1,221 @@
-// Wires the page together: loads the content, runs a session, records tries, and draws the screens.
+// Wires the page together: loads the content, decides which screen to show, records tries and hands them to the runner.
 
-import { Session } from './session.js';
-import { Capture, MicError, support, holdRightCommand } from './capture.js';
+import { Capture, MicError, support, holdKey, WORD_SECONDS, TALK_SECONDS } from './capture.js';
 import { speak, stopSpeaking } from './speak.js';
+import { loadContent, loadStatus } from './content.js';
+import { profile, daily, log, seedSample } from './store.js';
+import { dailyDrills, practiceList, sessionOffer, fillerDrill, fixDrill, sayDrill } from './plan.js';
+import { Runner } from './runner.js';
+import { analyze, paceOf } from './delivery.js';
+import { fillersIn, fillerCounts, tokens } from './coach.js';
 import { demoAttempt } from './demo.js';
-import { prefs, history } from './store.js';
-import { homeView, sessionView, summaryView, holdLabel } from './views.js';
+import { onboardingView, STEPS, stepIndex, canContinue, ACCENT_SAMPLE } from './onboarding.js';
+import { shellView } from './shell.js';
+import { sessionView, feedbackHtml, holdLabel, stage } from './sessionview.js';
+import { SHORTCUTS, customShortcut, RESERVED } from './shortcuts.js';
 
-const WORDS_PER_SESSION = 4;
 const root = document.getElementById('app');
 
 const app = {
-  screen: 'home',
-  mode: 'live', // live | demo
-  words: [],
-  sounds: {},
-  soundCheck: false, // whether the server has a sound-check key
-  canListen: support.recorder && (support.recognition || false),
-  accent: prefs.get().accent,
-  history: history.all(),
-  session: null,
-  summary: null,
+  content: null,
+  status: { soundCheck: false, limits: null },
+  profile: profile.get(),
+  route: 'today',
+  runner: null,
+  offer: null,
+  practice: [],
+  mic: 'unknown', // unknown | granted | denied | unavailable
+  canRecognize: support.recognition,
+  canRecordFor: () => false,
   recording: false,
   busy: false,
-  status: '',
+  liveText: '',
+  holdNote: '',
+  tryit: { text: '', listening: false, note: '' },
+  recordingKey: false,
 };
 
-const capture = new Capture({ onLimit: () => endTry() });
-let detachKeys = null;
+const capture = new Capture({ onLimit: () => endTry(), onText: (text) => { app.liveText = text; paintLive(); } });
+let detachKey = null;
+let holdMode = null; // 'key' | 'pointer' | 'toggle': how the current try was started, so it ends the same way
 let holding = false; // the speaker wants to be recording, even if the microphone is still opening
+let demoKey = '';
+let demoCount = 0;
+
+const update = (change) => {
+  profile.set(change);
+  app.profile = profile.get();
+};
 
 // ---- Loading -----------------------------------------------------------------------------------------------------
 
 async function load() {
-  const [words, sounds, status] = await Promise.all([
-    fetch('/shared/words.json').then((r) => r.json()),
-    fetch('/shared/sounds.json').then((r) => r.json()),
-    fetch('/api/status').then((r) => r.json()).catch(() => ({ soundCheck: { configured: false } })),
-  ]);
-  app.words = words;
-  app.sounds = sounds;
-  app.soundCheck = Boolean(status.soundCheck?.configured);
-  // With the sound check on, a recording alone is enough. Without it, the browser has to write down what it heard.
-  app.canListen = support.recorder && (app.soundCheck || support.recognition);
+  const [content, status] = await Promise.all([loadContent(), loadStatus()]);
+  app.content = content;
+  app.status = status;
+  app.canRecordFor = (drill) => support.recorder && (drill.type === 'delivery' || status.soundCheck || support.recognition);
+  try {
+    const permission = await navigator.permissions?.query({ name: 'microphone' });
+    if (permission?.state === 'granted') app.mic = 'granted';
+    if (permission) permission.onchange = () => { app.mic = permission.state === 'granted' ? 'granted' : permission.state === 'denied' ? 'denied' : 'unknown'; };
+  } catch {
+    /* some browsers can't be asked: the first recording will find out */
+  }
+  bindKey();
   render();
+}
+
+function refreshPlan() {
+  app.todays = dailyDrills(app.content, app.profile.goals);
+  app.offer = sessionOffer(app.todays, daily.get());
+  app.practice = practiceList(app.content);
 }
 
 // ---- Screens -----------------------------------------------------------------------------------------------------
 
-function render() {
-  const view = app.screen === 'session' ? sessionView(app) : app.screen === 'summary' ? summaryView(app) : homeView(app);
-  root.innerHTML = view;
-  root.dataset.screen = app.screen;
-  window.scrollTo({ top: 0 });
+function view() {
+  if (!app.profile.onboarded) return 'onboarding';
+  return app.runner ? 'session' : 'shell';
 }
 
-/** Today's words: the same four all day, a new four tomorrow. */
-function todaysWords() {
-  const day = Math.floor(Date.now() / 86_400_000);
-  let seed = day * 2654435761;
-  const random = () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const pool = [...app.words];
-  for (let i = pool.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [pool[i], pool[j]] = [pool[j], pool[i]];
+function render(scroll = true) {
+  refreshPlan();
+  const current = view();
+  root.innerHTML = { onboarding: onboardingView, session: sessionView, shell: shellView }[current](app);
+  root.dataset.view = current;
+  if (scroll) window.scrollTo({ top: 0 });
+  if (current === 'onboarding' && STEPS[app.profile.step].id === 'name') {
+    const input = root.querySelector('#name-input');
+    input?.focus();
+    input?.setSelectionRange(input.value.length, input.value.length);
   }
-  return pool.slice(0, WORDS_PER_SESSION);
 }
 
-function startSession(mode, words = todaysWords(), talk = true) {
-  app.mode = mode;
-  app.session = new Session(words, { sounds: app.sounds, scored: mode === 'demo' || app.soundCheck, talk });
-  app.screen = 'session';
-  app.status = '';
-  app.recording = false;
-  app.busy = false;
-  detachKeys?.();
-  detachKeys = holdRightCommand({ onDown: beginTry, onUp: endTry });
+/** Redraws just the stage, so the rail and scroll position stay put. */
+function renderStage(scroll = false) {
+  const el = root.querySelector('#stage');
+  if (!el) return render(scroll);
+  el.innerHTML = stage(app);
+  if (scroll) window.scrollTo({ top: 0 });
+}
+
+// ---- Sessions ----------------------------------------------------------------------------------------------------
+
+function startRunner(drills, { title = "Today's session", isDaily = true } = {}) {
+  leaveSession();
+  const runner = new Runner(drills, {
+    content: app.content,
+    title,
+    isDaily,
+    onEvent: (event) => onRunnerEvent(runner, event),
+  });
+  app.runner = runner;
+  demoKey = '';
+  if (!isDaily) runner.start();
   render();
+}
+
+function onRunnerEvent(runner, event) {
+  if (event.type === 'started' && runner.isDaily) daily.update((d) => { d.started = true; d.finished = false; });
+  if (event.type === 'drillFinished') {
+    const drill = runner.drills.find((d) => d.id === event.id);
+    if (event.passed) daily.update((d) => { if (!d.passed.includes(event.id)) d.passed.push(event.id); });
+    if (!app.profile.demo) log.add({ type: 'drill', id: event.id, title: drill.title, kind: drill.type, key: drill.key, passed: event.passed });
+  }
+  if (event.type === 'summary' && runner.isDaily) daily.update((d) => { d.finished = true; });
 }
 
 function leaveSession() {
   capture.abort();
   capture.close();
   stopSpeaking();
-  detachKeys?.();
-  detachKeys = null;
-  holding = false;
+  app.runner = null;
   app.recording = false;
   app.busy = false;
-}
-
-function finish() {
-  leaveSession();
-  app.summary = app.session.summary();
-  history.add({ passed: app.summary.passed, total: app.summary.total, average: app.summary.average, demo: app.mode === 'demo' });
-  app.history = history.all();
-  app.screen = 'summary';
-  render();
+  app.liveText = '';
+  app.holdNote = '';
+  holding = false;
 }
 
 // ---- Recording a try ---------------------------------------------------------------------------------------------
 
-/** Updates the button and status without redrawing, so the held button is not replaced while it is pressed. */
-function paintRecording() {
-  const button = root.querySelector('[data-hold]');
-  if (button) {
-    button.classList.toggle('on', app.recording);
-    button.disabled = app.busy;
-    root.querySelector('#hold-label').textContent = holdLabel(app);
-  }
-  const status = root.querySelector('#status');
-  if (status) status.textContent = app.status;
+/** What the speaker is doing right now that listens: the shortcut test, or a try in a session. */
+function context() {
+  if (!app.profile.onboarded) return STEPS[app.profile.step].id === 'tryit' ? 'tryit' : null;
+  return app.runner?.acceptsSpeech ? 'session' : null;
 }
 
-async function beginTry() {
-  if (app.screen !== 'session' || app.mode === 'demo' || app.recording || app.busy || !app.canListen) return;
-  holding = true;
-  stopSpeaking();
-  if (app.session.feedback) {
-    app.session.retry();
-    render();
+const isTalk = () => app.runner && ['filler', 'delivery'].includes(app.runner.drill?.type);
+
+/** Updates the button and the feedback without redrawing, so a held button is not replaced while it is pressed. */
+function paint() {
+  const ctx = context();
+  if (ctx === 'session') {
+    const fb = root.querySelector('#fb');
+    if (fb) fb.innerHTML = feedbackHtml(app);
+    const button = root.querySelector('[data-hold]');
+    if (button) {
+      button.classList.toggle('on', app.recording);
+      button.disabled = app.busy;
+      button.querySelector('#hold-label').textContent = holdLabel(app);
+    }
+  } else if (ctx === 'tryit') {
+    const box = root.querySelector('#tryit-box');
+    if (box) {
+      box.classList.toggle('live', app.tryit.listening);
+      box.textContent = app.tryit.text || (app.tryit.listening ? 'Listening\u2026' : app.tryit.note || 'Your words will appear here.');
+    }
+    const button = root.querySelector('[data-hold]');
+    if (button) {
+      button.classList.toggle('on', app.recording);
+      button.querySelector('#hold-label').textContent = app.recording ? 'Tap to stop' : 'Or tap here to talk';
+    }
   }
+}
+
+function paintLive() {
+  const ctx = context();
+  if (ctx === 'session') {
+    const live = root.querySelector('#live');
+    if (live) live.textContent = app.liveText;
+  } else if (ctx === 'tryit') {
+    const box = root.querySelector('#tryit-box');
+    if (box && app.tryit.listening) box.textContent = app.liveText || 'Listening\u2026';
+  }
+}
+
+async function beginTry(mode) {
+  const ctx = context();
+  if (!ctx || app.recording || app.busy) return;
+  if (ctx === 'session') {
+    const r = app.runner;
+    if (app.profile.demo || r.revealed || (r.repDone && !r.improving) || !app.canRecordFor(r.drill)) return;
+  }
+  holding = true;
+  holdMode = mode;
+  stopSpeaking();
+  app.holdNote = '';
   try {
     await capture.open();
+    app.mic = 'granted';
   } catch (error) {
     holding = false;
-    app.status = error instanceof MicError ? error.message : 'The microphone could not be opened.';
-    paintRecording();
-    return;
+    app.mic = error instanceof MicError && error.code === 'denied' ? 'denied' : 'unavailable';
+    app.holdNote = error instanceof MicError ? error.message : 'The microphone could not be opened.';
+    if (ctx === 'tryit') app.tryit.note = app.holdNote;
+    return ctx === 'session' ? renderStage() : paint();
   }
   if (!holding) {
     // They let go while the permission prompt was open.
-    app.status = 'Microphone ready. Hold the button again and speak.';
-    paintRecording();
-    return;
+    app.holdNote = 'Microphone ready. Hold the button again and speak.';
+    return ctx === 'session' ? renderStage() : (app.tryit.note = app.holdNote, paint());
   }
-  capture.start();
+  capture.start({ maxSeconds: ctx === 'session' && isTalk() ? TALK_SECONDS : ctx === 'tryit' ? 20 : WORD_SECONDS });
   app.recording = true;
-  app.status = '';
-  paintRecording();
+  app.liveText = '';
+  if (ctx === 'session') app.runner.beginHold();
+  else Object.assign(app.tryit, { listening: true, text: '', note: '' });
+  paint();
 }
 
 async function endTry() {
@@ -152,97 +223,268 @@ async function endTry() {
   if (!app.recording) return;
   app.recording = false;
   app.busy = true;
-  app.status = app.soundCheck && app.session.reference ? 'Checking your sounds\u2026' : 'Checking\u2026';
-  paintRecording();
+  const ctx = context();
+  const runner = app.runner;
+  if (ctx === 'session') runner.endHold();
+  else app.tryit.listening = false;
+  paint();
   const take = await capture.stop();
-  const attempt = await attemptFrom(take);
   app.busy = false;
-  app.status = '';
-  app.session.submit(attempt);
-  render();
+
+  if (ctx === 'tryit') {
+    Object.assign(app.tryit, {
+      listening: false,
+      text: take.transcript,
+      note: take.tooShort ? 'That was too short. Hold it a little longer.' : take.transcript ? '' : support.recognition ? "I heard you, but couldn't make out words. Try again, a little louder." : "I recorded you. This browser can't write the words live, but your shortcut works.",
+    });
+    if (!take.tooShort) update({ shortcutTested: true });
+    return render(false);
+  }
+  if (app.runner !== runner) return; // they left while it was being checked
+  const attempt = await attemptFrom(runner, take);
+  if (app.runner !== runner) return;
+  runner.receive(attempt);
+  noteAttempt(runner, attempt, take);
+  renderStage();
+  root.querySelector('#fb')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
-/** Turns a recording into what the session judges: the sound check's scores when available, the transcript otherwise. */
-async function attemptFrom(take) {
+/** Turns a recording into what the runner judges: the sound check's scores when there are any, the transcript otherwise. */
+async function attemptFrom(runner, take) {
   if (take.tooShort) return { tooShort: true };
+  const { drill, rep } = runner;
   const attempt = { transcript: take.transcript };
-  const reference = app.session.reference;
-  if (!reference || !app.soundCheck || !take.wav) return attempt;
+  if (drill.type === 'delivery') {
+    attempt.delivery = take.samples ? analyze(take.samples) : null;
+    return attempt;
+  }
+  if (drill.type !== 'say' || !rep.target || !app.status.soundCheck || !take.wav) return attempt;
   try {
-    const response = await fetch(`/api/assess?reference=${encodeURIComponent(reference)}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav });
+    const response = await fetch(`/api/assess?reference=${encodeURIComponent(rep.target)}`, { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: take.wav });
     const body = await response.json();
     if (body.error === 'no_speech') return { ...attempt, azure: { recognized: '', accuracy: 0, completeness: 0, words: [], prosody: null } };
     if (!response.ok) throw new Error(body.error || 'failed');
     return { ...attempt, azure: body };
   } catch (error) {
     const limited = ['visitor_hourly', 'daily_total', 'quota'].includes(error.message);
-    attempt.note = limited
-      ? 'The sound check has reached its limit for now, so this was judged from what your browser heard.'
-      : 'The sound check could not be reached, so this was judged from what your browser heard.';
+    attempt.note = limited ? 'The sound check has reached its limit for now, so this was judged from what your browser heard.' : 'The sound check could not be reached, so this was judged from what your browser heard.';
     return attempt;
   }
 }
 
-// ---- Events ------------------------------------------------------------------------------------------------------
+/** Remembers a spoken try for the Progress screen. Typed text and demo tries are not counted as speaking. */
+function noteAttempt(runner, attempt, take) {
+  if (app.profile.demo || attempt.typed || attempt.tooShort) return;
+  const { drill, rep, feedback: f } = runner;
+  const text = attempt.transcript || '';
+  const words = tokens(text).length;
+  const seconds = Math.round(take?.seconds || 0);
+  if (!words && f.type !== 'delivery') return;
+  const entry = { type: 'try', kind: drill.type, words, seconds };
+  const found = fillersIn(text);
+  if (found.length) entry.fillers = Object.fromEntries(fillerCounts(found));
+  const pace = f.type === 'delivery' ? paceOf(f.stats) : words >= 12 && seconds >= 5 && ['filler'].includes(drill.type) ? (words / seconds) * 60 : null;
+  if (pace) entry.pace = Math.round(pace);
+  log.add(entry);
+  if (f.type === 'sound' && f.detail) log.add({ type: 'clarity', word: rep.focus || rep.target, score: f.score });
+}
+
+// ---- Keys and pointers -------------------------------------------------------------------------------------------
+
+function bindKey() {
+  detachKey?.();
+  detachKey = holdKey({ code: app.profile.shortcut.code, onDown: () => beginTry('key'), onUp: () => holdMode === 'key' && endTry() });
+}
 
 root.addEventListener('pointerdown', (event) => {
   const button = event.target.closest('[data-hold]');
   if (!button || button.disabled) return;
   event.preventDefault();
-  if (button.hasAttribute('data-toggle')) {
-    // Talking for twenty seconds: tap to start, tap to stop.
-    app.recording ? endTry() : beginTry();
-    return;
+  if (button.hasAttribute('data-toggle')) return app.recording ? endTry() : beginTry('toggle');
+  beginTry('pointer');
+});
+window.addEventListener('pointerup', () => holding && holdMode === 'pointer' && endTry());
+window.addEventListener('pointercancel', () => holding && holdMode === 'pointer' && endTry());
+
+// Recording a key of the speaker's own.
+window.addEventListener(
+  'keydown',
+  (event) => {
+    if (!app.recordingKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    app.recordingKey = false;
+    if (event.code !== 'Escape' && !RESERVED.has(event.code)) {
+      update({ shortcut: SHORTCUTS.find((s) => s.code === event.code) || customShortcut(event), shortcutTested: false });
+      bindKey();
+    }
+    render(false);
+  },
+  true,
+);
+
+// ---- Clicks ------------------------------------------------------------------------------------------------------
+
+function stepTo(id) {
+  update({ step: stepIndex(id) });
+  render();
+}
+
+const toggleGoal = (id, redraw) => {
+  const goals = [...app.profile.goals];
+  const at = goals.indexOf(id);
+  if (at >= 0) goals.splice(at, 1);
+  else if (goals.length < 3) goals.push(id);
+  update({ goals });
+  redraw();
+};
+
+async function allowMic() {
+  try {
+    await capture.open();
+    app.mic = 'granted';
+  } catch (error) {
+    app.mic = error instanceof MicError && error.code === 'denied' ? 'denied' : 'unavailable';
   }
-  beginTry();
-});
-window.addEventListener('pointerup', () => {
-  if (holding && !root.querySelector('[data-toggle]')) endTry();
-});
-window.addEventListener('pointercancel', () => holding && !root.querySelector('[data-toggle]') && endTry());
+  capture.close(); // the permission stays; the recording light goes out until a try needs it
+  render(false);
+}
+
+function workDrill(target) {
+  const { drill, key, word } = target.dataset;
+  if (drill === 'filler') return fillerDrill(word);
+  if (drill === 'fix') return app.content.lessons[key] ? fixDrill(app.content, key) : null;
+  if (drill === 'say') {
+    const entry = app.content.words.find((w) => w.word === word);
+    return entry ? sayDrill(entry) : null;
+  }
+  return null;
+}
 
 root.addEventListener('click', (event) => {
   const target = event.target.closest('[data-action]');
   if (!target) return;
-  const action = target.dataset.action;
-  const session = app.session;
+  const { action, id } = target.dataset;
+  const r = app.runner;
 
   switch (action) {
-    case 'start-live': return startSession('live');
-    case 'start-demo': return startSession('demo');
-    case 'to-mac': event.preventDefault(); return document.getElementById('mac')?.scrollIntoView({ behavior: 'smooth' });
-    case 'accent': prefs.set({ accent: target.dataset.id }); app.accent = target.dataset.id; return render();
-    case 'clear-history': history.clear(); app.history = []; return render();
-    case 'hear': return speak(target.dataset.say, { accent: app.accent, slow: Boolean(target.dataset.slow) });
-    case 'demo-try':
-      session.submit(demoAttempt(session));
+    // Onboarding
+    case 'ob-next': {
+      if (!canContinue(app)) return;
+      capture.abort();
+      return update({ step: Math.min(STEPS.length - 1, app.profile.step + 1) }), render();
+    }
+    case 'ob-back': return update({ step: Math.max(0, app.profile.step - 1) }), render();
+    case 'ob-edit': return stepTo(target.dataset.step);
+    case 'ob-finish': capture.close(); update({ onboarded: true, demo: false }); app.route = 'today'; return render();
+    case 'demo-start':
+      update({ name: 'Guest', goals: ['lead', 'accuracy'], onboarded: true, demo: true, step: 0 });
+      refreshPlan();
+      return startRunner(app.todays, { isDaily: true });
+    case 'leave-demo': profile.reset(); app.profile = profile.get(); app.runner = null; return render();
+    case 'goal': return toggleGoal(id, () => render(false));
+    case 'accent': return update({ accent: id }), render(false);
+    case 'hear-accent': return speak(ACCENT_SAMPLE, { accent: id });
+    case 'shortcut': {
+      const chosen = SHORTCUTS.find((s) => s.code === target.dataset.code);
+      update({ shortcut: chosen, shortcutTested: false });
+      bindKey();
+      return render(false);
+    }
+    case 'record-key': app.recordingKey = true; return render(false);
+    case 'allow-mic': return allowMic();
+
+    // Settings
+    case 'accent-set': return update({ accent: id }), render(false);
+    case 'goal-set': return toggleGoal(id, () => render(false));
+    case 'shortcut-set': update({ shortcut: SHORTCUTS.find((s) => s.code === target.dataset.code) || app.profile.shortcut, shortcutTested: false }); bindKey(); return render(false);
+    case 'record-key-settings': app.recordingKey = true; return render(false);
+    case 'reset':
+      if (!confirm('Clear your name, goals and practice history from this browser?')) return;
+      profile.reset();
+      app.profile = profile.get();
+      app.route = 'today';
+      bindKey();
       return render();
-    case 'retry': session.retry(); app.status = ''; return render();
-    case 'next':
-      session.advance();
-      return session.finished ? finish() : render();
-    case 'exit': leaveSession(); app.screen = 'home'; return render();
-    case 'home': app.screen = 'home'; return render();
-    case 'again-failed': {
-      const failed = app.summary.failed;
-      return startSession(
-        app.mode,
-        failed.filter((drill) => drill.kind === 'say').map((drill) => drill.word),
-        failed.some((drill) => drill.kind === 'talk'),
-      );
+
+    // The shell
+    case 'route': app.route = id; return render();
+    case 'start-daily': return startRunner(app.offer.drills, { isDaily: true });
+    case 'practise': {
+      const drill = app.practice.find((d) => d.id === id);
+      return drill && startRunner([drill], { title: 'Practice', isDaily: false });
+    }
+    case 'work': {
+      const drill = workDrill(target);
+      return drill && startRunner([drill], { title: 'Practice', isDaily: false });
+    }
+    case 'seed-sample': seedSample(); return render(false);
+    case 'clear-sample': log.clearDemo(); return render(false);
+    case 'hear': return speak(target.dataset.say, { accent: app.profile.accent, slow: Boolean(target.dataset.slow) });
+
+    // In a session
+    case 'runner-start': r.start(); return renderSessionAll();
+    case 'runner-next': r.next(); return renderSessionAll();
+    case 'skip-drill': r.skip(); return renderSessionAll();
+    case 'runner-retry': r.retry(); return renderStage();
+    case 'improve': r.improve(); return renderStage();
+    case 'retry-drill': {
+      const drill = r.drills.find((d) => d.id === id);
+      return drill && startRunner([drill], { title: 'Practice', isDaily: false });
+    }
+    case 'retry-missed': return startRunner(r.summary.missed, { title: r.title, isDaily: r.isDaily });
+    case 'session-done':
+    case 'exit-session': leaveSession(); app.route = 'today'; return render();
+    case 'demo-try': {
+      const key = `${r.step.index}:${r.phase.index}`;
+      if (key !== demoKey) { demoKey = key; demoCount = 0; }
+      r.receive(demoAttempt(r, demoCount++));
+      return renderStage();
     }
     default:
+  }
+});
+
+/** The rail and the stage both change when the session moves on. */
+function renderSessionAll() {
+  render();
+}
+
+root.addEventListener('input', (event) => {
+  const el = event.target;
+  if (el.id === 'name-input' || el.id === 'settings-name') {
+    update({ name: el.value });
+    const next = root.querySelector('[data-continue]');
+    if (next) next.disabled = !canContinue(app);
+    const hello = root.querySelector('.bubble strong');
+    if (hello && el.id === 'name-input') hello.textContent = el.value.trim() ? `Nice to meet you, ${el.value.trim()}.` : 'Nice to meet you.';
+  }
+  if (el.id === 'custom-goal') {
+    update({ customGoal: el.value });
+    const next = root.querySelector('[data-continue]');
+    if (next) next.disabled = !canContinue(app);
+  }
+});
+
+root.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && event.target.id === 'name-input' && canContinue(app)) {
+    update({ step: app.profile.step + 1 });
+    render();
+  }
+  if ((event.key === 'Enter' || event.key === ' ') && event.target.matches?.('.accent[data-action]')) {
+    event.preventDefault();
+    event.target.click();
   }
 });
 
 root.addEventListener('submit', (event) => {
   if (event.target.dataset.form !== 'typed') return;
   event.preventDefault();
-  const text = new FormData(event.target).get('text');
-  app.session.submit({ transcript: String(text || '') });
-  render();
+  const text = String(new FormData(event.target).get('text') || '');
+  app.runner.receive({ transcript: text, typed: true });
+  renderStage();
 });
 
 load().catch(() => {
-  root.innerHTML = '<main class="home"><section class="card"><h1>Clappin could not load its content.</h1><p>Refresh the page to try again.</p></section></main>';
+  root.innerHTML = '<main class="load-fail"><h1>Clappin could not load its content.</h1><p>Refresh the page to try again.</p></main>';
 });
