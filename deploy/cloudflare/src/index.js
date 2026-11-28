@@ -1,4 +1,5 @@
 import { Container, getContainer } from '@cloudflare/containers';
+import { checkAccess } from './auth.js';
 
 // One container runs the Node server from web/Dockerfile. It sleeps when nobody is using the site.
 export class ClappinContainer extends Container {
@@ -19,6 +20,10 @@ export class ClappinContainer extends Container {
 
 export default {
   async fetch(request, env) {
+    // Ask for the site password before anything reaches the container.
+    const refused = await checkAccess(request, env);
+    if (refused) return refused;
+
     // The app keeps its limits per visitor and per day in memory, so every request goes to one container.
     return getContainer(env.CLAPPIN, 'main').fetch(request);
   },

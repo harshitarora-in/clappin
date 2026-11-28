@@ -20,6 +20,16 @@ npx wrangler secret put AZURE_SPEECH_REGION
 
 Without it the site works and shows "Key not set".
 
+Keep the site private with a password (the browser shows its own sign-in box; any user name works):
+
+```sh
+npx wrangler secret put SITE_PASSWORD
+```
+
+- Without `SITE_PASSWORD` the site stays locked (503), so a missing secret never leaves it open.
+- To open it to everyone later, run `npx wrangler secret delete SITE_PASSWORD` and set `ALLOW_PUBLIC` to `"true"` under `vars` in `wrangler.jsonc`, then deploy.
+- `/api/health` stays open and reveals nothing. `docker compose up` is not affected, because the password lives only in this Worker.
+
 Check it: `curl https://clappin.app/api/health`
 
 Notes
