@@ -1,0 +1,30 @@
+# The web image only needs web/ and shared/. Keep everything else out of the build context.
+.git
+.gitignore
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# The macOS app and its tooling
+Sources
+Resources
+Support
+Design
+docs
+scripts
+Package.swift
+Package.resolved
+.build
+build
+DerivedData
+*.zip
+*.xcuserstate
+.swiftpm
+dev.env
+
+# Web folders that are rebuilt or not needed in the image
+web/node_modules
+web/test
+node_modules
+*.md

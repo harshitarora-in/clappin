@@ -1,0 +1,14 @@
+{
+  "name": "clappin-web",
+  "version": "1.0.0",
+  "description": "Clappin in the browser: practise tricky words out loud and see which sounds to polish.",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

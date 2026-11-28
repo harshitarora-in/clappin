@@ -1,0 +1,19 @@
+# Starts the Clappin web app:   docker compose up --build
+# Then open http://localhost:3000
+#
+# It needs no keys and no .env file. Without AZURE_SPEECH_KEY the sound-by-sound check shows "Key not set" and the
+# app judges words from what the browser heard instead. To turn the check on, copy .env.example to .env and fill it in.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      # `:-` means "empty if unset", so the app starts without a .env file.
+      AZURE_SPEECH_KEY: ${AZURE_SPEECH_KEY:-}
+      AZURE_SPEECH_REGION: ${AZURE_SPEECH_REGION:-eastus}
+      ASSESS_PER_VISITOR_PER_HOUR: ${ASSESS_PER_VISITOR_PER_HOUR:-40}
+      ASSESS_TOTAL_PER_DAY: ${ASSESS_TOTAL_PER_DAY:-400}
+    restart: unless-stopped

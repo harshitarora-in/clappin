@@ -1,0 +1,202 @@
+{
+  "aa": {
+    "sound": "“ah” as in father",
+    "how": "Open your mouth wide and keep your tongue low and flat.",
+    "example": "father"
+  },
+  "ae": {
+    "sound": "“a” as in cat",
+    "how": "Drop your jaw and spread your lips a little. It is not “e”.",
+    "example": "cat"
+  },
+  "ah": {
+    "sound": "“u” as in cup",
+    "how": "Short and relaxed, from the middle of your mouth. Don't open it as wide as “ah”.",
+    "example": "cup"
+  },
+  "ao": {
+    "sound": "“aw” as in thought",
+    "how": "Round your lips and keep the sound open and a little long.",
+    "example": "thought"
+  },
+  "aw": {
+    "sound": "“ow” as in now",
+    "how": "Start with your mouth wide, then glide to “oo”.",
+    "example": "now"
+  },
+  "ax": {
+    "sound": "the soft “uh” (as in about)",
+    "how": "In English, weak beats shrink to a quick, relaxed “uh”. Don't say them in full.",
+    "example": "about"
+  },
+  "ay": {
+    "sound": "“i” as in time",
+    "how": "Start with your mouth open, then glide up to “ee”.",
+    "example": "time"
+  },
+  "b": {
+    "sound": "“b”",
+    "how": "Press both lips together, then let go with a little voice.",
+    "example": "bat"
+  },
+  "ch": {
+    "sound": "“ch” as in chair",
+    "how": "Touch your tongue behind your top teeth, then release with a burst of air.",
+    "example": "chair"
+  },
+  "d": {
+    "sound": "“d”",
+    "how": "Touch the tip of your tongue just behind the top teeth, lightly. Don't curl it back.",
+    "example": "day"
+  },
+  "dh": {
+    "sound": "“th” as in this",
+    "how": "Put your tongue tip between your teeth and use your voice. Don't turn it into “d”.",
+    "example": "this"
+  },
+  "eh": {
+    "sound": "“e” as in bed",
+    "how": "Mouth half open, tongue forward, and keep it short.",
+    "example": "bed"
+  },
+  "er": {
+    "sound": "“er” as in bird",
+    "how": "Pull your tongue back without touching anything. Don't roll it.",
+    "example": "bird"
+  },
+  "ey": {
+    "sound": "“ay” as in say",
+    "how": "Start in the middle and glide up to “ee”. It is not a pure “e”.",
+    "example": "say"
+  },
+  "f": {
+    "sound": "“f”",
+    "how": "Rest your top teeth lightly on your bottom lip and blow air.",
+    "example": "fan"
+  },
+  "g": {
+    "sound": "“g”",
+    "how": "Raise the back of your tongue, then release it with a little voice.",
+    "example": "go"
+  },
+  "h": {
+    "sound": "“h”",
+    "how": "A light breath from your throat. Don't skip it.",
+    "example": "home"
+  },
+  "ih": {
+    "sound": "“i” as in sit",
+    "how": "Short and relaxed. Don't stretch it into “ee”.",
+    "example": "sit"
+  },
+  "iy": {
+    "sound": "“ee” as in see",
+    "how": "Long, with your lips spread.",
+    "example": "see"
+  },
+  "jh": {
+    "sound": "“j” as in job",
+    "how": "Like “ch”, but with your voice on.",
+    "example": "job"
+  },
+  "k": {
+    "sound": "“k”",
+    "how": "Raise the back of your tongue, then release a small puff of air.",
+    "example": "key"
+  },
+  "l": {
+    "sound": "“l”",
+    "how": "Touch your tongue tip behind your top teeth and let the sound flow. At the end of a word, keep it clear.",
+    "example": "light"
+  },
+  "m": {
+    "sound": "“m”",
+    "how": "Close your lips and hum.",
+    "example": "map"
+  },
+  "n": {
+    "sound": "“n”",
+    "how": "Tongue tip behind your top teeth, voice through your nose. Don't skip it before another sound.",
+    "example": "net"
+  },
+  "ng": {
+    "sound": "“ng” as in sing",
+    "how": "Raise the back of your tongue and send the voice through your nose. Don't add a “g”.",
+    "example": "sing"
+  },
+  "ow": {
+    "sound": "“o” as in go",
+    "how": "Round your lips and glide toward “oo”. It is not a short “o”.",
+    "example": "go"
+  },
+  "oy": {
+    "sound": "“oy” as in boy",
+    "how": "Start with “aw”, then glide to “ee”.",
+    "example": "boy"
+  },
+  "p": {
+    "sound": "“p”",
+    "how": "Close your lips, then release a small puff of air.",
+    "example": "pen"
+  },
+  "r": {
+    "sound": "“r”",
+    "how": "Curl your tongue back without touching anything, lips slightly round. Don't roll it.",
+    "example": "red"
+  },
+  "s": {
+    "sound": "“s”",
+    "how": "Blow a thin, steady stream of air past your tongue. Don't drop it, especially in the middle or at the end of a word.",
+    "example": "sun"
+  },
+  "sh": {
+    "sound": "“sh” as in ship",
+    "how": "Round your lips and pull your tongue back a little.",
+    "example": "ship"
+  },
+  "t": {
+    "sound": "“t”",
+    "how": "Tongue tip just behind your top teeth, with a crisp burst of air. Don't curl your tongue back.",
+    "example": "top"
+  },
+  "th": {
+    "sound": "“th” as in think",
+    "how": "Put your tongue tip between your teeth and blow air, with no voice. Don't turn it into “t”.",
+    "example": "think"
+  },
+  "uh": {
+    "sound": "“oo” as in book",
+    "how": "Short, with your lips slightly round.",
+    "example": "book"
+  },
+  "uw": {
+    "sound": "“oo” as in food",
+    "how": "Long, with your lips round and tight.",
+    "example": "food"
+  },
+  "v": {
+    "sound": "“v”",
+    "how": "Rest your top teeth on your bottom lip and use your voice. Don't turn it into “w”.",
+    "example": "very"
+  },
+  "w": {
+    "sound": "“w”",
+    "how": "Round your lips. Your teeth don't touch anything. Don't turn it into “v”.",
+    "example": "water"
+  },
+  "y": {
+    "sound": "“y”",
+    "how": "Raise your tongue toward the roof of your mouth and glide into the next sound.",
+    "example": "yes"
+  },
+  "z": {
+    "sound": "“z”",
+    "how": "Like “s”, but with your voice buzzing.",
+    "example": "zoo"
+  },
+  "zh": {
+    "sound": "“zh” as in vision",
+    "how": "Like “sh”, but with your voice on.",
+    "example": "vision"
+  }
+}

@@ -5,3 +5,14 @@ build/
 DerivedData/
 *.xcuserstate
 .swiftpm/
+
+# Local secrets: never commit
+.env
+.env.*
+!.env.example
+*.key
+*.env
+node_modules/
+
+# Original licensed sound, not for redistribution on its own
+Resources/Sounds/source/
