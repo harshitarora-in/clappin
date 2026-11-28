@@ -16,3 +16,7 @@ node_modules/
 
 # Original licensed sound, not for redistribution on its own
 Resources/Sounds/source/
+
+# Cloudflare deploy
+deploy/cloudflare/node_modules/
+deploy/cloudflare/.wrangler/

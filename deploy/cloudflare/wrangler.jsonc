@@ -1,0 +1,27 @@
+{
+  // Runs the same Docker image as docker-compose.yml on Cloudflare Containers, behind clappin.app.
+  // Needs the Workers Paid plan. Deploy from this folder: npm install && npx wrangler deploy
+  "name": "clappin-web",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+
+  "containers": [
+    {
+      "class_name": "ClappinContainer",
+      "image": "../../web/Dockerfile",
+      // The Dockerfile copies ../shared too, so build from the repository root.
+      "image_build_context": "../..",
+      "max_instances": 2,
+      "instance_type": "basic"
+    }
+  ],
+
+  "durable_objects": {
+    "bindings": [{ "name": "CLAPPIN", "class_name": "ClappinContainer" }]
+  },
+
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ClappinContainer"] }],
+
+  // Needs the clappin.app zone to be active in this Cloudflare account.
+  "routes": [{ "pattern": "clappin.app", "custom_domain": true }]
+}
