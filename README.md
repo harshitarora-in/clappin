@@ -59,7 +59,7 @@ The native app has everything above, plus the global Right ⌘ dictation, progre
 ./scripts/build_app.sh     # builds build/Clappin.app (macOS 14+, Swift 5.10+)
 ```
 
-**Online help (Mac):** with no key of your own, the Mac app uses the same Clappin platform as the web app, so the sound-by-sound check and the tidy-up work out of the box. **Settings → Privacy → Online help** turns it off, and then everything stays on your Mac.
+**Online help (Mac):** with no key of your own, the Mac app can use the same Clappin platform as the web app, so the sound-by-sound check and the tidy-up work without setup. It is **off until you turn it on** in **Settings → Privacy → Online help**; while it is off, everything stays on your Mac.
 
 - **Sound check:** a practice word or sentence recording is sent to `api.clappin.app`, scored by Azure, and deleted from your Mac. Everyday dictation is never sent there. If the platform can't be reached or is paused, the app scores on your Mac instead.
 - **Tidy-up:** the text of a dictated sentence (never the recording) is sent to be cleaned. Each Mac is also capped at 150 sound checks and 100 tidy-ups a day, so one Mac can't use up the shared allowance.

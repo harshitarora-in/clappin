@@ -278,7 +278,7 @@ struct Profile: Codable, Equatable {
     var talkVolume: TalkVolume?         // nil until the user answers
     var showPill = true                 // the little wave while the shortcut is held
     var typeIntoApps = true             // paste the cleaned-up words where your cursor is
-    var onlineHelp = true               // use Clappin's online sound check and tidy-up when there's no key of your own
+    var onlineHelp = false              // opt in: use Clappin's online sound check and tidy-up when there's no key of your own
     var dictionary: [String] = []       // words and names to always spell this way
     var reminderHour = 19               // 7 pm
     var shortcutTested = false
@@ -313,7 +313,7 @@ struct Profile: Codable, Equatable {
         talkVolume = try? c.decodeIfPresent(TalkVolume.self, forKey: .talkVolume)
         showPill = (try? c.decodeIfPresent(Bool.self, forKey: .showPill)) ?? true
         typeIntoApps = (try? c.decodeIfPresent(Bool.self, forKey: .typeIntoApps)) ?? true
-        onlineHelp = (try? c.decodeIfPresent(Bool.self, forKey: .onlineHelp)) ?? true
+        onlineHelp = (try? c.decodeIfPresent(Bool.self, forKey: .onlineHelp)) ?? false
         dictionary = (try? c.decodeIfPresent([String].self, forKey: .dictionary)) ?? []
         reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? 19
         shortcutTested = try c.decodeIfPresent(Bool.self, forKey: .shortcutTested) ?? false

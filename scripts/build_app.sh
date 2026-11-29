@@ -1,11 +1,12 @@
 #!/bin/bash
 # Builds Clappin and assembles build/Clappin.app (ad-hoc signed unless CODESIGN_IDENTITY is set).
 # Usage: scripts/build_app.sh [debug|release]   then: open build/Clappin.app
+# A release build never contains keys. Share only that one: APP_DIR=build/release/Clappin.app scripts/build_app.sh release
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONFIG="${1:-debug}"
-APP="build/Clappin.app"
+APP="${APP_DIR:-build/Clappin.app}"   # APP_DIR=build/release/Clappin.app builds somewhere else
 IDENTITY="${CODESIGN_IDENTITY:--}"   # "-" = ad-hoc
 KEYCHAIN_ARGS=()
 
