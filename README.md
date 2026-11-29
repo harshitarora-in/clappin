@@ -1,14 +1,16 @@
 # Clappin
 
-A speaking coach that tells you **which sound to fix**, not just that you got it wrong.
+**Speak as usual. Get coached tonight.**
 
-Say a tricky word, then a sentence with it. Clappin scores it sound by sound, explains where to put your tongue, and checks that you are not filling your pauses with "um". It is built for people who learned English as a second language, with the usual slips in mind: *th* said as *t*, *v* as *w*, short and long vowels, dropped endings.
+During the day you talk the way you already do: your prompts, your emails, your messages. Clappin captures it, trims the fillers, and types the cleaned-up version into whatever box you were using. When the day ends, it trains you on the mistakes you actually made today, and tells you **which sound to fix**, not just that you got it wrong.
+
+The coaching scores a word sound by sound, explains where to put your tongue, offers an easier way to say it, and checks that you are not filling your pauses with "um". It is built for people who learned English as a second language, with the usual slips in mind: *th* said as *t*, *v* as *w*, short and long vowels, dropped endings.
 
 There are two ways to use it, from the same repository:
 
 | | What it is | Where |
 |---|---|---|
-| **Web app** | Practise in your browser. Dockerised, runs with one command. | [`web/`](web) |
+| **Web app** | Try the coaching in your browser: sessions, a daily wrap-up, practice. It can't listen all day, that is the Mac app. Dockerised, runs with one command. | [`web/`](web) |
 | **Mac app** | A native menu-bar app. Hold Right ⌘ in any app to dictate and get coached as you work. | [`Sources/`](Sources) |
 
 ## Run it
@@ -59,7 +61,7 @@ The native app has everything above, plus the global Right ⌘ dictation, progre
 ./scripts/build_app.sh     # builds build/Clappin.app (macOS 14+, Swift 5.10+)
 ```
 
-**Online help (Mac):** with no key of your own, the Mac app can use the same Clappin platform as the web app, so the sound-by-sound check and the tidy-up work without setup. It is **off until you turn it on** in **Settings → Privacy → Online help**; while it is off, everything stays on your Mac.
+**Online help (Mac):** with no key of your own, the Mac app can use the same Clappin platform as the web app, so the sound-by-sound check and the tidy-up work without setup. It is **on for a new install**, and the last onboarding screen shows the switch with what it sends (a short practice recording, or the text of one sentence). Turn it off any time in **Settings → Privacy → Online help** and everything stays on your Mac. Profiles saved before this existed stay off until you turn it on.
 
 - **Sound check:** a practice word or sentence recording is sent to `api.clappin.app`, scored by Azure, and deleted from your Mac. Everyday dictation is never sent there. If the platform can't be reached or is paused, the app scores on your Mac instead.
 - **Tidy-up:** the text of a dictated sentence (never the recording) is sent to be cleaned. Each Mac is also capped at 150 sound checks and 100 tidy-ups a day, so one Mac can't use up the shared allowance.

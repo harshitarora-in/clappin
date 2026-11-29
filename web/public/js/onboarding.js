@@ -61,12 +61,19 @@ const footer = ({ info = '', back = true, next = 'Continue', disabled = false, a
 // ---- Steps -------------------------------------------------------------------------------------------------------
 
 function welcome() {
+  const flow = [
+    ['Speak as you normally do', 'Prompts, emails, messages, in any app'],
+    ['It lands in your input box', 'Cleaned, with no fillers'],
+    ['Train on your own mistakes', 'A short session when the day ends'],
+  ];
   return {
     body: `
       <div class="ob-welcome">
         <div class="ob-welcome-copy">
-          <h1>Your voice<br>deserves a <em>stage.</em></h1>
-          <p>Practise out loud and Clappin tells you exactly what to fix: grammar, filler words, tricky sounds and how you come across. A few minutes a day.</p>
+          <h1>Speak as usual.<br><em>Get coached tonight.</em></h1>
+          <p>Dictate your prompts, emails and messages in any app. Clappin types the cleaned-up version for you, remembers your slips, and trains you on them when the day ends.</p>
+          <ol class="ob-flow">${flow.map(([title, detail], i) => `<li><b>${i + 1}</b><span><strong>${title}</strong>${detail}</span></li>`).join('')}</ol>
+          <p class="ob-web-note">The all-day part is the Mac app. This web version lets you try the coaching: talk in a session, then see your day in the Wrap-up.</p>
         </div>
         ${img('clapp-achiever', { cls: 'ob-welcome-art', alt: 'Clapp, the Clappin mascot, on a podium' })}
       </div>`,
@@ -90,7 +97,7 @@ function how() {
   return {
     body: `
       <h1 class="ob-title">How Clappin works</h1>
-      <p class="ob-sub">Hold a key and talk. Clappin listens, then shows you what to work on.</p>
+      <p class="ob-sub">Speak as usual all day. Clappin captures it and cleans it as you work, then trains you on your own mistakes when the day ends.</p>
       <div class="ob-how">
         <article class="how-card">
           <div class="how-art tint">
@@ -98,7 +105,7 @@ function how() {
             <div class="wave" aria-hidden="true">${Array.from({ length: 23 }, (_, i) => `<i style="height:${6 + Math.abs(Math.sin(i * 0.9)) * 22}px"></i>`).join('')}</div>
             <small>The Mac app works wherever you can type</small>
           </div>
-          <div class="how-copy"><p class="how-tag"><b>1</b> Any time</p><h3>Talk in any app</h3><p>Hold your shortcut and speak. In the browser it works while this tab is open.</p></div>
+          <div class="how-copy"><p class="how-tag"><b>1</b> All day</p><h3>Speak as you normally do</h3><p>Prompts, emails, messages. Hold your shortcut in any app and talk. In the browser it works while this tab is open.</p></div>
         </article>
         <article class="how-card">
           <div class="how-art cream">
@@ -106,13 +113,13 @@ function how() {
             <span class="how-pill">3 fillers found</span>
             <div class="how-lands"><small>Lands in the Mac app, cleaned</small><strong>Can you write an email to Priya about the deck?</strong></div>
           </div>
-          <div class="how-copy"><p class="how-tag"><b>2</b> As you speak</p><h3>Fillers get caught</h3><p>You see which ones slip out, so your messages and talks come out sharper.</p></div>
+          <div class="how-copy"><p class="how-tag"><b>2</b> As you speak</p><h3>It lands in your input box</h3><p>Clappin captures it, trims the fillers and fixes the slips, then types it where your cursor is.</p></div>
         </article>
         <article class="how-card">
           <div class="how-art dark">
             ${topics.map(([i, t, s]) => `<div class="topic">${img(i, { width: 38 })}<div><strong>${t}</strong><span>${s}</span></div></div>`).join('')}
           </div>
-          <div class="how-copy"><p class="how-tag"><b>3</b> Practice</p><h3>Get better at saying it</h3><p>A few minutes, whenever you want. Each drill starts with a short lesson.</p></div>
+          <div class="how-copy"><p class="how-tag"><b>3</b> When the day ends</p><h3>Train on what you got wrong</h3><p>A short session built from the mistakes you actually made today. Each drill starts with a short lesson.</p></div>
         </article>
       </div>`,
     foot: footer({}),

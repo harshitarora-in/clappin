@@ -278,7 +278,7 @@ struct Profile: Codable, Equatable {
     var talkVolume: TalkVolume?         // nil until the user answers
     var showPill = true                 // the little wave while the shortcut is held
     var typeIntoApps = true             // paste the cleaned-up words where your cursor is
-    var onlineHelp = false              // opt in: use Clappin's online sound check and tidy-up when there's no key of your own
+    var onlineHelp = true               // a new install starts with it on, and onboarding shows the switch. Profiles saved before it existed stay off
     var dictionary: [String] = []       // words and names to always spell this way
     var reminderHour = 19               // 7 pm
     var shortcutTested = false

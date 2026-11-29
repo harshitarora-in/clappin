@@ -19,8 +19,11 @@ if [ "$IDENTITY" = "-" ] && [ -f "$LOCAL_KC" ]; then
   if [ -n "$HASH" ]; then IDENTITY="$HASH"; KEYCHAIN_ARGS=(--keychain "$LOCAL_KC"); fi
 fi
 
-swift build -c "$CONFIG"
-BIN="$(swift build -c "$CONFIG" --show-bin-path)/Clappin"
+# UNIVERSAL=1 builds for both Apple Silicon and Intel Macs, which is what you want for a build you hand to others.
+ARCHS=()
+if [ "${UNIVERSAL:-0}" = "1" ]; then ARCHS=(--arch arm64 --arch x86_64); fi
+swift build -c "$CONFIG" ${ARCHS[@]+"${ARCHS[@]}"}
+BIN="$(swift build -c "$CONFIG" ${ARCHS[@]+"${ARCHS[@]}"} --show-bin-path)/Clappin"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"

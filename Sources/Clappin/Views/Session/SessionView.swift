@@ -217,9 +217,32 @@ struct SessionView: View {
                 Spacer(minLength: 0)
                 SpeakButton(player: state.player, text: sound.sentence)
             }
+            alternativesSection(sound)
         }
         .padding(24).frame(maxWidth: .infinity, alignment: .leading)
         .card(padding: 0)
+    }
+
+    /// Easier words that do the same job, for emails and meetings, each with a sentence to hear.
+    @ViewBuilder private func alternativesSection(_ sound: SoundWord) -> some View {
+        let alternatives = PronunciationLibrary.alternatives(for: sound.word)
+        if !alternatives.isEmpty {
+            Divider()
+            label("SAY IT ANOTHER WAY", tint: Theme.primary)
+            Text("Same idea, easier to say. Use these in your emails and meetings whenever \u{201C}\(sound.word)\u{201D} feels like a stumble.")
+                .font(.inter(13.5)).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
+            ForEach(alternatives, id: \.word) { alt in
+                HStack(alignment: .top, spacing: 12) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        (Text(alt.word).font(.sora(15, .bold)).foregroundColor(Theme.deep)
+                         + Text("   " + alt.meaning).font(.inter(12.5)).foregroundColor(Theme.mute))
+                        Text(alt.example).font(.inter(14.5)).foregroundStyle(Theme.ink).fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    SpeakButton(player: state.player, text: alt.example)
+                }
+            }
+        }
     }
 
     /// Syllables separated by dots, with the stressed one in amber.
@@ -393,6 +416,11 @@ struct SessionView: View {
             HStack(spacing: 10) {
                 SpeakButton(player: state.player, text: rep.target)
                 SpeakButton(player: state.player, text: rep.target, slow: true)
+            }
+            let alternatives = runner.misses > 0 ? PronunciationLibrary.alternatives(for: word) : []
+            if !alternatives.isEmpty {
+                Text("Or say it another way: " + alternatives.map(\.word).joined(separator: ", "))
+                    .font(.inter(13.5, .semibold)).foregroundStyle(Theme.primary).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(24).frame(maxWidth: .infinity, alignment: .leading)
@@ -813,6 +841,11 @@ struct SessionView: View {
                 HStack(spacing: 10) {
                     SpeakButton(player: state.player, text: sound.word)
                     SpeakButton(player: state.player, text: sound.word, slow: true)
+                }
+                let alternatives = PronunciationLibrary.alternatives(for: sound.word)
+                if !alternatives.isEmpty {
+                    Text("Or say it another way: " + alternatives.map(\.word).joined(separator: ", "))
+                        .font(.inter(13.5, .semibold)).foregroundStyle(Theme.primary).fixedSize(horizontal: false, vertical: true)
                 }
             }
         case .vocab(let word, _, _):

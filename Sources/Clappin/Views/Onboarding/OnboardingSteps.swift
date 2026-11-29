@@ -121,18 +121,33 @@ struct ShortcutKeys: View {
 struct WelcomeStep: View {
     var body: some View {
         HStack(spacing: 24) {
-            VStack(alignment: .leading, spacing: 24) {
-                (Text("Your voice deserves a ").foregroundColor(Theme.cream) + Text("stage.").foregroundColor(Theme.mark))
-                    .font(.sora(70, .bold)).tracking(-2.6).lineSpacing(-2)
+            VStack(alignment: .leading, spacing: 22) {
+                (Text("Speak as usual. ").foregroundColor(Theme.cream) + Text("Get coached tonight.").foregroundColor(Theme.mark))
+                    .font(.sora(60, .bold)).tracking(-2.2).lineSpacing(-2)
                     .fixedSize(horizontal: false, vertical: true)
-                Text("Clappin listens while you talk through your day, then coaches you every evening.")
-                    .font(.inter(20)).lineSpacing(5).foregroundStyle(Theme.cream.opacity(0.88))
-                    .frame(maxWidth: 440, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                Text("Dictate your prompts, emails and messages in any app. Clappin types the cleaned-up version for you, remembers your slips, and trains you on them when the day ends.")
+                    .font(.inter(18)).lineSpacing(5).foregroundStyle(Theme.cream.opacity(0.88))
+                    .frame(maxWidth: 560, alignment: .leading).fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 12) {
+                    flow(1, "Speak as you normally do", "Hold your shortcut in any app")
+                    flow(2, "It lands in your input box", "Cleaned, with no fillers")
+                    flow(3, "Train on your own mistakes", "A short session when the day ends")
+                }
+                .padding(.top, 4)
             }
-            .frame(maxWidth: 600, alignment: .leading)
-            MascotView(pose: .achiever, size: 400)
+            .frame(maxWidth: 620, alignment: .leading)
+            MascotView(pose: .achiever, size: 380)
         }
         .padding(.horizontal, 80)
+    }
+
+    private func flow(_ number: Int, _ title: String, _ detail: String) -> some View {
+        HStack(spacing: 14) {
+            Text("\(number)").font(.sora(14, .bold)).foregroundStyle(Color(hex: 0x1E2A24))
+                .frame(width: 28, height: 28).background(Circle().fill(Theme.mark))
+            (Text(title).font(.sora(16, .semibold)).foregroundColor(Theme.cream)
+             + Text("   " + detail).font(.inter(14)).foregroundColor(Theme.cream.opacity(0.7)))
+        }
     }
 }
 
@@ -152,7 +167,7 @@ struct HowItWorksStep: View {
         VStack(spacing: 26) {
             VStack(spacing: 8) {
                 Text("How Clappin works").font(.sora(40, .bold)).tracking(-1.2).foregroundStyle(Theme.deep)
-                Text("Clappin cleans up what you say as you work, then coaches you when your day is done.")
+                Text("Speak as usual all day. Clappin captures it and cleans it as you work, then trains you on your own mistakes when the day ends.")
                     .font(.inter(16)).foregroundStyle(Theme.mute)
             }
             HStack(alignment: .center, spacing: 0) {
@@ -178,8 +193,8 @@ struct HowItWorksStep: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Theme.tint)
-            HowCaption(number: 1, label: "ANY TIME", title: "Talk in any app",
-                       detail: "Hold your shortcut and speak. Clappin types it where your cursor is.")
+            HowCaption(number: 1, label: "ALL DAY", title: "Speak as you normally do",
+                       detail: "Prompts, emails, messages. Hold your shortcut in any app and talk.")
         }
         .howCard()
     }
@@ -213,8 +228,8 @@ struct HowItWorksStep: View {
             .padding(18)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .background(Theme.side)
-            HowCaption(number: 2, label: "AS YOU SPEAK", title: "Cleaned before it lands",
-                       detail: "Fillers and slips are fixed, so your prompts and messages come out sharper.")
+            HowCaption(number: 2, label: "AS YOU SPEAK", title: "It lands in your input box",
+                       detail: "Clappin captures it, trims the fillers and fixes the slips, then types it where your cursor is.")
         }
         .howCard()
     }
@@ -257,8 +272,8 @@ struct HowItWorksStep: View {
             .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
             .background(Theme.deep)
-            HowCaption(number: 3, label: "END OF DAY", title: "Get better at saying it",
-                       detail: "A few minutes, whenever you wrap up. Each one comes from what you actually said.")
+            HowCaption(number: 3, label: "WHEN THE DAY ENDS", title: "Train on what you got wrong",
+                       detail: "A short session built from the mistakes you actually made today.")
         }
         .howCard()
     }
@@ -1093,7 +1108,24 @@ struct ReviewStep: View {
             }
             .padding(.horizontal, 26).padding(.vertical, 6).frame(width: 720)
             .glassPanel()
+            onlineHelp
         }
+    }
+
+    /// The one choice that sends anything off this Mac, shown here so it is never a surprise. On for a new install.
+    private var onlineHelp: some View {
+        HStack(spacing: 18) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Online help").font(.sora(15, .semibold)).foregroundColor(Theme.cream)
+                Text("Scores your pronunciation sound by sound and tidies your sentences, with no key needed. It sends a practice recording, and the text of a sentence, to Clappin's server. Change it any time in Settings.")
+                    .font(.inter(12.5)).lineSpacing(2).foregroundColor(Theme.cream.opacity(0.78))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Toggle("", isOn: $state.profile.onlineHelp).labelsHidden().toggleStyle(.switch).tint(Theme.mark)
+        }
+        .padding(.horizontal, 26).padding(.vertical, 16).frame(width: 720)
+        .glassPanel()
     }
 
     private var divider: some View { Rectangle().fill(Theme.cream.opacity(0.14)).frame(height: 1) }

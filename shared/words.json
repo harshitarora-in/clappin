@@ -3,258 +3,774 @@
     "word": "particularly",
     "respelling": "par-TIK-yuh-ler-lee",
     "tip": "Five beats. Push the weight onto TIK, and keep the quick “yuh” in the middle. Don't squash it into “par-tik-ly”.",
-    "sentence": "I am particularly happy with the new design."
+    "sentence": "I am particularly happy with the new design.",
+    "alternatives": [
+      {
+        "word": "especially",
+        "meaning": "same meaning, one beat shorter",
+        "example": "I am especially happy with the new design."
+      },
+      {
+        "word": "really",
+        "meaning": "everyday and easy",
+        "example": "I am really happy with the new design."
+      }
+    ]
   },
   {
     "word": "specifically",
     "respelling": "spuh-SIF-ik-lee",
     "tip": "Start with a soft “spuh”, then land on SIF. It ends in “-ik-lee”, not “-ic-ally”.",
-    "sentence": "Specifically, I need the numbers by Friday."
+    "sentence": "Specifically, I need the numbers by Friday.",
+    "alternatives": [
+      {
+        "word": "to be exact",
+        "meaning": "same idea, easy words",
+        "example": "To be exact, I need the numbers by Friday."
+      },
+      {
+        "word": "to be clear",
+        "meaning": "when you want to be precise",
+        "example": "To be clear, I need the numbers by Friday."
+      }
+    ]
   },
   {
     "word": "entrepreneur",
     "respelling": "on-truh-pruh-NUR",
     "tip": "The stress is at the end: NUR. Start with “on”, like the French word, not “en”.",
-    "sentence": "She is an entrepreneur building tools for teachers."
+    "sentence": "She is an entrepreneur building tools for teachers.",
+    "alternatives": [
+      {
+        "word": "founder",
+        "meaning": "the person who starts a company",
+        "example": "She is a founder building tools for teachers."
+      },
+      {
+        "word": "business owner",
+        "meaning": "plain and clear",
+        "example": "She is a business owner building tools for teachers."
+      }
+    ]
   },
   {
     "word": "schedule",
     "respelling": "SKED-jool",
     "tip": "Start with “sk” in American English. The middle sounds like “j”. British English says “SHED-yool”, which is fine too.",
-    "sentence": "The schedule for next week is ready."
+    "sentence": "The schedule for next week is ready.",
+    "alternatives": [
+      {
+        "word": "plan",
+        "meaning": "short and safe in any accent",
+        "example": "The plan for next week is ready."
+      },
+      {
+        "word": "timetable",
+        "meaning": "for fixed times and dates",
+        "example": "The timetable for next week is ready."
+      }
+    ]
   },
   {
     "word": "comfortable",
     "respelling": "KUMF-ter-bul",
     "tip": "Three beats, not four. The “for” almost disappears: KUMF-ter-bul.",
-    "sentence": "I feel comfortable with this plan."
+    "sentence": "I feel comfortable with this plan.",
+    "alternatives": [
+      {
+        "word": "at ease",
+        "meaning": "relaxed and sure",
+        "example": "I feel at ease with this plan."
+      },
+      {
+        "word": "happy",
+        "meaning": "simple and warm",
+        "example": "I feel happy with this plan."
+      }
+    ]
   },
   {
     "word": "wednesday",
     "respelling": "WENZ-day",
     "tip": "The first “d” is silent. Say WENZ, then day.",
-    "sentence": "Let's meet on Wednesday morning."
+    "sentence": "Let's meet on Wednesday morning.",
+    "alternatives": [
+      {
+        "word": "midweek",
+        "meaning": "the middle of the week",
+        "example": "Let's meet midweek, in the morning."
+      },
+      {
+        "word": "the 3rd",
+        "meaning": "say the date, not the day name",
+        "example": "Let's meet on the 3rd, in the morning."
+      }
+    ]
   },
   {
     "word": "february",
     "respelling": "FEB-roo-air-ee",
     "tip": "Say the first “r”: FEB-roo, not FEB-yoo.",
-    "sentence": "The launch is planned for February."
+    "sentence": "The launch is planned for February.",
+    "alternatives": [
+      {
+        "word": "Feb",
+        "meaning": "the short form everyone uses",
+        "example": "The launch is planned for Feb."
+      },
+      {
+        "word": "next month",
+        "meaning": "when it really is next month",
+        "example": "The launch is planned for next month."
+      }
+    ]
   },
   {
     "word": "business",
     "respelling": "BIZ-nis",
     "tip": "Two beats, not three. Drop the middle “i”: BIZ-nis.",
-    "sentence": "This is good for the business."
+    "sentence": "This is good for the business.",
+    "alternatives": [
+      {
+        "word": "company",
+        "meaning": "the same idea, easy to say",
+        "example": "This is good for the company."
+      },
+      {
+        "word": "the team",
+        "meaning": "when you mean the people",
+        "example": "This is good for the team."
+      }
+    ]
   },
   {
     "word": "vegetable",
     "respelling": "VEJ-tuh-bul",
     "tip": "Three beats. The second “e” is not said: VEJ-tuh-bul.",
-    "sentence": "I always order a vegetable dish."
+    "sentence": "I always order a vegetable dish.",
+    "alternatives": [
+      {
+        "word": "veggie",
+        "meaning": "the everyday short form",
+        "example": "I always order a veggie dish."
+      },
+      {
+        "word": "plant-based",
+        "meaning": "when you mean no meat",
+        "example": "I always order a plant-based dish."
+      }
+    ]
   },
   {
     "word": "development",
     "respelling": "dih-VEL-up-munt",
     "tip": "Stress the second beat, VEL. The first beat is short and soft.",
-    "sentence": "Product development is going well."
+    "sentence": "Product development is going well.",
+    "alternatives": [
+      {
+        "word": "progress",
+        "meaning": "how far something has come",
+        "example": "Product progress is going well."
+      },
+      {
+        "word": "work",
+        "meaning": "plain and easy",
+        "example": "Product work is going well."
+      }
+    ]
   },
   {
     "word": "environment",
     "respelling": "en-VY-run-munt",
     "tip": "Stress VY. Say the “n” before “ment”: en-VY-run-munt.",
-    "sentence": "The work environment here is great."
+    "sentence": "The work environment here is great.",
+    "alternatives": [
+      {
+        "word": "workplace",
+        "meaning": "for the place you work in",
+        "example": "The workplace here is great."
+      },
+      {
+        "word": "setting",
+        "meaning": "the place and mood around you",
+        "example": "The work setting here is great."
+      }
+    ]
   },
   {
     "word": "government",
     "respelling": "GUV-urn-munt",
     "tip": "Say the “n” in the middle: GUV-urn-munt, not “guv-munt”.",
-    "sentence": "The government changed the rule last year."
+    "sentence": "The government changed the rule last year.",
+    "alternatives": [
+      {
+        "word": "the state",
+        "meaning": "for the people who run a country",
+        "example": "The state changed the rule last year."
+      },
+      {
+        "word": "officials",
+        "meaning": "for the people in charge",
+        "example": "Officials changed the rule last year."
+      }
+    ]
   },
   {
     "word": "temperature",
     "respelling": "TEM-pruh-chur",
     "tip": "Four beats become three: TEM-pruh-chur. The “a” is not said.",
-    "sentence": "The temperature dropped overnight."
+    "sentence": "The temperature dropped overnight.",
+    "alternatives": [
+      {
+        "word": "the weather",
+        "meaning": "for how hot or cold it is outside",
+        "example": "The weather turned colder overnight."
+      },
+      {
+        "word": "the temp",
+        "meaning": "the everyday short form",
+        "example": "The temp dropped overnight."
+      }
+    ]
   },
   {
     "word": "necessary",
     "respelling": "NES-uh-sair-ee",
     "tip": "Stress NES, then four short beats: NES-uh-sair-ee.",
-    "sentence": "It is necessary to test this first."
+    "sentence": "It is necessary to test this first.",
+    "alternatives": [
+      {
+        "word": "need to",
+        "meaning": "the everyday way",
+        "example": "We need to test this first."
+      },
+      {
+        "word": "must",
+        "meaning": "strong and short",
+        "example": "We must test this first."
+      }
+    ]
   },
   {
     "word": "restaurant",
     "respelling": "RES-tuh-rahnt",
     "tip": "Stress RES. Three beats is natural: RES-tuh-rahnt.",
-    "sentence": "We booked a table at the restaurant."
+    "sentence": "We booked a table at the restaurant.",
+    "alternatives": [
+      {
+        "word": "café",
+        "meaning": "for a casual place to eat",
+        "example": "We booked a table at the café."
+      },
+      {
+        "word": "that place",
+        "meaning": "when everyone knows where",
+        "example": "We booked a table at that place."
+      }
+    ]
   },
   {
     "word": "interesting",
     "respelling": "IN-trih-sting",
     "tip": "Three beats, with the weight on IN. Many native speakers skip the middle “e”.",
-    "sentence": "That is an interesting idea."
+    "sentence": "That is an interesting idea.",
+    "alternatives": [
+      {
+        "word": "cool",
+        "meaning": "casual and friendly",
+        "example": "That is a cool idea."
+      },
+      {
+        "word": "new",
+        "meaning": "when it is fresh to you",
+        "example": "That is a new idea to me."
+      }
+    ]
   },
   {
     "word": "different",
     "respelling": "DIF-runt",
     "tip": "Two beats is natural: DIF-runt. Stress the first.",
-    "sentence": "This version is different from the last."
+    "sentence": "This version is different from the last.",
+    "alternatives": [
+      {
+        "word": "not the same as",
+        "meaning": "clear and simple",
+        "example": "This version is not the same as the last."
+      },
+      {
+        "word": "new",
+        "meaning": "when it has changed",
+        "example": "This version is new compared with the last."
+      }
+    ]
   },
   {
     "word": "important",
     "respelling": "im-POR-tunt",
     "tip": "Stress POR, the second beat. Don't push the first beat.",
-    "sentence": "It is important to start early."
+    "sentence": "It is important to start early.",
+    "alternatives": [
+      {
+        "word": "key",
+        "meaning": "short and strong",
+        "example": "It is key to start early."
+      },
+      {
+        "word": "a must",
+        "meaning": "very important",
+        "example": "Starting early is a must."
+      }
+    ]
   },
   {
     "word": "experience",
     "respelling": "ik-SPEER-ee-unts",
     "tip": "Stress SPEER. Four beats, ending soft: ik-SPEER-ee-unts.",
-    "sentence": "She has a lot of experience in design."
+    "sentence": "She has a lot of experience in design.",
+    "alternatives": [
+      {
+        "word": "background",
+        "meaning": "what you have done before",
+        "example": "She has a strong background in design."
+      },
+      {
+        "word": "know-how",
+        "meaning": "practical skill",
+        "example": "She has a lot of know-how in design."
+      }
+    ]
   },
   {
     "word": "opportunity",
     "respelling": "op-er-TOO-nuh-tee",
     "tip": "The stress is on TOO. The first two beats are quick: op-er.",
-    "sentence": "This is a big opportunity for us."
+    "sentence": "This is a big opportunity for us.",
+    "alternatives": [
+      {
+        "word": "chance",
+        "meaning": "same meaning, easier to say",
+        "example": "This is a big chance for us."
+      },
+      {
+        "word": "shot",
+        "meaning": "casual, for a try at something",
+        "example": "This is a big shot for us."
+      }
+    ]
   },
   {
     "word": "available",
     "respelling": "uh-VAY-luh-bul",
     "tip": "Stress VAY. The first beat is a soft “uh”.",
-    "sentence": "Is the team available on Monday?"
+    "sentence": "Is the team available on Monday?",
+    "alternatives": [
+      {
+        "word": "free",
+        "meaning": "for time",
+        "example": "Is the team free on Monday?"
+      },
+      {
+        "word": "around",
+        "meaning": "relaxed, for being there",
+        "example": "Is the team around on Monday?"
+      }
+    ]
   },
   {
     "word": "analysis",
     "respelling": "uh-NAL-uh-sis",
     "tip": "Stress NAL, the second beat. It starts with a soft “uh”.",
-    "sentence": "The analysis took a whole day."
+    "sentence": "The analysis took a whole day.",
+    "alternatives": [
+      {
+        "word": "review",
+        "meaning": "looking closely at something",
+        "example": "The review took a whole day."
+      },
+      {
+        "word": "breakdown",
+        "meaning": "splitting it into parts",
+        "example": "The breakdown took a whole day."
+      }
+    ]
   },
   {
     "word": "analytics",
     "respelling": "an-uh-LIT-iks",
     "tip": "Stress LIT, the third beat: an-uh-LIT-iks.",
-    "sentence": "We check the analytics every morning."
+    "sentence": "We check the analytics every morning.",
+    "alternatives": [
+      {
+        "word": "numbers",
+        "meaning": "plain and friendly",
+        "example": "We check the numbers every morning."
+      },
+      {
+        "word": "data",
+        "meaning": "what the numbers come from",
+        "example": "We check the data every morning."
+      }
+    ]
   },
   {
     "word": "strategy",
     "respelling": "STRAT-uh-jee",
     "tip": "Stress the first beat. Say a soft “uh” in the middle: STRAT-uh-jee.",
-    "sentence": "We need a clear strategy for next quarter."
+    "sentence": "We need a clear strategy for next quarter.",
+    "alternatives": [
+      {
+        "word": "plan",
+        "meaning": "the everyday word",
+        "example": "We need a clear plan for next quarter."
+      },
+      {
+        "word": "approach",
+        "meaning": "how you will go about it",
+        "example": "We need a clear approach for next quarter."
+      }
+    ]
   },
   {
     "word": "category",
     "respelling": "KAT-uh-gor-ee",
     "tip": "Stress KAT. Four beats: KAT-uh-gor-ee.",
-    "sentence": "Which category does this belong to?"
+    "sentence": "Which category does this belong to?",
+    "alternatives": [
+      {
+        "word": "type",
+        "meaning": "short and clear",
+        "example": "Which type does this belong to?"
+      },
+      {
+        "word": "group",
+        "meaning": "for things put together",
+        "example": "Which group does this belong to?"
+      }
+    ]
   },
   {
     "word": "pronunciation",
     "respelling": "pruh-nun-see-AY-shun",
     "tip": "It is not “pro-NOUN”. The stress is on AY. Start with “pruh-nun”.",
-    "sentence": "My pronunciation is getting better."
+    "sentence": "My pronunciation is getting better.",
+    "alternatives": [
+      {
+        "word": "speaking",
+        "meaning": "how you talk",
+        "example": "My speaking is getting better."
+      },
+      {
+        "word": "how I say words",
+        "meaning": "spoken like a person",
+        "example": "How I say words is getting better."
+      }
+    ]
   },
   {
     "word": "library",
     "respelling": "LY-brair-ee",
     "tip": "Say both “r” sounds: LY-brair-ee, not “LY-berry”.",
-    "sentence": "The library closes at eight."
+    "sentence": "The library closes at eight.",
+    "alternatives": [
+      {
+        "word": "reading room",
+        "meaning": "a quiet place to read",
+        "example": "The reading room closes at eight."
+      },
+      {
+        "word": "learning centre",
+        "meaning": "for a place with books and study space",
+        "example": "The learning centre closes at eight."
+      }
+    ]
   },
   {
     "word": "probably",
     "respelling": "PROB-uh-blee",
     "tip": "Three beats, not four: PROB-uh-blee.",
-    "sentence": "We will probably ship on Friday."
+    "sentence": "We will probably ship on Friday.",
+    "alternatives": [
+      {
+        "word": "most likely",
+        "meaning": "clear and sure",
+        "example": "We will most likely ship on Friday."
+      },
+      {
+        "word": "likely",
+        "meaning": "one beat shorter",
+        "example": "We will likely ship on Friday."
+      }
+    ]
   },
   {
     "word": "literally",
     "respelling": "LIT-er-uh-lee",
     "tip": "Four beats, stress on LIT: LIT-er-uh-lee.",
-    "sentence": "He literally finished it in one hour."
+    "sentence": "He literally finished it in one hour.",
+    "alternatives": [
+      {
+        "word": "actually",
+        "meaning": "for something surprising but true",
+        "example": "He actually finished it in one hour."
+      },
+      {
+        "word": "in fact",
+        "meaning": "to stress that it is true",
+        "example": "In fact, he finished it in one hour."
+      }
+    ]
   },
   {
     "word": "usually",
     "respelling": "YOO-zhoo-uh-lee",
     "tip": "The middle sound is “zh”, like in “vision”: YOO-zhoo-uh-lee.",
-    "sentence": "I usually work from home on Fridays."
+    "sentence": "I usually work from home on Fridays.",
+    "alternatives": [
+      {
+        "word": "mostly",
+        "meaning": "for what happens most of the time",
+        "example": "I mostly work from home on Fridays."
+      },
+      {
+        "word": "often",
+        "meaning": "when it happens a lot",
+        "example": "I often work from home on Fridays."
+      }
+    ]
   },
   {
     "word": "thorough",
     "respelling": "THUR-oh",
     "tip": "Two beats. The “th” is soft, and it ends in “oh”, not “ow”.",
-    "sentence": "She did a thorough review."
+    "sentence": "She did a thorough review.",
+    "alternatives": [
+      {
+        "word": "full",
+        "meaning": "complete and careful",
+        "example": "She did a full review."
+      },
+      {
+        "word": "careful",
+        "meaning": "taking care over details",
+        "example": "She did a careful review."
+      }
+    ]
   },
   {
     "word": "deliverable",
     "respelling": "dih-LIV-er-uh-bul",
     "tip": "Stress LIV, the second beat: dih-LIV-er-uh-bul.",
-    "sentence": "The first deliverable is due on Monday."
+    "sentence": "The first deliverable is due on Monday.",
+    "alternatives": [
+      {
+        "word": "output",
+        "meaning": "what you hand over",
+        "example": "The first output is due on Monday."
+      },
+      {
+        "word": "piece of work",
+        "meaning": "plain words",
+        "example": "The first piece of work is due on Monday."
+      }
+    ]
   },
   {
     "word": "stakeholder",
     "respelling": "STAYK-hohl-der",
     "tip": "Two clear words joined: STAYK and HOHL-der. Say the “h”.",
-    "sentence": "Every stakeholder needs an update."
+    "sentence": "Every stakeholder needs an update.",
+    "alternatives": [
+      {
+        "word": "partner",
+        "meaning": "someone you work with",
+        "example": "Every partner needs an update."
+      },
+      {
+        "word": "person involved",
+        "meaning": "plain and clear",
+        "example": "Every person involved needs an update."
+      }
+    ]
   },
   {
     "word": "agenda",
     "respelling": "uh-JEN-duh",
     "tip": "Stress JEN, the second beat. The first beat is a soft “uh”.",
-    "sentence": "Let me share the agenda for today."
+    "sentence": "Let me share the agenda for today.",
+    "alternatives": [
+      {
+        "word": "plan for the meeting",
+        "meaning": "what you will cover",
+        "example": "Let me share the plan for the meeting today."
+      },
+      {
+        "word": "list of topics",
+        "meaning": "plain and clear",
+        "example": "Let me share the list of topics for today."
+      }
+    ]
   },
   {
     "word": "infrastructure",
     "respelling": "IN-fruh-struk-chur",
     "tip": "Stress IN, and let the middle beats be quick: IN-fruh-struk-chur.",
-    "sentence": "We are upgrading the infrastructure."
+    "sentence": "We are upgrading the infrastructure.",
+    "alternatives": [
+      {
+        "word": "systems",
+        "meaning": "the tools everything runs on",
+        "example": "We are upgrading the systems."
+      },
+      {
+        "word": "setup",
+        "meaning": "how things are put together",
+        "example": "We are upgrading the setup."
+      }
+    ]
   },
   {
     "word": "metrics",
     "respelling": "MEH-triks",
     "tip": "Two beats with the weight on MEH. The “t” is crisp.",
-    "sentence": "Which metrics matter most?"
+    "sentence": "Which metrics matter most?",
+    "alternatives": [
+      {
+        "word": "numbers",
+        "meaning": "the everyday word",
+        "example": "Which numbers matter most?"
+      },
+      {
+        "word": "figures",
+        "meaning": "a little more formal",
+        "example": "Which figures matter most?"
+      }
+    ]
   },
   {
     "word": "colleague",
     "respelling": "KOL-eeg",
     "tip": "Two beats. The “gue” sounds like “g”: KOL-eeg.",
-    "sentence": "My colleague will join the call."
+    "sentence": "My colleague will join the call.",
+    "alternatives": [
+      {
+        "word": "teammate",
+        "meaning": "someone on your team",
+        "example": "My teammate will join the call."
+      },
+      {
+        "word": "coworker",
+        "meaning": "someone you work with",
+        "example": "My coworker will join the call."
+      }
+    ]
   },
   {
     "word": "iteration",
     "respelling": "it-er-AY-shun",
     "tip": "Stress AY, the third beat: it-er-AY-shun.",
-    "sentence": "This is the third iteration."
+    "sentence": "This is the third iteration.",
+    "alternatives": [
+      {
+        "word": "version",
+        "meaning": "each new copy of something",
+        "example": "This is the third version."
+      },
+      {
+        "word": "round",
+        "meaning": "each time you go through it",
+        "example": "This is the third round."
+      }
+    ]
   },
   {
     "word": "vulnerable",
     "respelling": "VUL-ner-uh-bul",
     "tip": "Say the “l”: VUL-ner-uh-bul. Don't turn it into “vun-ner-able”.",
-    "sentence": "The old system is vulnerable."
+    "sentence": "The old system is vulnerable.",
+    "alternatives": [
+      {
+        "word": "weak",
+        "meaning": "easy to hurt or break",
+        "example": "The old system is weak."
+      },
+      {
+        "word": "open to attack",
+        "meaning": "when it is a security risk",
+        "example": "The old system is open to attack."
+      }
+    ]
   },
   {
     "word": "revenue",
     "respelling": "REV-uh-noo",
     "tip": "Stress REV. Three beats, ending in “noo”.",
-    "sentence": "Revenue grew by ten percent."
+    "sentence": "Revenue grew by ten percent.",
+    "alternatives": [
+      {
+        "word": "sales",
+        "meaning": "money from selling",
+        "example": "Sales grew by ten percent."
+      },
+      {
+        "word": "income",
+        "meaning": "money coming in",
+        "example": "Income grew by ten percent."
+      }
+    ]
   },
   {
     "word": "acquire",
     "respelling": "uh-KWYR",
     "tip": "Two beats: a soft “uh”, then KWYR. The “c” is hard.",
-    "sentence": "We plan to acquire a small startup."
+    "sentence": "We plan to acquire a small startup.",
+    "alternatives": [
+      {
+        "word": "buy",
+        "meaning": "the plain word",
+        "example": "We plan to buy a small startup."
+      },
+      {
+        "word": "take over",
+        "meaning": "when you get control",
+        "example": "We plan to take over a small startup."
+      }
+    ]
   },
   {
     "word": "comprehensive",
     "respelling": "kom-pruh-HEN-siv",
     "tip": "Stress HEN, the third beat: kom-pruh-HEN-siv.",
-    "sentence": "We wrote a comprehensive plan."
+    "sentence": "We wrote a comprehensive plan.",
+    "alternatives": [
+      {
+        "word": "full",
+        "meaning": "covers everything",
+        "example": "We wrote a full plan."
+      },
+      {
+        "word": "complete",
+        "meaning": "nothing left out",
+        "example": "We wrote a complete plan."
+      }
+    ]
   },
   {
     "word": "hierarchy",
     "respelling": "HY-er-ar-kee",
     "tip": "Stress HY. Say the “k” sound: HY-er-ar-kee.",
-    "sentence": "The team has a flat hierarchy."
+    "sentence": "The team has a flat hierarchy.",
+    "alternatives": [
+      {
+        "word": "structure",
+        "meaning": "how a team is organised",
+        "example": "The team has a flat structure."
+      },
+      {
+        "word": "levels",
+        "meaning": "how many bosses there are",
+        "example": "The team has very few levels."
+      }
+    ]
   }
 ]

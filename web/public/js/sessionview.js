@@ -97,13 +97,14 @@ function lesson(app) {
         <h2 class="word">${esc(w.word)}</h2>${beats(w.respelling)}${hearButtons(w.word)}
         <hr><small class="eyebrow">How to say it</small><p>${esc(w.tip)}</p>
         <small class="eyebrow dim">In a sentence</small><p class="row-hear">${esc(w.sentence)}${hearButtons(w.sentence, { slowly: false })}</p>
-      </section>`;
+      </section>
+      ${alternativesCard(w)}`;
   } else if (drill.type === 'vocab') {
     const entry = app.content.vocab.find((v) => v.word === drill.word);
     body = `
       ${bubble(`${quote(entry.word)} works, but a sharper word shows you thought about it.`)}
       <section class="card"><small class="eyebrow dim">A plain word</small><h2 class="word">${esc(entry.word)}</h2><p>${esc(entry.why)}</p></section>
-      <section class="card"><small class="eyebrow">Try one of these</small>${entry.swaps.map((s) => `<div class="swap"><div><b>${esc(s.word)}</b> <span>${esc(s.meaning)}</span><p>${esc(s.example)}</p></div>${speakerOnly(s.example)}</div>`).join('')}
+      <section class="card"><small class="eyebrow">Try one of these</small>${swapRows(entry.swaps)}
         <div class="remember"><small>How to remember</small><p>${esc(entry.tip)}</p></div></section>`;
   } else {
     body = `
@@ -115,6 +116,22 @@ function lesson(app) {
       </section>`;
   }
   return `${head(app, `${esc(drill.kindLabel).toUpperCase()} \u00B7 LESSON`)}${body}<div class="btn-row">${go}</div>${skip}`;
+}
+
+// ---- Other ways to say it ----------------------------------------------------------------------------------------
+
+/** Words with what they mean and a sentence to hear, one row each. Used for sharper words and for easier ones. */
+const swapRows = (list) => list.map((s) => `<div class="swap"><div><b>${esc(s.word)}</b> <span>${esc(s.meaning)}</span><p>${esc(s.example)}</p></div>${speakerOnly(s.example)}</div>`).join('');
+
+/** On a hard word's lesson: easier words that do the same job, to use in real emails and meetings. */
+function alternativesCard(word) {
+  if (!word.alternatives?.length) return '';
+  return `
+      <section class="card">
+        <small class="eyebrow">Say it another way</small>
+        <p class="hint">Same idea, easier to say. Use these in your emails and meetings whenever ${quote(word.word)} feels like a stumble.</p>
+        ${swapRows(word.alternatives)}
+      </section>`;
 }
 
 // ---- Tries -------------------------------------------------------------------------------------------------------
@@ -145,6 +162,7 @@ function repCard(app) {
         ${rp.focus === rp.target ? `<h2 class="word">${esc(w.word)}</h2>` : `<p class="target">${withWord(rp.target, w.word)}</p>`}
         ${beats(w.respelling)}${hearButtons(rp.target)}
         ${r.revealed && !r.repDone ? `<p class="remember-line"><b>Here is how it goes.</b> ${esc(w.tip)}</p>` : ''}
+        ${r.misses > 0 && w.alternatives?.length ? `<p class="try-line">Or say it another way: ${w.alternatives.map((a) => `<b>${esc(a.word)}</b>`).join(', ')}</p>` : ''}
       </section>`;
   }
   if (drill.type === 'vocab') {
