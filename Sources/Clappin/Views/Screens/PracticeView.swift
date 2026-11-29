@@ -18,6 +18,7 @@ struct PracticeView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 26) {
+            DemoNotice(store: store)
             header
             if exercises.isEmpty {
                 emptyState

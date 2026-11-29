@@ -23,6 +23,7 @@ struct ProgressScreen: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 26) {
+            DemoNotice(store: store)
             header
             if drills.isEmpty { prepCard } else { sessionCard }
             if total < goal { lockedCard }

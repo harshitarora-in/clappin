@@ -49,6 +49,8 @@ enum VoiceStatus: Equatable {
 final class AppState: ObservableObject {
     @Published var profile: Profile
     @Published var screen: Screen = .today
+    /// Set by the demo-data notice, so Settings opens scrolled to the Demo card.
+    @Published var focusDemoCard = false
     @Published var onboardingStep: Int
 
     @Published var isListening = false

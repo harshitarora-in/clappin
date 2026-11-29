@@ -50,6 +50,19 @@ function topbar(app, title) {
     </header>`;
 }
 
+/** Tells anyone looking (a judge, a teammate) that what is on screen is sample data, and where to remove it. */
+export function demoNotice(app) {
+  const entries = log.demoCount();
+  if (!entries && !app.profile.demo) return '';
+  const parts = [];
+  if (entries) parts.push(`${entries} sample ${plural(entries, 'entry', 'entries')}`);
+  if (app.profile.demo) parts.push('scripted practice tries');
+  return `<div class="demo-banner" role="note">
+    <span><strong>Right now, this contains demo data.</strong> ${parts.join(' and ').replace(/^./, (c) => c.toUpperCase())}, not your voice.</span>
+    <button class="link-btn light" data-action="demo-settings">Remove or reset in Settings</button>
+  </div>`;
+}
+
 export function shellView(app) {
   const views = { today, wrapup, practice, progress, settings };
   const route = ROUTES.find((r) => r.id === app.route);
@@ -59,7 +72,7 @@ export function shellView(app) {
       ${sidebar(app)}
       <div class="main-col">
         ${topbar(app, title)}
-        <main class="content route-${app.route}">${views[app.route](app)}</main>
+        <main class="content route-${app.route}">${app.route === 'settings' ? '' : demoNotice(app)}${views[app.route](app)}</main>
       </div>
     </div>`;
 }
@@ -176,7 +189,6 @@ function today(app) {
     .join('');
 
   return `
-    ${app.profile.demo ? `<div class="demo-banner"><span><strong>Demo mode.</strong> Scores in practice are examples, not a measure of your voice.</span><button class="link-btn light" data-action="leave-demo">Set up for real</button></div>` : ''}
     <section class="hero">
       <div class="hero-copy">
         <small>${date}</small>
@@ -402,7 +414,7 @@ function demoCard(app) {
       <strong>${totals.entries} demo ${plural(totals.entries, 'entry', 'entries')}${totals.words ? ` \u00B7 ${totals.words.toLocaleString('en')} words \u00B7 ${totals.fillers} fillers found` : ''}</strong>
       ${chip('clear-sample', 'Remove demo data')}
     </div>` : '';
-  return section('flask', 'Demo data', 'Try every screen without speaking.', `
+  return `<div id="demo-data">${section('flask', 'Demo data', 'Try every screen without speaking.', `
     ${row('Scripted demo tries', 'Sessions play scripted tries instead of listening, so you can see the whole flow with no microphone. Nothing from it is saved.', toggle('toggle-demo', profile.demo, 'Scripted demo tries'))}
     <div class="set-row">
       <div class="set-text"><strong>Demo transcripts</strong><p>Add words without speaking, to fill Progress. Each line becomes a thought from today and is checked for filler words. Everything stays in this browser.</p></div>
@@ -414,7 +426,7 @@ function demoCard(app) {
       </div>
       ${paste}${status}
       ${app.demoNote ? `<p class="set-note">${esc(app.demoNote)}</p>` : ''}
-    </div>`);
+    </div>`)}</div>`;
 }
 
 function settings(app) {

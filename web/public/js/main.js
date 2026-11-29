@@ -436,6 +436,7 @@ root.addEventListener('click', (event) => {
 
     // The shell
     case 'route': app.route = id; return render();
+    case 'demo-settings': app.route = 'settings'; render(); return document.getElementById('demo-data')?.scrollIntoView({ block: 'start' });
     case 'start-daily': return startRunner(app.offer.drills, { isDaily: true });
     case 'practise': {
       const drill = app.practice.find((d) => d.id === id);

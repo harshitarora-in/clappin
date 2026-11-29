@@ -19,6 +19,7 @@ struct TodayView: View {
 
     private var content: some View {
         VStack(alignment: .leading, spacing: 28) {
+            DemoNotice(store: state.sentences)
             hero
             guideCard
             HStack(alignment: .top, spacing: 24) {

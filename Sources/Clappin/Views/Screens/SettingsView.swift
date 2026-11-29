@@ -13,6 +13,7 @@ struct SettingsView: View {
     private var p: Profile { state.profile }
 
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 30) {
                 header
@@ -23,7 +24,7 @@ struct SettingsView: View {
                 coachingSection
                 dictionarySection
                 accountSection
-                DemoDataCard()
+                DemoDataCard().id("demo-data")
                 if AIService.isDeveloper {
                     AISettingsCard(ai: state.ai)
                 }
@@ -34,6 +35,10 @@ struct SettingsView: View {
             .thinScrollbar()
         }
         .onAppear {
+            if state.focusDemoCard {
+                state.focusDemoCard = false
+                DispatchQueue.main.async { withAnimation { proxy.scrollTo("demo-data", anchor: .top) } }
+            }
             recorder.onCapture = { cs in
                 var s = state.profile
                 if cs.keyCode == 63 && cs.modifierOnly { s.shortcut = .fn } else { s.customShortcut = cs; s.shortcut = .custom }
@@ -52,6 +57,7 @@ struct SettingsView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This removes what you said from this Mac. It can't be undone.")
+        }
         }
     }
 
