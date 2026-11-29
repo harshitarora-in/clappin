@@ -133,10 +133,10 @@ struct WrapUpView: View {
                 }
             } else if let err = s.cleanError {
                 Text(err).font(.inter(12)).foregroundStyle(Theme.markInk).fixedSize(horizontal: false, vertical: true)
-            } else if state.ai.hasKey {
+            } else if state.canTidy {
                 Text("Cleaning…").font(.inter(12)).foregroundStyle(Theme.mute)
             } else {
-                Text("Add an OpenRouter key in Settings to clean this up.").font(.inter(12)).foregroundStyle(Theme.mute)
+                Text("Turn on online help in Settings to clean this up.").font(.inter(12)).foregroundStyle(Theme.mute)
             }
             if let issues = s.issues, !issues.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {

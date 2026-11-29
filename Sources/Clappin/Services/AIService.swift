@@ -72,8 +72,9 @@ enum CleanupEngine: String, CaseIterable, Identifiable {
     }
 }
 
-/// Talks to OpenRouter, so any model can be tried by changing one string. Dictation sends the recorded audio
-/// (see transcribeAndClean); the text-only cleanUp sends only text. Nothing is sent without the user's own key.
+/// Talks to OpenRouter with the user's own key, so any model can be tried by changing one string. Dictation sends
+/// the recorded audio (see transcribeAndClean); the text-only cleanUp sends only text. Without a key, nothing goes
+/// to OpenRouter from here. Clappin's online help (see Platform) can tidy the text of a sentence instead.
 @MainActor
 final class AIService: ObservableObject {
     enum TestState: Equatable {

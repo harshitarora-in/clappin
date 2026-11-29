@@ -3,10 +3,12 @@
 import { Capture, MicError, support, holdKey, recognitionProblem, WORD_SECONDS, TALK_SECONDS } from './capture.js';
 import { speak, stopSpeaking } from './speak.js';
 import { loadContent, loadStatus } from './content.js';
-import { profile, daily, log, days, seedSample, importTranscript, parseTranscript, SAMPLE_TRANSCRIPT } from './store.js';
+import { profile, daily, log, days, seedSample, importTranscript, parseTranscript, saidText, SAMPLE_TRANSCRIPT } from './store.js';
 import { dailyDrills, practiceList, sessionOffer, fillerDrill, fixDrill, sayDrill } from './plan.js';
 import { Runner } from './runner.js';
 import { analyze, paceOf } from './delivery.js';
+import { MIN_SENTENCE_WORDS } from './stats.js';
+import { celebrate } from './celebrate.js';
 import { fillersIn, fillerCounts, tokens } from './coach.js';
 import { demoAttempt } from './demo.js';
 import { onboardingView, STEPS, stepIndex, canContinue, ACCENT_SAMPLE } from './onboarding.js';
@@ -34,6 +36,7 @@ const app = {
   ready: false,
   tryit: { text: '', listening: false, note: '' },
   recordingKey: false,
+  wrapTidy: null, // the sentence in the Daily Wrap-up that is being tidied, or failed to be
   pasting: false, // the paste box in Settings > Demo data
   pasted: '',
   demoNote: '',
@@ -302,6 +305,8 @@ function noteAttempt(runner, attempt, take) {
   if (found.length) entry.fillers = Object.fromEntries(fillerCounts(found));
   const pace = f.type === 'delivery' ? paceOf(f.stats) : words >= 12 && seconds >= 5 && ['filler'].includes(drill.type) ? (words / seconds) * 60 : null;
   if (pace) entry.pace = Math.round(pace);
+  // Three words or more count as a sentence for the Daily Wrap-up. A single practice word does not.
+  if (words >= MIN_SENTENCE_WORDS) entry.said = saidText(text);
   log.add(entry);
   if (f.type === 'sound' && f.detail) log.add({ type: 'clarity', word: rep.focus || rep.target, score: f.score });
 }
@@ -393,7 +398,12 @@ root.addEventListener('click', (event) => {
     }
     case 'ob-back': return update({ step: Math.max(0, app.profile.step - 1) }), render();
     case 'ob-edit': return stepTo(target.dataset.step);
-    case 'ob-finish': capture.close(); update({ onboarded: true, demo: false }); app.route = 'today'; return render();
+    case 'ob-finish':
+      capture.close();
+      update({ onboarded: true, demo: false });
+      app.route = 'today';
+      render();
+      return celebrate();
     case 'demo-start':
       update({ name: 'Guest', goals: ['lead', 'accuracy'], onboarded: true, demo: true, step: 0 });
       refreshPlan();
@@ -463,6 +473,12 @@ root.addEventListener('click', (event) => {
       app.demoNote = added ? `Added ${added} ${added === 1 ? 'entry' : 'entries'} from today. See them under Progress.` : 'Nothing to add. Try a longer text.';
       return render(false);
     }
+    case 'wrap-sample': {
+      const added = importTranscript(SAMPLE_TRANSCRIPT);
+      app.demoNote = `Added ${added} sample ${added === 1 ? 'entry' : 'entries'} from today. Remove them any time in Settings.`;
+      return render(false);
+    }
+    case 'wrap-tidy': return tidySentence(target.dataset.at);
     case 'hear': return speak(target.dataset.say, { accent: app.profile.accent, slow: Boolean(target.dataset.slow) });
 
     // In a session
@@ -514,6 +530,31 @@ async function tidyUp() {
     app.tidy = { source: heard, state: 'error', message: 'Could not reach Clappin. Check your connection and try again.' };
   }
   renderSessionAll();
+}
+
+/** Asks the server to tidy one sentence of today's Wrap-up, and keeps the answer with that sentence. */
+async function tidySentence(at) {
+  const entry = log.all().find((e) => e.at === at);
+  if (!entry?.said || app.wrapTidy?.state === 'busy') return;
+  app.wrapTidy = { at, state: 'busy' };
+  render(false);
+  try {
+    const response = await fetch('/api/cleanup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: entry.said }),
+    });
+    const body = await response.json().catch(() => ({}));
+    if (response.ok && body.text) {
+      log.update(at, { cleaned: saidText(body.text) });
+      app.wrapTidy = null;
+    } else {
+      app.wrapTidy = { at, state: 'error', message: body.message || 'Tidying up is not available right now.' };
+    }
+  } catch {
+    app.wrapTidy = { at, state: 'error', message: 'Could not reach Clappin. Check your connection and try again.' };
+  }
+  if (app.route === 'wrapup' && !app.runner) render(false);
 }
 
 root.addEventListener('input', (event) => {

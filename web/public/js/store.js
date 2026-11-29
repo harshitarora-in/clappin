@@ -75,11 +75,19 @@ export const daily = {
  *   clarity  { word, score }                      a scored word
  *   talk     { words, fillers: {um: 2}, pace? }   a talk with its words and fillers
  *   drill    { id, title, kind, passed }          a drill finished
+ * A spoken try of three words or more also keeps `said`, the words themselves, for the Daily Wrap-up.
+ * A tidied version of it is kept as `cleaned`.
  */
 export const log = {
   all: () => read(LOG, []),
   add(entry) {
     write(LOG, [...log.all(), { at: new Date().toISOString(), ...entry }].slice(-600));
+  },
+  /** Changes one entry, found by when it was made. Returns whether it was found. */
+  update(at, change) {
+    let found = false;
+    write(LOG, log.all().map((e) => (e.at === at ? ((found = true), { ...e, ...change }) : e)));
+    return found;
   },
   today() {
     const today = dayKey();
@@ -135,6 +143,9 @@ export function parseTranscript(text, longest = 35) {
   return chunks.filter((chunk) => tokens(chunk).length >= 2);
 }
 
+/** The words of a try, as kept in the log. Trimmed to a sensible length. */
+export const saidText = (text) => String(text || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+
 /** Adds a transcript to the practice log as today's talking, marked as demo data. Returns how many entries it added. */
 export function importTranscript(text, now = new Date()) {
   const chunks = parseTranscript(text).slice(0, 200);
@@ -143,7 +154,7 @@ export function importTranscript(text, now = new Date()) {
     const fillers = Object.fromEntries(fillerCounts(fillersIn(chunk)));
     return {
       at: new Date(now.getTime() - (chunks.length - i) * 20_000).toISOString(),
-      type: 'try', kind: 'talk', words, seconds: Math.max(1, Math.round(words / 2.5)), fillers, demo: true,
+      type: 'try', kind: 'talk', words, seconds: Math.max(1, Math.round(words / 2.5)), fillers, demo: true, said: saidText(chunk),
     };
   });
   write(LOG, [...log.all(), ...entries].sort((a, b) => a.at.localeCompare(b.at)).slice(-600));

@@ -45,6 +45,7 @@ const TYPES = {
   '.webp': 'image/webp',
   '.ttf': 'font/ttf',
   '.svg': 'image/svg+xml',
+  '.wav': 'audio/wav',
   '.ico': 'image/x-icon',
 };
 

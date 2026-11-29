@@ -877,7 +877,7 @@ struct TryItStep: View {
                 } else if let err = s.cleanError {
                     Text(err).font(.inter(12.5)).foregroundStyle(Theme.markInk).multilineTextAlignment(.center)
                 } else {
-                    Text(state.ai.hasKey ? "Cleaning…" : "Add an OpenRouter key in Settings to clean it up.")
+                    Text(state.canTidy ? "Cleaning…" : "Turn on online help in Settings to clean it up.")
                         .font(.inter(13)).foregroundStyle(Theme.mute)
                 }
             }

@@ -32,6 +32,31 @@ export function perDay(entries, now = new Date(), days = DAYS) {
   }));
 }
 
+/** A spoken try this long counts as a sentence in the Daily Wrap-up. A single practice word does not. */
+export const MIN_SENTENCE_WORDS = 3;
+
+/**
+ * The Daily Wrap-up's numbers, from a day's log entries. Only tries that kept their words count, so every number
+ * matches the sentences listed under it.
+ */
+export function dayStats(entries) {
+  const sentences = entries.filter((e) => e.type === 'try' && e.said);
+  const words = sentences.reduce((n, e) => n + (e.words || 0), 0);
+  const seconds = sentences.reduce((n, e) => n + (e.seconds || 0), 0);
+  const fillers = topFillers(sentences);
+  return {
+    sentences,
+    words,
+    seconds,
+    pace: seconds >= 5 && words > 0 ? Math.round((words / seconds) * 60) : null,
+    fillers,
+    fillerTotal: fillers.reduce((n, [, count]) => n + count, 0),
+  };
+}
+
+/** "1:05" for 65 seconds. */
+export const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds % 60)).padStart(2, '0')}`;
+
 /** The fillers used most: [["basically", 13], ...]. */
 export function topFillers(entries) {
   const counts = new Map();

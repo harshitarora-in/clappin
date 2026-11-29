@@ -1,8 +1,9 @@
 import Foundation
 
 /// Pronunciation scoring from Microsoft Azure Speech. Sends one short recording and the text it should be, and gets
-/// back how accurately each word and each sound was said. Used only for pronunciation practice, and only when the
-/// user has an Azure key. The recording is deleted from this Mac once it has been scored.
+/// back how accurately each word and each sound was said. Used only for pronunciation practice, either with a
+/// developer's own Azure key or through Clappin's online helper (see Platform), and only if "Online help" is on.
+/// The recording is deleted from this Mac once it has been scored.
 @MainActor
 enum AzureSpeech {
     struct PhonemeScore: Equatable {
@@ -52,20 +53,27 @@ enum AzureSpeech {
         case badResponse
         /// Azure didn't hear any speech in the recording.
         case noSpeech
+        /// Clappin's online helper (api.clappin.app) wouldn't score it. The code says why, such as `paused`.
+        case platform(String)
     }
 
     /// Phoneme detail is only returned for en-US. Other locales give a blank or partial result.
     static let locale = "en-US"
 
-    // Development: read from .env.local in debug builds, like the OpenRouter key. A release build needs a backend
-    // that holds the key, so the key never ships inside the app.
+    // Development: read from .env.local in debug builds, like the OpenRouter key. A release build never has the key.
+    // It uses Clappin's online helper instead (see Platform), which holds the key.
     static var key: String? { AIService.devEnvValue("AZURE_SPEECH_KEY") }
     static var region: String? { AIService.devEnvValue("AZURE_SPEECH_REGION") }
+    /// A key of this developer's own is set, so Azure is called directly.
     static var isConfigured: Bool { key != nil && region != nil }
 
     /// Scores a 16 kHz mono WAV against the text the speaker was asked to say. Clips must be 30 seconds or less.
-    static func assess(_ wav: URL, reference: String) async throws -> Result {
-        guard let key, let region else { throw Failure.notConfigured }
+    /// With no key of its own, it asks Clappin's online helper, but only when `online` is true.
+    static func assess(_ wav: URL, reference: String, online: Bool = false) async throws -> Result {
+        guard let key, let region else {
+            guard online else { throw Failure.notConfigured }
+            return try await Platform.assess(wav, reference: reference)
+        }
         let config: [String: Any] = [
             "ReferenceText": reference,
             "GradingSystem": "HundredMark",
@@ -156,6 +164,33 @@ enum AzureSpeech {
                       completeness: number(overall, "CompletenessScore"),
                       words: words,
                       prosody: prosody)
+    }
+
+    /// Reads Clappin's online helper's reply, which is already tidied up:
+    /// `{recognized, accuracy, completeness, words: [{word, accuracy, error, phonemes: [{phoneme, accuracy}]}], prosody}`.
+    /// A refusal or "nothing heard" comes back as `{error, message}` and is thrown.
+    static func parsePlatform(_ data: Data) throws -> Result {
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else { throw Failure.badResponse }
+        if let code = root["error"] as? String { throw code == "no_speech" ? Failure.noSpeech : Failure.platform(code) }
+        guard root["words"] is [[String: Any]] else { throw Failure.badResponse }
+        let words: [WordScore] = (root["words"] as? [[String: Any]] ?? []).map { w in
+            let phonemes: [PhonemeScore] = (w["phonemes"] as? [[String: Any]] ?? []).map { p in
+                PhonemeScore(phoneme: p["phoneme"] as? String ?? "", accuracy: number(p, "accuracy"))
+            }
+            return WordScore(word: w["word"] as? String ?? "", accuracy: number(w, "accuracy"),
+                             error: w["error"] as? String ?? "None", phonemes: phonemes)
+        }
+        var prosody: Prosody?
+        if let p = root["prosody"] as? [String: Any], p["score"] is NSNumber {
+            prosody = Prosody(score: number(p, "score"),
+                              monotone: (p["monotone"] as? Bool) ?? false,
+                              unexpectedBreaks: p["unexpectedBreaks"] as? [String] ?? [],
+                              missingBreaks: p["missingBreaks"] as? [String] ?? [])
+        }
+        return Result(recognized: root["recognized"] as? String ?? "",
+                      accuracy: number(root, "accuracy"),
+                      completeness: number(root, "completeness"),
+                      words: words, prosody: prosody)
     }
 
     private static func number(_ dict: [String: Any], _ key: String) -> Double {

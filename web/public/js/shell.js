@@ -2,7 +2,8 @@
 
 import { GOALS, goalById, detail } from './plan.js';
 import { ACCENTS } from './speak.js';
-import { perDay, topFillers, whatToWork, streak } from './stats.js';
+import { perDay, topFillers, whatToWork, streak, dayStats, clock } from './stats.js';
+import { segments } from './coach.js';
 import * as charts from './charts.js';
 import { esc, img, icon, wordmark, shortcutKeycap, MAC_DOWNLOAD_URL, REPO_URL, plural } from './ui.js';
 import { SHORTCUTS } from './shortcuts.js';
@@ -10,6 +11,7 @@ import { log, daily, demoTotals, parseTranscript, practisedDays } from './store.
 
 export const ROUTES = [
   { id: 'today', label: 'Today', icon: 'icon-daily-plan' },
+  { id: 'wrapup', label: 'Wrap-up', title: 'Daily Wrap-up', icon: 'icon-feedback' },
   { id: 'practice', label: 'Practice', icon: 'icon-practice' },
   { id: 'progress', label: 'Progress', icon: 'icon-progress' },
   { id: 'settings', label: 'Settings', icon: 'icon-settings' },
@@ -49,8 +51,9 @@ function topbar(app, title) {
 }
 
 export function shellView(app) {
-  const views = { today, practice, progress, settings };
-  const title = ROUTES.find((r) => r.id === app.route).label;
+  const views = { today, wrapup, practice, progress, settings };
+  const route = ROUTES.find((r) => r.id === app.route);
+  const title = route.title || route.label;
   return `
     <div class="shell">
       ${sidebar(app)}
@@ -201,6 +204,77 @@ function today(app) {
       </section>
     </div>
     ${macCard()}`;
+}
+
+// ---- Daily Wrap-up -----------------------------------------------------------------------------------------------
+// Today's spoken sentences, counted and shown, like the Mac app's. Every number comes from the sentences listed.
+
+/** The tidy-up control under one sentence: its saved result, or a button, or what is happening. */
+function sentenceTidy(app, entry) {
+  if (entry.cleaned) return `<p class="said-clean"><span class="said-tick">${icon.check}</span><b>${esc(entry.cleaned)}</b></p>`;
+  if (!app.status.cleanup) return '';
+  const now = app.wrapTidy?.at === entry.at ? app.wrapTidy : null;
+  if (now?.state === 'busy') return '<p class="said-note">Tidying up\u2026</p>';
+  const error = now?.state === 'error' ? `<p class="said-note warn">${esc(now.message)}</p>` : '';
+  return `${error}<button class="chip-btn" data-action="wrap-tidy" data-at="${esc(entry.at)}">${now ? 'Try again' : 'Tidy up'}</button>`;
+}
+
+function sentenceRow(app, entry) {
+  const text = segments(entry.said).map((s) => (s.filler ? `<mark>${esc(s.text)}</mark>` : esc(s.text))).join('');
+  const time = new Date(entry.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
+  return `
+    <article class="said">
+      <p class="said-text">${text}</p>
+      ${sentenceTidy(app, entry)}
+      <small class="said-meta">${time}${entry.demo ? ' \u00B7 <span class="tag">Demo</span>' : ''}</small>
+    </article>`;
+}
+
+function wrapup(app) {
+  const stats = dayStats(log.today());
+  const date = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  const has = stats.sentences.length > 0;
+  const cta = app.offer.kind === 'done' ? '' : `<button class="btn primary" data-action="start-daily">${esc(app.offer.button)}</button>`;
+  const head = `
+    <div class="page-head">
+      <small class="eyebrow">${date}</small>
+      <h2>Daily Wrap-up</h2>
+      <p>${has ? 'Your day in words. Fillers and slips from what you actually said.' : 'Nothing captured yet today. Hold your shortcut in a session and say something.'}</p>
+      ${cta ? `<div class="wrap-cta">${cta}</div>` : ''}
+    </div>`;
+
+  if (!has) {
+    return `
+      ${head}
+      <section class="panel empty">
+        ${img('clapp-listening', { width: 120 })}
+        <div>
+          <h3>No sentences yet</h3>
+          <p>Hold ${esc(app.profile.shortcut.label)} in a session and speak. Your wrap-up fills in here. Want to see it first?</p>
+          <button class="btn primary" data-action="wrap-sample">Show a sample day</button>
+        </div>
+      </section>`;
+  }
+
+  const stat = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
+  const top = stats.fillers[0]?.[1] || 1;
+  const fillers = stats.fillers.length
+    ? `<ul class="hbars">${stats.fillers.slice(0, 8).map(([word, n], i) => `<li><span class="hb-word">\u201C${esc(word)}\u201D</span><span class="hb-track"><span class="hb-fill ${i === 0 ? 'top' : ''}" style="width:${(n / top) * 100}%"></span></span><span class="hb-n">${n}\u00D7</span></li>`).join('')}</ul>`
+    : '<p class="muted">None caught today. Clappin flags English fillers.</p>';
+
+  return `
+    ${head}
+    <section class="panel wrap-stats" aria-label="Today in numbers">
+      ${stat(stats.sentences.length, plural(stats.sentences.length, 'Sentence'))}
+      ${stat(stats.words, 'Words')}
+      ${stat(stats.seconds ? clock(stats.seconds) : '\u2014', 'Time spoken')}
+      ${stat(stats.pace ?? '\u2014', 'Words a minute')}
+      ${stat(stats.fillerTotal, 'Fillers')}
+    </section>
+    <div class="wrap-cols">
+      <section class="panel"><small class="eyebrow">Filler words today</small>${fillers}</section>
+      <section class="panel"><small class="eyebrow">What you said</small><div class="said-list">${stats.sentences.map((e) => sentenceRow(app, e)).join('')}</div></section>
+    </div>`;
 }
 
 // ---- Practice ----------------------------------------------------------------------------------------------------
@@ -376,7 +450,7 @@ function settings(app) {
 
       ${section('shield', 'Privacy', 'What leaves this browser, and what stays.', `
         ${row('Your voice', 'While you hold the shortcut, the recording becomes one short clip, is checked and thrown away. Nothing is stored.', state('Never saved'))}
-        ${row('Your practice history', `Saved only in this browser. ${saved.toLocaleString('en')} ${plural(saved, 'entry', 'entries')} saved so far.`, chip('delete-log', 'Delete all\u2026', saved ? '' : 'disabled'))}
+        ${row('Your practice history', `Saved only in this browser, including the words you said, for your Daily Wrap-up. ${saved.toLocaleString('en')} ${plural(saved, 'entry', 'entries')} saved so far.`, chip('delete-log', 'Delete all\u2026', saved ? '' : 'disabled'))}
         ${row('Sound check', app.status.soundCheck ? 'A practice word is sent to a speech service to be scored sound by sound, then dropped.' : 'The key is not set on this server, so words are checked from what your browser heard. Nothing extra is sent.', app.status.soundCheck ? state('On') : state('Key not set', 'mute'))}`)}
 
       ${section('sparkle', 'Coaching', 'How practice sounds.', `

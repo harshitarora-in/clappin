@@ -172,8 +172,16 @@ struct SettingsView: View {
 
     private var privacySection: some View {
         section("shield", "Privacy", "What leaves your Mac, and what stays.") {
-            row("Your voice", "While you hold the shortcut, your recording goes to a cloud model to be transcribed and cleaned. It is deleted from this Mac right after. Clappin keeps only the text.") {
+            row("Your voice",
+                state.ai.hasKey
+                    ? "While you hold the shortcut, your recording goes to a cloud model, with your key, to be transcribed and cleaned. It is deleted from this Mac right after. Clappin keeps only the text."
+                    : "While you hold the shortcut, your words are written down on this Mac. The recording never leaves it, and is deleted right after. Clappin keeps only the text.") {
                 Text("Never saved").font(.inter(12.5, .semibold)).foregroundStyle(Theme.primary)
+            }
+            Divider()
+            row("Online help",
+                "Lets Clappin score pronunciation sound by sound and tidy your sentences without a key of your own. It sends a practice recording to the sound check, and the text of a sentence (never a recording) to the tidy-up. Needs internet, and has a daily limit.") {
+                Toggle("", isOn: $state.profile.onlineHelp).labelsHidden().toggleStyle(.switch).tint(Theme.primary)
             }
             Divider()
             row("Your sentences", "Saved only on this Mac. \(state.sentences.items.count.formatted()) saved so far.") {
@@ -184,17 +192,20 @@ struct SettingsView: View {
             row("Pronunciation practice",
                 (AzureSpeech.isConfigured
                     ? "Your recording of a practice word or sentence is sent to Microsoft Azure to be scored, then deleted from this Mac. Everyday dictation is never sent there."
-                    : "Scored on this Mac from the sound of your voice. Nothing is sent anywhere.")
+                    : state.profile.onlineHelp
+                        ? "Your recording of a practice word or sentence is sent to Clappin's online sound check (Microsoft Azure) to be scored sound by sound, then deleted from this Mac. Everyday dictation is never sent there."
+                        : "Scored on this Mac from the sound of your voice. Nothing is sent anywhere.")
                 + (state.azureNote.map { " Last try: " + $0 } ?? "")) {
-                Text(AzureSpeech.isConfigured ? "Azure" : "On this Mac")
+                Text(AzureSpeech.isConfigured ? "Azure" : state.profile.onlineHelp ? "Online" : "On this Mac")
                     .font(.inter(12.5, .semibold)).foregroundStyle(Theme.primary)
             }
             Divider()
             row("AI cleanup",
                 state.ai.hasKey ? "On. Each sentence's recording is sent to OpenRouter, with your key, to write it down and tidy it."
-                                : "Off. Nothing is sent to OpenRouter.") {
-                Text(state.ai.hasKey ? "On" : "Off")
-                    .font(.inter(12.5, .semibold)).foregroundStyle(state.ai.hasKey ? Theme.primary : Theme.mute)
+                : state.profile.onlineHelp ? "On. The text of each sentence, never the recording, is sent to Clappin's online tidy-up to clean it. No key needed."
+                : "Off. Nothing is sent to OpenRouter.") {
+                Text(state.canTidy ? "On" : "Off")
+                    .font(.inter(12.5, .semibold)).foregroundStyle(state.canTidy ? Theme.primary : Theme.mute)
             }
         }
     }

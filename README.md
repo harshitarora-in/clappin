@@ -30,7 +30,9 @@ That is all. **No keys and no `.env` file are needed.** The main screen loads st
 3. **Settings → Demo data** adds sample progress, a transcript from a file or pasted text, and a switch for scripted demo tries, so every screen can be filled without speaking.
 4. A session is a few drills, each with a short lesson, a few tries and a recap, then a summary. Today picks them from your goals.
 
-The web app has the same screens as the Mac app: onboarding, **Today**, **Practice**, **Progress** and **Settings**, with the same look and the same session rules (a score of 75 passes, two misses show the answer).
+The web app has the same screens as the Mac app: onboarding, **Today**, **Daily Wrap-up**, **Practice**, **Progress** and **Settings**, with the same look and the same session rules (a score of 75 passes, two misses show the answer). Finishing onboarding plays the same clap celebration as the Mac app.
+
+The **Daily Wrap-up** is built from the sentences you speak in sessions today (three words or more): how many, how many words, time spoken, words a minute, your fillers with the words marked, and a **Tidy up** button on each sentence. The words are kept in this browser only, and "Delete all" in Settings removes them.
 
 ### The paid features (no setup for you)
 
@@ -47,7 +49,7 @@ Two features use paid services: the **sound-by-sound check** on the "say it" dri
 - **Browser:** Chrome or Edge work best. Safari and Firefox can run the demo and typed answers, but cannot listen for live practice.
 - **Hold to talk:** hold **Right ⌘** (the Windows key on a PC), Right ⌥, or a key you choose in setup. Let go to finish. The key only works while the Clappin tab is in front, because a web page cannot listen for keys in the background. The Mac app does that.
 - **Talk drills:** the fillers and "how you sound" drills are hold-to-talk too, up to a minute. If the microphone is not available you can type instead.
-- **Privacy:** audio is recorded only while you hold the key. It becomes one short clip. If the sound check is on, that clip is sent to the Clappin platform for scoring and is not kept. The tidy-up step sends only the text of what you said, never audio. Your name, goals and progress stay in this browser's local storage. Chrome's built-in speech recognition may send audio to Google to write down what it heard; that is a browser feature, not something Clappin controls.
+- **Privacy:** audio is recorded only while you hold the key. It becomes one short clip. If the sound check is on, that clip is sent to the Clappin platform for scoring and is not kept. The tidy-up step sends only the text of what you said, never audio. Your name, goals, progress and the words of the sentences you said stay in this browser's local storage. Chrome's built-in speech recognition may send audio to Google to write down what it heard; that is a browser feature, not something Clappin controls.
 
 ## The Mac app
 
@@ -57,7 +59,12 @@ The native app has everything above, plus the global Right ⌘ dictation, progre
 ./scripts/build_app.sh     # builds build/Clappin.app (macOS 14+, Swift 5.10+)
 ```
 
-**Privacy (Mac):** the Mac app only sends anything to OpenRouter when you add your own OpenRouter key. Then each dictated clip is sent to OpenRouter as audio, which writes it down and cleans it up, and the text comes back. Without a key, nothing is sent. The key is stored in your Keychain, never in the app or this repository.
+**Online help (Mac):** with no key of your own, the Mac app uses the same Clappin platform as the web app, so the sound-by-sound check and the tidy-up work out of the box. **Settings → Privacy → Online help** turns it off, and then everything stays on your Mac.
+
+- **Sound check:** a practice word or sentence recording is sent to `api.clappin.app`, scored by Azure, and deleted from your Mac. Everyday dictation is never sent there. If the platform can't be reached or is paused, the app scores on your Mac instead.
+- **Tidy-up:** the text of a dictated sentence (never the recording) is sent to be cleaned. Each Mac is also capped at 150 sound checks and 100 tidy-ups a day, so one Mac can't use up the shared allowance.
+
+**Privacy (Mac):** if you add your own OpenRouter key, each dictated clip is sent to OpenRouter as audio, which writes it down and cleans it up, and the text comes back. Your key is stored in your Keychain, never in the app or this repository. With online help off and no key, nothing leaves your Mac. Release builds never contain a key: only a developer build made on the developer's own Mac reads one from `.env.local`.
 
 Downloads are on the [releases page](https://github.com/harshitarora-in/clappin/releases/latest). Early builds are not notarised, so macOS may say it "can't check it for malicious software". Open **System Settings → Privacy & Security** and choose **Open Anyway**.
 
@@ -97,4 +104,4 @@ They cover the Azure response parser, the limits, WAV validation, the server wit
 
 ## What differs from the Mac app
 
-The browser cannot do these, so they are Mac-only: dictating into any app, the always-on menu-bar pill, the evening wrap-up built from your own sentences, and the word-by-word loudness and pitch analysis that tells you which words to push. The web version practises from a built-in set of lessons, words and vocabulary instead, and its delivery drill covers pace, pauses, pitch and sentence endings.
+The browser cannot do these, so they are Mac-only: dictating into any app, the always-on menu-bar pill, reminders, a personal dictionary, and the analysis of the recording that tells you which syllable of a word, and which words of a sentence, you stressed. (The web does score rhythm and pitch for a sentence through the sound check, and shows where a word's stress should fall. The web wrap-up is built from what you say in sessions, because the browser can't listen in other apps.) The web version practises from a built-in set of lessons, words and vocabulary instead, and its delivery drill covers pace, pauses, pitch and sentence endings.

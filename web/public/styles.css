@@ -579,3 +579,30 @@ em { font-style: normal; color: var(--mark); }
 .guide-steps li.next .guide-dot { background: var(--mark); color: #fff; }
 .guide-steps li.done .guide-dot { background: var(--primary, #2f7a58); color: #fff; }
 .guide-tip { margin: 14px 0 0; font-size: 13.5px; color: var(--mute); }
+
+/* Daily Wrap-up */
+.wrap-cta { margin-top: 14px; }
+.wrap-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 22px; padding: 22px 28px; }
+.wrap-stats b { display: block; font: 800 32px var(--display); color: var(--deep); }
+.wrap-stats span { color: var(--mute); font-size: 13.5px; }
+.wrap-cols { display: grid; grid-template-columns: 340px 1fr; gap: 22px; align-items: start; }
+.wrap-cols .hbars li { grid-template-columns: 96px 1fr 30px; }
+.said-list { display: grid; gap: 10px; margin-top: 14px; }
+.said { background: var(--side); border-radius: 16px; padding: 14px 16px; display: grid; gap: 8px; justify-items: start; }
+.said-text { margin: 0; font-size: 14.5px; color: var(--ink); }
+.said-clean { margin: 0; display: flex; align-items: flex-start; gap: 8px; font-size: 14.5px; color: var(--deep); }
+.said-tick { color: var(--primary); display: inline-flex; margin-top: 3px; }
+.said-note { margin: 0; font-size: 12.5px; color: var(--mute); }
+.said-note.warn { color: var(--mark-ink); }
+.said-meta { color: var(--mute); font-size: 12px; display: flex; align-items: center; gap: 6px; }
+.said-meta .tag { padding: 2px 9px; font-size: 9.5px; }
+
+/* The clap celebration after onboarding */
+.clap-fx { position: fixed; inset: 0; z-index: 1000; pointer-events: none; overflow: hidden; }
+.clap-dim { position: absolute; inset: 0; background: var(--deep); opacity: 0; }
+.clap-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; opacity: 0; }
+.clap-hand { font-size: 150px; line-height: 1; display: block; }
+.clap-center b { font: 700 26px var(--display); color: var(--cream); text-align: center; padding: 0 20px; }
+.clap-spark { position: absolute; left: 0; top: 0; line-height: 1; opacity: 0; will-change: transform, opacity; }
+@media (max-width: 860px) { .wrap-stats { grid-template-columns: repeat(3, 1fr); } .wrap-cols { grid-template-columns: 1fr; } }
+@media (max-width: 460px) { .wrap-stats { grid-template-columns: repeat(2, 1fr); } .clap-hand { font-size: 110px; } }

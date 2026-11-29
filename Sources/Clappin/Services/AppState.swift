@@ -299,6 +299,17 @@ final class AppState: ObservableObject {
                 } catch {
                     self.sentences.setError(id, error.localizedDescription)
                 }
+            } else if self.profile.onlineHelp {
+                // No key of the user's own: Clappin's online helper tidies the text. It never sees the recording.
+                do {
+                    let clean = try await Platform.cleanUp(heard, timeout: target == nil ? 15 : 8)
+                    if !clean.isEmpty {
+                        output = PersonalDictionary.correct(clean, personal: words)
+                        self.sentences.setCleaned(id, output)
+                    }
+                } catch {
+                    self.sentences.setError(id, error.localizedDescription)
+                }
             }
             if let released {
                 self.sentences.setRun(id, engine: self.ai.engine.rawValue, latency: Date().timeIntervalSince(released),
@@ -407,6 +418,9 @@ final class AppState: ObservableObject {
     /// Why Azure didn't score the last try, in plain words. Nil when it worked or wasn't set up.
     @Published var azureNote: String?
 
+    /// A sentence can be tidied: with the user's own OpenRouter key, or through Clappin's online helper.
+    var canTidy: Bool { ai.hasKey || profile.onlineHelp }
+
     static func azureMessage(_ error: Error) -> String? {
         switch error as? AzureSpeech.Failure {
         case .notConfigured?: return nil
@@ -416,6 +430,8 @@ final class AppState: ObservableObject {
         case .http(let code)? where code == 429:
             return "The sound check's free quota for this month is used up, or the service is busy (429)."
         case .http(let code)?: return "The sound check returned an error (\(code)). Using the on-device check."
+        case .platform(let code)?:
+            return Platform.friendly(code, fallback: "Couldn't reach the sound check.") + " Using the on-device check."
         case .badResponse?, nil: return "Couldn't reach the sound check. Using the on-device check."
         }
     }
@@ -447,10 +463,11 @@ final class AppState: ObservableObject {
                 timed.count >= 3 ? EmphasisAnalyzer.analyze(url: audio, words: timed) : nil
             }.value
             var pronunciation: AzureSpeech.Result?
-            if !AzureSpeech.isConfigured { AzureSpeech.log("not configured: the key or region is missing from dev.env") }
-            if AzureSpeech.isConfigured {
+            let online = self.profile.onlineHelp
+            if !AzureSpeech.isConfigured && !online { AzureSpeech.log("not configured: no key in dev.env, and online help is off") }
+            if AzureSpeech.isConfigured || online {
                 do {
-                    let result = try await AzureSpeech.assess(audio, reference: reference)
+                    let result = try await AzureSpeech.assess(audio, reference: reference, online: online)
                     pronunciation = result
                     let scored = result.words.map { w in
                         "\(w.word) \(Int(w.accuracy)) \(w.error) [" + w.phonemes.map { "\($0.phoneme):\(Int($0.accuracy))" }.joined(separator: " ") + "]"
