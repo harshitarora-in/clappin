@@ -64,6 +64,9 @@ function overview(app) {
     <button class="btn primary big wide-btn" data-action="runner-start">Start</button>`;
 }
 
+/** The same quiet "skip" action on every drill page: beside the main button, never under it. */
+const skipButton = () => `<button class="skip-btn" data-action="skip-drill" aria-label="Skip this drill">${icon.skip}<span>Skip drill</span></button>`;
+
 // ---- Lessons -----------------------------------------------------------------------------------------------------
 
 const exampleRow = (wrong, right) => `
@@ -72,7 +75,7 @@ const exampleRow = (wrong, right) => `
 function lesson(app) {
   const r = app.runner;
   const { drill } = r;
-  const skip = '<button class="link-btn" data-action="skip-drill">Skip this drill</button>';
+  const skip = skipButton();
   const go = '<button class="btn primary big" data-action="runner-next">Got it, let me try</button>';
   let body;
 
@@ -115,7 +118,7 @@ function lesson(app) {
         <div class="remember"><small>Measured in your browser</small><p>Only the shape of your voice is measured. Nothing is uploaded or kept.</p></div>
       </section>`;
   }
-  return `${head(app, `${esc(drill.kindLabel).toUpperCase()} \u00B7 LESSON`)}${body}<div class="btn-row">${go}</div>${skip}`;
+  return `${head(app, `${esc(drill.kindLabel).toUpperCase()} \u00B7 LESSON`)}${body}<div class="btn-row">${go}${skip}</div>`;
 }
 
 // ---- Other ways to say it ----------------------------------------------------------------------------------------
@@ -322,7 +325,7 @@ export function captureHtml(app) {
   return `
     <div class="act-row">${action}</div>${triesLine}${app.holdNote ? `<p class="note">${esc(app.holdNote)}</p>` : ''}${typed}
     <div class="nav-row">
-      <button class="chip-btn big" data-action="skip-drill">Skip drill</button>
+      ${skipButton()}
       <button class="btn primary big" data-action="runner-next" ${r.canAdvance ? '' : 'disabled'}>${nextLabel}</button>
     </div>
     ${r.canAdvance ? '' : '<p class="hint">Next opens when you get this one, or after the answer is shown. You can also skip the drill.</p>'}`;

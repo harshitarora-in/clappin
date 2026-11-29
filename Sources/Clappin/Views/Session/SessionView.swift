@@ -168,10 +168,12 @@ struct SessionView: View {
                 .padding(20).frame(maxWidth: .infinity, alignment: .leading)
                 .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(Theme.panel))
             }
-            Button("Got it, let me try") { runner.next() }
-                .buttonStyle(.pill(.primary, minWidth: 200))
-                .disabled(loading)
-            skipButton
+            HStack(spacing: 12) {
+                Button("Got it, let me try") { runner.next() }
+                    .buttonStyle(.pill(.primary, minWidth: 200))
+                    .disabled(loading)
+                skipButton
+            }
         }
     }
 
@@ -181,9 +183,11 @@ struct SessionView: View {
             coachLine("You said \u{201C}\(word)\u{201D} \(times) \(times == 1 ? "time" : "times") in \(words.formatted()) words. That is the filler you use most.")
             ideaCard(lesson)
             examplesCard(lesson.examples)
-            Button("Got it, let me try") { runner.next() }
-                .buttonStyle(.pill(.primary, minWidth: 200))
-            skipButton
+            HStack(spacing: 12) {
+                Button("Got it, let me try") { runner.next() }
+                    .buttonStyle(.pill(.primary, minWidth: 200))
+                skipButton
+            }
         }
     }
 
@@ -194,9 +198,11 @@ struct SessionView: View {
                       ? "You said this \(uses) \(uses == 1 ? "time" : "times"), and Clappin wasn't sure of it \(unclear) of those. Listen first, then say it."
                       : "You said this \(uses) \(uses == 1 ? "time" : "times"). It is a word many people say a little off. Listen first, then say it.")
             if let sound { soundCard(sound) }
-            Button("Got it, let me try") { runner.next() }
-                .buttonStyle(.pill(.primary, minWidth: 200))
-            skipButton
+            HStack(spacing: 12) {
+                Button("Got it, let me try") { runner.next() }
+                    .buttonStyle(.pill(.primary, minWidth: 200))
+                skipButton
+            }
         }
     }
 
@@ -344,8 +350,8 @@ struct SessionView: View {
             if runner.needsRetry { retryFooter }
             if runner.canImprove { improveFooter }
             HStack(spacing: 12) {
-                Button("Skip drill") { state.player.stop(); runner.skip() }
-                    .buttonStyle(.pill(.chip))
+                SkipDrillButton { state.player.stop(); runner.skip() }
+                    .padding(.leading, -14)   // the icon lines up with the content above
                 if case .delivery = drill, runner.repDone {
                     Button("Try again") { runner.retry() }.buttonStyle(.pill(.chip))
                 }
@@ -959,9 +965,11 @@ struct SessionView: View {
             .padding(22).frame(maxWidth: .infinity, alignment: .leading)
             .card(padding: 0)
             if let entry { swapsCard(entry) }
-            Button("Got it, let me try") { runner.next() }
-                .buttonStyle(.pill(.primary, minWidth: 200))
-            skipButton
+            HStack(spacing: 12) {
+                Button("Got it, let me try") { runner.next() }
+                    .buttonStyle(.pill(.primary, minWidth: 200))
+                skipButton
+            }
         }
     }
 
@@ -1041,9 +1049,11 @@ struct SessionView: View {
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.peach))
-            Button("Got it, let me try") { runner.next() }
-                .buttonStyle(.pill(.primary, minWidth: 200))
-            skipButton
+            HStack(spacing: 12) {
+                Button("Got it, let me try") { runner.next() }
+                    .buttonStyle(.pill(.primary, minWidth: 200))
+                skipButton
+            }
         }
     }
 
@@ -1084,10 +1094,9 @@ struct SessionView: View {
 
     // MARK: Pieces
 
+    /// Beside the main button on every lesson page, so it is never lost under it.
     private var skipButton: some View {
-        Button("Skip this drill") { runner.skip() }
-            .buttonStyle(.plain)
-            .font(.inter(13, .semibold)).foregroundStyle(Theme.mute)
+        SkipDrillButton { state.player.stop(); runner.skip() }
     }
 
     private func label(_ text: String, tint: Color) -> some View {
@@ -1204,5 +1213,28 @@ struct DeliveryChart: View {
         }
         .padding(14)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.side.opacity(0.7)))
+    }
+}
+
+
+/// "Skip drill": a quiet action that reads as optional next to the main button, with a comfortable target and a hover state.
+struct SkipDrillButton: View {
+    var action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "forward.end.fill").font(.system(size: 11, weight: .bold))
+                Text("Skip drill").font(.inter(14, .semibold))
+            }
+            .foregroundStyle(hovering ? Theme.deep : Theme.mute)
+            .padding(.horizontal, 14).frame(minHeight: 40)
+            .background(Capsule().fill(Theme.deep.opacity(hovering ? 0.08 : 0)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .accessibilityLabel("Skip this drill")
     }
 }

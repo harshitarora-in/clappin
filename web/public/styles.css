@@ -52,7 +52,7 @@ em { font-style: normal; color: var(--mark); }
 .btn.ghost-btn:hover { background: rgba(15, 59, 46, 0.06); }
 .btn.big { padding: 16px 30px; font-size: 16px; min-width: 150px; }
 .btn.wide-btn { min-width: 180px; }
-.btn:focus-visible, .chip-btn:focus-visible, .link-btn:focus-visible, .seg:focus-visible, .nav:focus-visible, .goal:focus-visible, .short:focus-visible, .accent:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.btn:focus-visible, .chip-btn:focus-visible, .skip-btn:focus-visible, .link-btn:focus-visible, .seg:focus-visible, .nav:focus-visible, .goal:focus-visible, .short:focus-visible, .accent:focus-visible, summary:focus-visible, input:focus-visible, textarea:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
 .chip-btn { font: 700 13px "Inter", sans-serif; display: inline-flex; align-items: center; gap: 7px; background: #F1E7D6; color: var(--deep); border: 0; border-radius: 999px; padding: 8px 15px; cursor: pointer; box-shadow: 0 4px 12px rgba(15, 59, 46, 0.08); }
 .chip-btn:hover { background: #ead9bf; }
 .chip-btn.big { padding: 11px 20px; font-size: 14px; }
@@ -435,7 +435,11 @@ em { font-style: normal; color: var(--mark); }
 .overview-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .overview-list li { display: flex; align-items: center; gap: 14px; }
 .overview-list b { font: 700 16px var(--display); color: var(--deep); }
-.btn-row { display: flex; flex-wrap: wrap; gap: 12px; margin: 6px 0 12px; }
+.btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 6px 0 12px; }
+.skip-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: var(--mute); font: 600 14px "Inter", sans-serif; cursor: pointer; transition: background 0.15s, color 0.15s; }
+.skip-btn:hover { background: rgba(15, 59, 46, 0.08); color: var(--deep); }
+.skip-btn svg { flex: none; }
+.nav-row .skip-btn { margin-left: -16px; } /* the icon lines up with the content above, the hover pill reaches past it */
 .ex { padding: 4px 0 10px; }
 .ex p { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
 .ex i { display: grid; place-items: center; width: 16px; height: 16px; flex: none; }

@@ -18,6 +18,7 @@ export const icon = {
   check: svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>', 14, 'stroke-width="3"'),
   cross: svg('<path d="M6 6l12 12M18 6L6 18"/>', 14, 'stroke-width="3"'),
   retry: svg('<path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 4v5h5"/>', 18),
+  skip: svg('<path d="M5 5l9 7-9 7z"/><path d="M18 5v14"/>', 15),
   plus: svg('<path d="M12 5v14M5 12h14"/>', 16),
   arrow: svg('<path d="M5 12h14M13 6l6 6-6 6"/>', 14),
   keyboard: svg('<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7 14h10"/>', 18),
