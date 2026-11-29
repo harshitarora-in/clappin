@@ -16,6 +16,23 @@ export const MIN_SECONDS = 0.4;
 export const WORD_SECONDS = 28;
 export const TALK_SECONDS = 60;
 
+/** Why the browser could not write down what was said, in plain words. Null when it was only quiet. */
+export function recognitionProblem(code) {
+  switch (code) {
+    case 'not-allowed':
+    case 'service-not-allowed':
+      return 'This browser blocked speech recognition. Allow the microphone for this site, or use Chrome.';
+    case 'network':
+      return 'Speech recognition needs an internet connection, and could not reach its service. Check your connection and try again.';
+    case 'audio-capture':
+      return 'No microphone was found. Plug one in or check which input your computer is using.';
+    case 'language-not-supported':
+      return 'This browser does not support speech recognition for this language.';
+    default:
+      return code ? 'Speech recognition stopped unexpectedly. Try again, or use Chrome.' : null;
+  }
+}
+
 export class MicError extends Error {
   constructor(code, message) {
     super(message);
@@ -24,9 +41,16 @@ export class MicError extends Error {
 }
 
 export class Capture {
-  constructor({ onLimit = () => {}, onText = () => {} } = {}) {
+  constructor({ onLimit = () => {}, onText = () => {}, onReady = () => {} } = {}) {
     this.onLimit = onLimit;
     this.onText = onText;
+    this.onReady = onReady;
+    this.active = false;
+    this.ready = false;
+    this.error = null;
+    this.committed = '';
+    this.restarts = 0;
+    this.readyTimer = 0;
     this.stream = null;
     this.recorder = null;
     this.recognition = null;
@@ -63,8 +87,24 @@ export class Capture {
     this.recorder.ondataavailable = (event) => event.data.size && this.chunks.push(event.data);
     this.recorder.start();
     this.startedAt = performance.now();
+    this.active = true;
+    this.ready = false;
+    this.error = null;
+    this.committed = '';
+    this.restarts = 0;
     this.#listen();
+    // Speech recognition takes a moment to start listening. Say "Listening" only once it has, so the first word isn't
+    // lost. If this browser never says it has started, don't leave the person waiting.
+    if (!Recognition) this.#markReady();
+    else this.readyTimer = setTimeout(() => this.#markReady(), 2000);
     this.limitTimer = setTimeout(() => this.onLimit(), maxSeconds * 1000);
+  }
+
+  #markReady() {
+    clearTimeout(this.readyTimer);
+    if (this.ready) return;
+    this.ready = true;
+    this.onReady();
   }
 
   #listen() {
@@ -73,14 +113,30 @@ export class Capture {
     recognition.lang = 'en-IN'; // understands Indian English well, and still writes ordinary English words
     recognition.continuous = true;
     recognition.interimResults = true;
+    recognition.onstart = () => this.#markReady();
     recognition.onresult = (event) => {
       let text = '';
       for (let i = 0; i < event.results.length; i++) text += `${event.results[i][0].transcript} `;
-      this.transcript = text.trim();
+      this.transcript = [this.committed, text.trim()].filter(Boolean).join(' ');
       this.onText(this.transcript);
     };
-    recognition.onerror = () => {};
-    this.ended = new Promise((resolve) => (recognition.onend = resolve));
+    // Silence is normal. Anything else (blocked, no network, no microphone) is kept, so the person is told why.
+    recognition.onerror = (event) => {
+      const code = event?.error;
+      if (code && code !== 'no-speech' && code !== 'aborted') this.error = code;
+    };
+    this.ended = new Promise((resolve) => {
+      recognition.onend = () => {
+        resolve();
+        // The browser stops listening after a few seconds of silence, and after about a minute. If the speaker is still
+        // holding, start again and carry on from the words already heard.
+        if (this.active && !this.error && recognition === this.recognition && this.restarts < 10) {
+          this.restarts++;
+          this.committed = this.transcript;
+          this.#listen();
+        }
+      };
+    });
     this.recognition = recognition;
     try {
       recognition.start();
@@ -91,17 +147,19 @@ export class Capture {
 
   /** Finishes the try. Resolves to { transcript, wav, samples, seconds, tooShort }. */
   async stop() {
+    this.active = false;
     clearTimeout(this.limitTimer);
+    clearTimeout(this.readyTimer);
     const seconds = (performance.now() - this.startedAt) / 1000;
     const recorder = this.recorder;
     const stopped = new Promise((resolve) => (recorder.onstop = resolve));
     recorder.stop();
-    this.recognition?.stop();
+    try { this.recognition?.stop(); } catch { /* already stopped */ }
     // Recognition can take a moment to hand back its last words.
     await Promise.race([this.ended ?? Promise.resolve(), new Promise((resolve) => setTimeout(resolve, 1500))]);
     await stopped;
 
-    if (seconds < MIN_SECONDS) return { transcript: '', wav: null, samples: null, seconds, tooShort: true };
+    if (seconds < MIN_SECONDS) return { transcript: '', wav: null, samples: null, seconds, tooShort: true, error: this.error };
     let samples = null;
     let wav = null;
     try {
@@ -110,11 +168,13 @@ export class Capture {
     } catch {
       // The browser's recording could not be decoded. The transcript still works.
     }
-    return { transcript: this.transcript, wav, samples, seconds, tooShort: false };
+    return { transcript: this.transcript, wav, samples, seconds, tooShort: false, error: this.error };
   }
 
   abort() {
+    this.active = false;
     clearTimeout(this.limitTimer);
+    clearTimeout(this.readyTimer);
     try { this.recognition?.abort(); } catch { /* already stopped */ }
     try { if (this.recorder?.state === 'recording') this.recorder.stop(); } catch { /* already stopped */ }
   }

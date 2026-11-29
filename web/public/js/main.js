@@ -1,6 +1,6 @@
 // Wires the page together: loads the content, decides which screen to show, records tries and hands them to the runner.
 
-import { Capture, MicError, support, holdKey, WORD_SECONDS, TALK_SECONDS } from './capture.js';
+import { Capture, MicError, support, holdKey, recognitionProblem, WORD_SECONDS, TALK_SECONDS } from './capture.js';
 import { speak, stopSpeaking } from './speak.js';
 import { loadContent, loadStatus } from './content.js';
 import { profile, daily, log, days, seedSample, importTranscript, parseTranscript, SAMPLE_TRANSCRIPT } from './store.js';
@@ -31,6 +31,7 @@ const app = {
   busy: false,
   liveText: '',
   holdNote: '',
+  ready: false,
   tryit: { text: '', listening: false, note: '' },
   recordingKey: false,
   pasting: false, // the paste box in Settings > Demo data
@@ -38,7 +39,11 @@ const app = {
   demoNote: '',
 };
 
-const capture = new Capture({ onLimit: () => endTry(), onText: (text) => { app.liveText = text; paintLive(); } });
+const capture = new Capture({
+  onLimit: () => endTry(),
+  onText: (text) => { app.liveText = text; paintLive(); },
+  onReady: () => { app.ready = true; paint(); },
+});
 let detachKey = null;
 let holdMode = null; // 'key' | 'pointer' | 'toggle': how the current try was started, so it ends the same way
 let holding = false; // the speaker wants to be recording, even if the microphone is still opening
@@ -218,6 +223,7 @@ async function beginTry(mode) {
     app.holdNote = 'Microphone ready. Hold the button again and speak.';
     return ctx === 'session' ? renderStage() : (app.tryit.note = app.holdNote, paint());
   }
+  app.ready = false;
   capture.start({ maxSeconds: ctx === 'session' && isTalk() ? TALK_SECONDS : ctx === 'tryit' ? 20 : WORD_SECONDS });
   app.recording = true;
   app.liveText = '';
@@ -243,7 +249,7 @@ async function endTry() {
     Object.assign(app.tryit, {
       listening: false,
       text: take.transcript,
-      note: take.tooShort ? 'That was too short. Hold it a little longer.' : take.transcript ? '' : support.recognition ? "I heard you, but couldn't make out words. Try again, a little louder." : "I recorded you. This browser can't write the words live, but your shortcut works.",
+      note: take.tooShort ? 'That was too short. Hold it a little longer.' : take.transcript ? '' : recognitionProblem(take.error) ? recognitionProblem(take.error) : support.recognition ? "I heard you, but couldn't make out words. Try again, a little louder." : "I recorded you. This browser can't write the words live, but your shortcut works.",
     });
     if (!take.tooShort) update({ shortcutTested: true });
     return render(false);
@@ -251,6 +257,9 @@ async function endTry() {
   if (app.runner !== runner) return; // they left while it was being checked
   const attempt = await attemptFrom(runner, take);
   if (app.runner !== runner) return;
+  // If the browser could not listen at all, say so, instead of asking for a louder voice.
+  const problem = !take.transcript && !attempt.azure ? recognitionProblem(take.error) : null;
+  app.holdNote = problem || '';
   runner.receive(attempt);
   noteAttempt(runner, attempt, take);
   renderStage();

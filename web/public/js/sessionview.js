@@ -189,7 +189,10 @@ export function feedbackHtml(app) {
     case 'checking':
       return `<section class="card fb"><p><b>${app.status.soundCheck && drill.type === 'say' ? 'Checking your sounds\u2026' : 'Checking\u2026'}</b></p></section>`;
     case 'nothing':
-      body = `<p class="bad"><b>I didn't catch that.</b></p><p>Hold the key (or the button), say it a little louder and closer to the mic, then let go.</p>`;
+      // When the browser couldn't listen at all, the reason is shown below. Don't blame the volume of a voice.
+      body = app.holdNote
+        ? `<p class="bad"><b>I couldn't listen to that try.</b></p>`
+        : `<p class="bad"><b>I didn't catch that.</b></p><p>Hold the key (or the button), say it a little louder and closer to the mic, then let go.</p>`;
       break;
     case 'tooShort':
       body = `<p class="warn"><b>I need a little more to go on.</b></p><p>Talk for at least ten seconds, the way you normally would, then stop. Tap the button to start and tap again to stop.</p>`;
@@ -225,13 +228,15 @@ export function feedbackHtml(app) {
       if (f.outcome === 'wrong' && !f.detail) {
         body = f.heard
           ? `<p class="bad"><b>That was a different word.</b></p><p>I heard ${quote(f.heard)}. The word is ${quote(r.rep.focus || r.rep.target)}.</p>`
-          : `<p class="bad"><b>I couldn't make that word out.</b></p><p>Say it a little slower and a bit closer to the mic.</p>`;
+          : app.holdNote
+            ? `<p class="bad"><b>I couldn't listen to that try.</b></p>`
+            : `<p class="bad"><b>I couldn't make that word out.</b></p><p>Say it a little slower and a bit closer to the mic.</p>`;
         break;
       }
-      const verdict = { clear: ["Clear. That's it.", 'good'], unsure: ['Close. Almost there.', 'warn'], wrong: ['Not quite.', 'bad'] }[f.outcome];
+      const verdict = { clear: [f.scored ? "Clear. That's it." : 'Heard the word.', 'good'], unsure: ['Close. Almost there.', 'warn'], wrong: ['Not quite.', 'bad'] }[f.outcome];
       body = `<p class="${verdict[1]}"><b>${verdict[0]}</b></p>`;
       if (!f.scored) {
-        body += f.outcome === 'clear' ? '<p>I heard the word clearly.</p>' : '';
+        body += f.outcome === 'clear' ? '<p>Your browser recognised the word. Sound-by-sound scoring is off here, so this checks the word, not how you said it.</p>' : '';
       } else {
         body += `${meter(f.score)}<p><b>${esc(f.headline)}</b></p>${f.found.length ? `<div class="insights">${insightCards(f.found)}</div>` : ''}`;
         if (f.rhythm) body += `<div class="rhythm">${meter(f.rhythm.score, 'Rhythm')}<p><b>${esc(f.rhythm.headline)}</b></p>${f.rhythm.advice.map((line) => `<p>${esc(line)}</p>`).join('')}</div>`;
@@ -250,6 +255,7 @@ export function holdLabel(app) {
   const talk = TALKS.has(r.drill.type);
   const again = ['heard', 'filler', 'sound', 'vocab', 'delivery', 'nothing', 'tooShort'].includes(r.feedback.type);
   if (app.busy) return 'Checking\u2026';
+  if (app.recording && !app.ready) return 'Getting ready\u2026';
   if (app.recording) return talk ? 'Tap to stop' : 'Listening\u2026 let go when done';
   return again ? (talk ? 'Tap to try again' : 'Try again') : talk ? 'Tap to start talking' : 'Hold to talk';
 }
@@ -279,7 +285,8 @@ export function captureHtml(app) {
     action = '<button class="chip-btn big" data-action="runner-retry"><span>Try again</span></button>';
   }
 
-  const triesLine = trying && !talk && r.misses > 0 && r.misses < MISSES_BEFORE_ANSWER ? `<p class="hint">${r.triesLeft} more ${plural(r.triesLeft, 'try')}, then I will show the answer and we move on.</p>` : '';
+  const unscored = trying && drill.type === 'say' && !demo && !app.status.soundCheck ? '<p class="hint">Sound-by-sound scoring is off here, so this only checks that your browser hears the word.</p>' : '';
+  const triesLine = unscored + (trying && !talk && r.misses > 0 && r.misses < MISSES_BEFORE_ANSWER ? `<p class="hint">${r.triesLeft} more ${plural(r.triesLeft, 'try')}, then I will show the answer and we move on.</p>` : '');
   const typed = trying && drill.type !== 'delivery' && !demo ? `<details class="typed"><summary>Can't use the mic? Type instead</summary><form data-form="typed"><textarea name="text" rows="2" placeholder="Type what you would say" aria-label="Type your answer"></textarea><button class="chip-btn" type="submit">Check my text</button></form></details>` : '';
 
   return `
