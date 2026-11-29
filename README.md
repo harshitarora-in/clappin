@@ -13,6 +13,14 @@ There are two ways to use it, from the same repository:
 | **Web app** | Try the coaching in your browser: sessions, a daily wrap-up, practice. It can't listen all day, that is the Mac app. Dockerised, runs with one command. | [`web/`](web) |
 | **Mac app** | A native menu-bar app. Hold Right ⌘ in any app to dictate and get coached as you work. | [`Sources/`](Sources) |
 
+## How it works
+
+| Mac app | Web app |
+|---|---|
+| [![Mac flowchart](docs/flowcharts/mac-flow.png)](docs/flowcharts/mac-flow.png) | [![Web flowchart](docs/flowcharts/web-flow.png)](docs/flowcharts/web-flow.png) |
+
+Click a chart to see it full size. `python3 scripts/make_flowcharts.py` redraws them.
+
 ## Run it
 
 You need Docker. Then:
