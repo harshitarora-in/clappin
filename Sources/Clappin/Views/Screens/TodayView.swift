@@ -157,6 +157,9 @@ struct TodayView: View {
         let action: () -> Void
     }
 
+    /// A sentence the person actually said. Sample entries don't count.
+    private var heardYou: Bool { state.sentences.items.contains { $0.demo != true } }
+
     private var guideSteps: [GuideStep] {
         let shortcutOK = shortcutReady
         return [
@@ -164,9 +167,9 @@ struct TodayView: View {
                       button: "Pick goals", done: !state.profile.goals.isEmpty, amber: true,
                       action: { state.screen = .settings }),
             GuideStep(id: 1, title: "Say one sentence out loud",
-                      detail: state.sentences.items.isEmpty ? (shortcutOK ? "Hold \(state.profile.shortcutSpoken) in any app, speak, then let go." : "Clappin needs your shortcut before it can listen.") : "Clappin heard you.",
+                      detail: !heardYou ? (shortcutOK ? "Hold \(state.profile.shortcutSpoken) in any app, speak, then let go." : "Clappin needs your shortcut before it can listen.") : "Clappin heard you.",
                       button: shortcutOK ? "Start a session" : "Allow your shortcut",
-                      done: !state.sentences.items.isEmpty, amber: true,
+                      done: heardYou, amber: true,
                       action: { if shortcutOK { state.startSession(returnTo: .today) } else { state.screen = .settings } }),
             GuideStep(id: 2, title: "Pass one drill", detail: "Practice has short drills. Get 75% right to pass one.",
                       button: "Open Practice", done: state.profile.everPassedDrill, amber: true,

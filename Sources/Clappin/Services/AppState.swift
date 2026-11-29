@@ -662,7 +662,9 @@ final class AppState: ObservableObject {
         updateReminder()
         let words = added.reduce(0) { $0 + DemoTranscript.wordCount($1.said) }
         guard ai.hasKey else {
-            demoNote = "Added \(added.count) entries (\(words.formatted()) words). Add an OpenRouter key to find slips."
+            demoNote = AIService.isDeveloper
+                ? "Added \(added.count) entries (\(words.formatted()) words). Add an OpenRouter key to find slips."
+                : "Added \(added.count) entries (\(words.formatted()) words)."
             return
         }
         demoNote = "Added \(added.count) entries (\(words.formatted()) words)."

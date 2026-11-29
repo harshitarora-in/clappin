@@ -23,9 +23,9 @@ struct SettingsView: View {
                 coachingSection
                 dictionarySection
                 accountSection
+                DemoDataCard()
                 if AIService.isDeveloper {
                     AISettingsCard(ai: state.ai)
-                    DemoDataCard()
                 }
                 Text(AppVersion.label).font(.inter(12)).foregroundStyle(Theme.mute).frame(maxWidth: .infinity, alignment: .center)
             }
@@ -528,7 +528,9 @@ struct DemoDataCard: View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 3) {
                 Text("Demo transcripts").font(.sora(14, .semibold)).foregroundStyle(Theme.deep)
-                Text("Add words without speaking, to try Wrap-up, Practice and sessions. Each line becomes a sentence from today. It is cleaned with the dictation engine's text model and checked for slips, the same as real dictation. Only text is sent.")
+                Text(AIService.isDeveloper
+                     ? "Add words without speaking, to try Wrap-up, Practice and sessions. Each line becomes a sentence from today. It is cleaned with the dictation engine's text model and checked for slips, the same as real dictation. Only text is sent."
+                     : "Add words without speaking, to try Wrap-up, Practice and sessions. Each line becomes a sentence from today, and its filler words are counted. Nothing is sent anywhere.")
                     .font(.inter(12.5)).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
             }
 
@@ -554,7 +556,7 @@ struct DemoDataCard: View {
                     Text("\(demo.count) demo entries · \(demoWords.formatted()) words · \(slips) slips found")
                         .font(.inter(12.5, .semibold)).foregroundStyle(Theme.deep)
                     Spacer()
-                    if unchecked > 0, state.ai.hasKey {
+                    if AIService.isDeveloper, unchecked > 0, state.ai.hasKey {
                         Button("Check again") { state.analysePendingDemo() }.buttonStyle(.pill(.chip))
                     }
                     Button("Remove demo data") { state.removeDemo() }.buttonStyle(.pill(.chip))
@@ -564,7 +566,7 @@ struct DemoDataCard: View {
             if let note = fileError ?? state.demoNote {
                 Text(note).font(.inter(12.5)).foregroundStyle(Theme.mute).fixedSize(horizontal: false, vertical: true)
             }
-            if !state.ai.hasKey {
+            if AIService.isDeveloper, !state.ai.hasKey {
                 Text("Add an OpenRouter key above to clean the entries and find slips.")
                     .font(.inter(12.5)).foregroundStyle(Theme.markInk)
             }
