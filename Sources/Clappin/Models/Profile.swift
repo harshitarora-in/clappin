@@ -282,6 +282,8 @@ struct Profile: Codable, Equatable {
     var reminderHour = 19               // 7 pm
     var shortcutTested = false
     var onboarded = false
+    var guideHidden = false             // hides the Get started checklist on Today
+    var everPassedDrill = false         // a drill was passed at least once, for the checklist
 
     init() {}
     init(name: String, goals: [GoalID], customGoal: String, wheres: [WhereID], otherWhere: String,
@@ -314,6 +316,8 @@ struct Profile: Codable, Equatable {
         reminderHour = try c.decodeIfPresent(Int.self, forKey: .reminderHour) ?? 19
         shortcutTested = try c.decodeIfPresent(Bool.self, forKey: .shortcutTested) ?? false
         onboarded = try c.decodeIfPresent(Bool.self, forKey: .onboarded) ?? false
+        guideHidden = try c.decodeIfPresent(Bool.self, forKey: .guideHidden) ?? false
+        everPassedDrill = try c.decodeIfPresent(Bool.self, forKey: .everPassedDrill) ?? false
     }
 
     // MARK: Session thresholds

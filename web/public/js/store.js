@@ -38,6 +38,7 @@ const blankProfile = () => ({
   onboarded: false,
   step: 0,
   demo: false,
+  guideHidden: false,
 });
 
 export const profile = {

@@ -530,7 +530,10 @@ final class AppState: ObservableObject {
             case .started:
                 if runner.isDaily { self.updateProgress { $0.started = true; $0.finished = false } }
             case .drillFinished(let id, let passed):
-                if passed { self.updateProgress { $0.passed.insert(id) } }
+                if passed {
+                    self.updateProgress { $0.passed.insert(id) }
+                    self.profile.everPassedDrill = true
+                }
             case .reachedSummary:
                 if runner.isDaily { self.updateProgress { $0.finished = true } }
             }

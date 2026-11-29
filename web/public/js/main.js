@@ -10,7 +10,7 @@ import { analyze, paceOf } from './delivery.js';
 import { fillersIn, fillerCounts, tokens } from './coach.js';
 import { demoAttempt } from './demo.js';
 import { onboardingView, STEPS, stepIndex, canContinue, ACCENT_SAMPLE } from './onboarding.js';
-import { shellView } from './shell.js';
+import { shellView, guideSteps } from './shell.js';
 import { sessionView, feedbackHtml, holdLabel, stage } from './sessionview.js';
 import { SHORTCUTS, customShortcut, RESERVED } from './shortcuts.js';
 
@@ -434,6 +434,14 @@ root.addEventListener('click', (event) => {
       log.clearAll();
       app.demoNote = '';
       return render(false);
+    case 'guide-hide': update({ guideHidden: true }); return render(false);
+    case 'guide-show': update({ guideHidden: false }); return render(false);
+    case 'guide-go': {
+      const step = guideSteps(app.profile).find((s) => s.id === id);
+      if (!step) return;
+      if (step.go) { app.route = step.go; return render(); }
+      return startRunner(app.offer.drills, { isDaily: true });
+    }
     case 'rerun-onboarding': update({ onboarded: false, step: 0, demo: false, shortcutTested: false }); return render();
     case 'choose-file': return document.getElementById('demo-file')?.click();
     case 'paste-open': app.pasting = true; return render(false);

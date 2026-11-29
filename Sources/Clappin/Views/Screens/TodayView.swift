@@ -20,6 +20,7 @@ struct TodayView: View {
     private var content: some View {
         VStack(alignment: .leading, spacing: 28) {
             hero
+            guideCard
             HStack(alignment: .top, spacing: 24) {
                 goalsCard
                 todayCard
@@ -144,6 +145,74 @@ struct TodayView: View {
     }
 
     private var stats: DayStats { DayStats(state.sentences.today) }
+
+    /// One line of the Get started checklist. Each step is ticked by what the person has actually done.
+    private struct GuideStep: Identifiable {
+        let id: Int
+        let title: String
+        let detail: String
+        let button: String
+        let done: Bool
+        let amber: Bool
+        let action: () -> Void
+    }
+
+    private var guideSteps: [GuideStep] {
+        let shortcutOK = shortcutReady
+        return [
+            GuideStep(id: 0, title: "Pick what you are working on", detail: "Your first goal becomes your main focus.",
+                      button: "Pick goals", done: !state.profile.goals.isEmpty, amber: true,
+                      action: { state.screen = .settings }),
+            GuideStep(id: 1, title: "Say one sentence out loud",
+                      detail: state.sentences.items.isEmpty ? (shortcutOK ? "Hold \(state.profile.shortcutSpoken) in any app, speak, then let go." : "Clappin needs your shortcut before it can listen.") : "Clappin heard you.",
+                      button: shortcutOK ? "Start a session" : "Allow your shortcut",
+                      done: !state.sentences.items.isEmpty, amber: true,
+                      action: { if shortcutOK { state.startSession(returnTo: .today) } else { state.screen = .settings } }),
+            GuideStep(id: 2, title: "Pass one drill", detail: "Practice has short drills. Get 75% right to pass one.",
+                      button: "Open Practice", done: state.profile.everPassedDrill, amber: true,
+                      action: { state.screen = .practice })
+        ]
+    }
+
+    @ViewBuilder private var guideCard: some View {
+        let steps = guideSteps
+        if !state.profile.guideHidden && steps.contains(where: { !$0.done }) {
+            let next = steps.firstIndex(where: { !$0.done })
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Eyebrow(text: "Get started")
+                        Text("\(steps.filter(\.done).count) of \(steps.count) done")
+                            .font(.sora(20, .bold)).foregroundStyle(Theme.deep)
+                    }
+                    Spacer()
+                    Button("Hide this") { state.profile.guideHidden = true }
+                        .buttonStyle(.plain).font(.inter(12.5, .semibold)).foregroundStyle(Theme.primary)
+                }
+                ForEach(Array(steps.enumerated()), id: \.offset) { i, step in
+                    HStack(spacing: 14) {
+                        ZStack {
+                            Circle().fill(step.done ? Theme.primary : (i == next ? Theme.mark : Theme.side))
+                            Text(step.done ? "\u{2713}" : "\(i + 1)").font(.inter(13, .bold))
+                                .foregroundStyle(step.done || i == next ? Color.white : Theme.deep)
+                        }
+                        .frame(width: 30, height: 30)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(step.title).font(.sora(15, .semibold))
+                                .foregroundStyle(step.done ? Theme.mute : Theme.deep).strikethrough(step.done)
+                            Text(step.detail).font(.inter(12.5)).foregroundStyle(Theme.mute).lineLimit(1)
+                        }
+                        Spacer(minLength: 8)
+                        if !step.done {
+                            Button(step.button, action: step.action)
+                                .buttonStyle(.pill(i == next ? .amber : .outline))
+                        }
+                    }
+                }
+            }
+            .card(padding: 26)
+        }
+    }
     private var streak: Streak { Streak(state.sentences.items) }
 
     private var todayCard: some View {

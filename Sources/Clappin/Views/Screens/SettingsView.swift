@@ -351,6 +351,12 @@ struct SettingsView: View {
             row("Start over", "Go through the welcome questions again. This clears your answers.") {
                 Button("Run onboarding again") { state.resetOnboarding() }.buttonStyle(.pill(.outline))
             }
+            Divider()
+            row("Get started guide", state.profile.guideHidden ? "Hidden on Today. Bring it back any time." : "Shown on Today until you finish it.") {
+                if state.profile.guideHidden {
+                    Button("Show the guide") { state.profile.guideHidden = false }.buttonStyle(.pill(.outline))
+                }
+            }
         }
     }
 

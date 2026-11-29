@@ -6,7 +6,7 @@ import { perDay, topFillers, whatToWork, streak } from './stats.js';
 import * as charts from './charts.js';
 import { esc, img, icon, wordmark, shortcutKeycap, MAC_DOWNLOAD_URL, REPO_URL, plural } from './ui.js';
 import { SHORTCUTS } from './shortcuts.js';
-import { log, demoTotals, parseTranscript, practisedDays } from './store.js';
+import { log, daily, demoTotals, parseTranscript, practisedDays } from './store.js';
 
 export const ROUTES = [
   { id: 'today', label: 'Today', icon: 'icon-daily-plan' },
@@ -99,6 +99,42 @@ function macCard() {
 // ---- Today -------------------------------------------------------------------------------------------------------
 
 /** The streak strip on Today: days in a row, the last week as dots, and what to do next. */
+// ---- Get started guide -------------------------------------------------------------------------------------------
+// Three steps, each ticked off by what the person has actually done. Demo entries don't count.
+
+export function guideSteps(profile) {
+  const real = (e) => !e.demo;
+  const entries = log.all().filter(real);
+  return [
+    { id: 'goals', title: 'Pick what you are working on', detail: 'Your first goal becomes your main focus.', done: profile.goals.length > 0, button: 'Pick goals', go: 'settings' },
+    { id: 'try', title: 'Say one sentence out loud', detail: `Hold ${profile.shortcut?.label ?? 'your shortcut'} in a session, speak, then let go.`, done: entries.some((e) => e.type === 'try'), button: 'Start a session', action: 'start-daily' },
+    { id: 'drill', title: 'Pass one drill', detail: 'Practice has short drills. Get 75% right to pass one.', done: daily.get().passed.length > 0 || entries.some((e) => e.type === 'drill' && e.passed), button: 'Open Practice', go: 'practice' },
+  ];
+}
+
+function guideCard(app) {
+  if (app.profile.guideHidden) return '';
+  const steps = guideSteps(app.profile);
+  if (steps.every((s) => s.done)) return '';
+  const next = steps.findIndex((s) => !s.done);
+  return `
+    <section class="panel guide" aria-label="Get started">
+      <div class="guide-head">
+        <div><small class="eyebrow">Get started</small><h3>${steps.filter((s) => s.done).length} of ${steps.length} done</h3></div>
+        <button class="link-btn" data-action="guide-hide">Hide this</button>
+      </div>
+      <ol class="guide-steps">
+        ${steps.map((s, i) => `
+          <li class="${s.done ? 'done' : i === next ? 'next' : ''}">
+            <span class="guide-dot">${s.done ? '\u2713' : i + 1}</span>
+            <div><strong>${s.title}</strong><span>${s.detail}</span></div>
+            ${s.done ? '' : `<button class="chip-btn big" data-action="guide-go" data-id="${s.id}">${s.button}</button>`}
+          </li>`).join('')}
+      </ol>
+      <p class="guide-tip">Want to see a filled dashboard first? <button class="link-btn" data-action="seed-sample">Add sample data</button> from here, and remove it any time in Settings.</p>
+    </section>`;
+}
+
 function streakCard() {
   const s = streak(practisedDays());
   const title = s.current ? `${s.current} day${s.current === 1 ? '' : 's'} in a row` : 'Start a streak';
@@ -150,6 +186,7 @@ function today(app) {
       </div>
       ${img('clapp-achiever', { cls: 'hero-art', alt: 'Clapp on a podium', width: 230 })}
     </section>
+    ${guideCard(app)}
     ${streakCard()}
     <div class="two-col">
       <section class="panel"><small class="eyebrow">Your goals</small>${goals || '<p class="muted">No goals picked yet. Add some in Settings.</p>'}</section>
@@ -349,6 +386,7 @@ function settings(app) {
       ${section('person', 'Account', 'You and what you\u2019re working on.', `
         ${row('Name', '', `<input class="set-input" id="settings-name" value="${esc(profile.name)}" maxlength="30" placeholder="Your name" aria-label="Your name">`)}
         <div class="set-row"><div class="set-text"><strong>Goals</strong><p>Pick up to three. The first is your main focus.</p></div><div class="goal-picks">${goals}</div></div>
+        ${row('Get started guide', profile.guideHidden ? 'Hidden on Today. Bring it back any time.' : 'Shown on Today until you finish it.', profile.guideHidden ? `<button class="btn ghost-btn small" data-action="guide-show">Show the guide</button>` : '')}
         ${row('Start over', 'Go through the welcome questions again. Your answers stay filled in.', `<button class="btn ghost-btn small" data-action="rerun-onboarding">Run onboarding again</button>`)}
         ${row('Clear everything', 'Remove your name, goals and practice history from this browser.', `<button class="btn ghost-btn small" data-action="reset">Clear my data</button>`)}`)}
 
