@@ -59,7 +59,7 @@ function overview(app) {
   return `
     ${bubble('Each one starts with a short lesson, so you know why it matters. Then you try it out loud.', { pose: 'coach', width: 112 })}
     <h1 class="sess-title lg">${r.drills.length} ${plural(r.drills.length, 'thing')} for you</h1>
-    <p class="sess-sub">About two minutes each. You can hear every sentence before you say it.${app.profile.demo ? ' This is the demo, so the scores are examples.' : ''}</p>
+    <p class="sess-sub">About two minutes each. You can hear every sentence before you say it.</p>
     <section class="card"><ul class="overview-list">${rows}</ul></section>
     <button class="btn primary big wide-btn" data-action="runner-start">Start</button>`;
 }
@@ -303,13 +303,11 @@ export function captureHtml(app) {
   const nextLabel = last && r.isLastDrill ? 'Finish' : 'Next';
   const again = ['heard', 'filler', 'sound', 'vocab', 'delivery', 'nothing', 'tooShort'].includes(r.feedback.type);
   const key = shortcutKeycap(app.profile.shortcut, 'inline');
-  const demo = app.profile.demo;
   const supported = app.canRecordFor(drill);
 
   let action = '';
   if (trying) {
-    if (demo) action = `<button class="btn primary big" data-action="demo-try">${icon.retry}<span>${again ? 'Play the next try' : 'Play a scripted try'}</span></button><span class="hint">Demo: the scores are examples, not your voice.</span>`;
-    else if (supported)
+    if (supported)
       action = `<button class="btn primary big hold ${app.recording ? 'on' : ''}" data-hold ${talk ? 'data-toggle' : ''} ${app.busy ? 'disabled' : ''}>${again && !app.recording ? icon.retry : icon.mic}<span id="hold-label">${holdLabel(app)}</span></button><span class="hint">${talk ? 'Tap to start, tap to stop' : 'Hold the button'}, or hold ${key} and say it${again ? ' again' : ''}.</span>`;
     else action = `<p class="note">${drill.type === 'delivery' ? 'This browser can\u2019t record, and this exercise needs your voice. Try Chrome or Edge.' : 'This browser can\u2019t listen for this one. Type below, or use Chrome or Edge to speak.'}</p>`;
   } else if (r.canImprove) {
@@ -318,9 +316,9 @@ export function captureHtml(app) {
     action = '<button class="chip-btn big" data-action="runner-retry"><span>Try again</span></button>';
   }
 
-  const unscored = trying && drill.type === 'say' && !demo && !app.status.soundCheck ? '<p class="hint">Sound-by-sound scoring is off here, so this only checks that your browser hears the word.</p>' : '';
+  const unscored = trying && drill.type === 'say' && !app.status.soundCheck ? '<p class="hint">Sound-by-sound scoring is off here, so this only checks that your browser hears the word.</p>' : '';
   const triesLine = unscored + (trying && !talk && r.misses > 0 && r.misses < MISSES_BEFORE_ANSWER ? `<p class="hint">${r.triesLeft} more ${plural(r.triesLeft, 'try')}, then I will show the answer and we move on.</p>` : '');
-  const typed = trying && drill.type !== 'delivery' && !demo ? `<details class="typed"><summary>Can't use the mic? Type instead</summary><form data-form="typed"><textarea name="text" rows="2" placeholder="Type what you would say" aria-label="Type your answer"></textarea><button class="chip-btn" type="submit">Check my text</button></form></details>` : '';
+  const typed = trying && drill.type !== 'delivery' ? `<details class="typed"><summary>Can't use the mic? Type instead</summary><form data-form="typed"><textarea name="text" rows="2" placeholder="Type what you would say" aria-label="Type your answer"></textarea><button class="chip-btn" type="submit">Check my text</button></form></details>` : '';
 
   return `
     <div class="act-row">${action}</div>${triesLine}${app.holdNote ? `<p class="note">${esc(app.holdNote)}</p>` : ''}${typed}

@@ -35,9 +35,9 @@ That is all. **No keys and no `.env` file are needed.** The main screen loads st
 
 ### What to try
 
-1. On the first screen choose **Skip setup and watch the demo**. It opens the app with scripted tries and sample progress, so you can see every screen without a microphone.
+1. On the first screen choose **Skip setup and look around with sample data**. It fills the boards (Today, Wrap-up, Progress) with two weeks of sample practice, and says so at the top of every screen. Practice itself is always live: you speak, and the scores are real.
 2. Or do the setup: a short onboarding (your name, your goals, a hold-to-talk key, microphone check), then **Start today's session** on the Today screen.
-3. **Settings → Demo data** adds sample progress, a transcript from a file or pasted text, and a switch for scripted demo tries, so every screen can be filled without speaking.
+3. **Settings → Demo data** adds sample progress, a transcript from a file or pasted text, and a button to remove it all again.
 4. A session is a few drills, each with a short lesson, a few tries and a recap, then a summary. Today picks them from your goals.
 
 The web app has the same screens as the Mac app: onboarding, **Today**, **Daily Wrap-up**, **Practice**, **Progress** and **Settings**, with the same look and the same session rules (a score of 75 passes, two misses show the answer). Finishing onboarding plays the same clap celebration as the Mac app.
@@ -56,7 +56,7 @@ Two features use paid services: the **sound-by-sound check** on the "say it" dri
 
 ## Speaking in the browser
 
-- **Browser:** Chrome or Edge work best. Safari and Firefox can run the demo and typed answers, but cannot listen for live practice.
+- **Browser:** Chrome or Edge work best. Safari and Firefox can show the sample data and take typed answers, but cannot listen for live practice.
 - **Hold to talk:** hold **Right ⌘** (the Windows key on a PC), Right ⌥, or a key you choose in setup. Let go to finish. The key only works while the Clappin tab is in front, because a web page cannot listen for keys in the background. The Mac app does that.
 - **Talk drills:** the fillers and "how you sound" drills are hold-to-talk too, up to a minute. If the microphone is not available you can type instead.
 - **Privacy:** audio is recorded only while you hold the key. It becomes one short clip. If the sound check is on, that clip is sent to the Clappin platform for scoring and is not kept. The tidy-up step sends only the text of what you said, never audio. Your name, goals, progress and the words of the sentences you said stay in this browser's local storage. Chrome's built-in speech recognition may send audio to Google to write down what it heard; that is a browser feature, not something Clappin controls.

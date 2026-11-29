@@ -10,7 +10,6 @@ import { analyze, paceOf } from './delivery.js';
 import { MIN_SENTENCE_WORDS } from './stats.js';
 import { celebrate } from './celebrate.js';
 import { fillersIn, fillerCounts, tokens } from './coach.js';
-import { demoAttempt } from './demo.js';
 import { onboardingView, STEPS, stepIndex, canContinue, ACCENT_SAMPLE } from './onboarding.js';
 import { shellView, guideSteps } from './shell.js';
 import { sessionView, feedbackHtml, holdLabel, stage } from './sessionview.js';
@@ -50,8 +49,6 @@ const capture = new Capture({
 let detachKey = null;
 let holdMode = null; // 'key' | 'pointer' | 'toggle': how the current try was started, so it ends the same way
 let holding = false; // the speaker wants to be recording, even if the microphone is still opening
-let demoKey = '';
-let demoCount = 0;
 
 const update = (change) => {
   profile.set(change);
@@ -125,7 +122,6 @@ function startRunner(drills, { title = "Today's session", isDaily = true } = {})
     onEvent: (event) => onRunnerEvent(runner, event),
   });
   app.runner = runner;
-  demoKey = '';
   if (!isDaily) runner.start();
   render();
 }
@@ -136,7 +132,7 @@ function onRunnerEvent(runner, event) {
     const drill = runner.drills.find((d) => d.id === event.id);
     if (event.passed) daily.update((d) => { if (!d.passed.includes(event.id)) d.passed.push(event.id); });
     if (event.passed) days.add();
-    if (!app.profile.demo) log.add({ type: 'drill', id: event.id, title: drill.title, kind: drill.type, key: drill.key, passed: event.passed });
+    log.add({ type: 'drill', id: event.id, title: drill.title, kind: drill.type, key: drill.key, passed: event.passed });
   }
   if (event.type === 'summary' && runner.isDaily) daily.update((d) => { d.finished = true; });
 }
@@ -205,7 +201,7 @@ async function beginTry(mode) {
   if (!ctx || app.recording || app.busy) return;
   if (ctx === 'session') {
     const r = app.runner;
-    if (app.profile.demo || r.revealed || (r.repDone && !r.improving) || !app.canRecordFor(r.drill)) return;
+    if (r.revealed || (r.repDone && !r.improving) || !app.canRecordFor(r.drill)) return;
   }
   holding = true;
   holdMode = mode;
@@ -292,9 +288,9 @@ async function attemptFrom(runner, take) {
   }
 }
 
-/** Remembers a spoken try for the Progress screen. Typed text and demo tries are not counted as speaking. */
+/** Remembers a spoken try for the Progress screen. Typed text is not counted as speaking. */
 function noteAttempt(runner, attempt, take) {
-  if (app.profile.demo || attempt.typed || attempt.tooShort) return;
+  if (attempt.typed || attempt.tooShort) return;
   const { drill, rep, feedback: f } = runner;
   const text = attempt.transcript || '';
   const words = tokens(text).length;
@@ -400,15 +396,16 @@ root.addEventListener('click', (event) => {
     case 'ob-edit': return stepTo(target.dataset.step);
     case 'ob-finish':
       capture.close();
-      update({ onboarded: true, demo: false });
+      update({ onboarded: true });
       app.route = 'today';
       render();
       return celebrate();
-    case 'demo-start':
-      update({ name: 'Guest', goals: ['lead', 'accuracy'], onboarded: true, demo: true, step: 0 });
-      refreshPlan();
-      return startRunner(app.todays, { isDaily: true });
-    case 'leave-demo': profile.reset(); app.profile = profile.get(); app.runner = null; return render();
+    case 'demo-start': // sample data fills the boards. Practice is still live: your voice, real scores
+      update({ name: 'Guest', goals: ['lead', 'accuracy'], onboarded: true, step: 0 });
+      seedSample();
+      app.demoNote = 'Added two weeks of sample practice. Remove it any time in Settings.';
+      app.route = 'today';
+      return render();
     case 'goal': return toggleGoal(id, () => render(false));
     case 'accent': return update({ accent: id }), render(false);
     case 'hear-accent': return speak(ACCENT_SAMPLE, { accent: id });
@@ -448,7 +445,6 @@ root.addEventListener('click', (event) => {
     }
     case 'seed-sample': seedSample(); app.demoNote = 'Added two weeks of sample practice. See it under Progress.'; return render(false);
     case 'clear-sample': log.clearDemo(); app.demoNote = 'Demo data removed.'; return render(false);
-    case 'toggle-demo': update({ demo: !app.profile.demo }); app.demoNote = app.profile.demo ? 'Demo tries are on. Start a session to see them.' : 'Demo tries are off.'; return render(false);
     case 'delete-log':
       if (!confirm('Delete every practice entry from this browser? This cannot be undone.')) return;
       log.clearAll();
@@ -462,7 +458,7 @@ root.addEventListener('click', (event) => {
       if (step.go) { app.route = step.go; return render(); }
       return startRunner(app.offer.drills, { isDaily: true });
     }
-    case 'rerun-onboarding': update({ onboarded: false, step: 0, demo: false, shortcutTested: false }); return render();
+    case 'rerun-onboarding': update({ onboarded: false, step: 0, shortcutTested: false }); return render();
     case 'choose-file': return document.getElementById('demo-file')?.click();
     case 'paste-open': app.pasting = true; return render(false);
     case 'paste-close': app.pasting = false; return render(false);
@@ -496,12 +492,6 @@ root.addEventListener('click', (event) => {
     case 'retry-missed': return startRunner(r.summary.missed, { title: r.title, isDaily: r.isDaily });
     case 'session-done':
     case 'exit-session': leaveSession(); app.route = 'today'; return render();
-    case 'demo-try': {
-      const key = `${r.step.index}:${r.phase.index}`;
-      if (key !== demoKey) { demoKey = key; demoCount = 0; }
-      r.receive(demoAttempt(r, demoCount++));
-      return renderStage();
-    }
     default:
   }
 });

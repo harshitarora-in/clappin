@@ -44,10 +44,13 @@ test('sample entries produce the notice, with a count and a link to Settings', (
   assert.match(html, /data-action="demo-settings"/);
 });
 
-test('demo mode alone also produces it, and says the tries are scripted', () => {
-  const html = demoNotice(appFor('today', { demo: true }));
-  assert.match(html, /Right now, this contains demo data\./);
-  assert.match(html, /Scripted practice tries/);
+test('the notice says practice is live, and old demo-mode flags no longer change anything', () => {
+  seedSample();
+  const html = demoNotice(appFor('today', { demo: true })); // a profile saved by an older version
+  assert.match(html, /Your own practice is live/);
+  assert.equal(demoNotice(appFor('today', { demo: true })), demoNotice(appFor('today')));
+  log.clearDemo();
+  assert.equal(demoNotice(appFor('today', { demo: true })), '', 'no sample data means no notice, whatever the old flag says');
 });
 
 test('it appears on Today, Wrap-up, Practice and Progress, but not on Settings where the controls already are', () => {

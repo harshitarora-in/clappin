@@ -81,7 +81,7 @@ function welcome() {
       <footer class="ob-foot">
         <p class="ob-info">About 2 minutes</p>
         <div class="ob-buttons"><button class="btn amber" data-action="ob-next">Get started</button></div>
-        <button class="link-btn" data-action="demo-start">Skip setup and watch the demo</button>
+        <button class="link-btn" data-action="demo-start">Skip setup and look around with sample data</button>
       </footer>`,
   };
 }

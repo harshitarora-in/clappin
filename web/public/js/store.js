@@ -37,7 +37,6 @@ const blankProfile = () => ({
   shortcutTested: false,
   onboarded: false,
   step: 0,
-  demo: false,
   guideHidden: false,
 });
 
