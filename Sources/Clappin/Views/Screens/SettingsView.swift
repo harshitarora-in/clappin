@@ -191,8 +191,8 @@ struct SettingsView: View {
             }
             Divider()
             row("AI cleanup",
-                state.ai.hasKey ? "On. The text of a sentence is sent to the AI model to tidy it. Audio never is."
-                                : "Off. Nothing leaves your Mac.") {
+                state.ai.hasKey ? "On. Each sentence's recording is sent to OpenRouter, with your key, to write it down and tidy it."
+                                : "Off. Nothing is sent to OpenRouter.") {
                 Text(state.ai.hasKey ? "On" : "Off")
                     .font(.inter(12.5, .semibold)).foregroundStyle(state.ai.hasKey ? Theme.primary : Theme.mute)
             }
