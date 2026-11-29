@@ -8,8 +8,10 @@ export class ClappinContainer extends Container {
 
   constructor(ctx, env) {
     super(ctx, env);
-    // Secrets are optional. Without AZURE_SPEECH_KEY the app starts and shows "Key not set".
+    // The paid calls (sound check, cleanup) go to api.clappin.app, which holds the keys. No keys are needed here.
+    // AZURE_SPEECH_KEY is only read if you set one on this Worker to call Azure directly.
     this.envVars = {
+      CLAPPIN_API: env.CLAPPIN_API || 'https://api.clappin.app',
       AZURE_SPEECH_KEY: env.AZURE_SPEECH_KEY || '',
       AZURE_SPEECH_REGION: env.AZURE_SPEECH_REGION || 'eastus',
       ASSESS_PER_VISITOR_PER_HOUR: env.ASSESS_PER_VISITOR_PER_HOUR || '40',

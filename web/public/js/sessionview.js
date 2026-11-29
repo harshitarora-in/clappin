@@ -246,7 +246,19 @@ export function feedbackHtml(app) {
     }
     default:
   }
-  return `<section class="card fb">${body}</section>`;
+  const tidy = app.status.cleanup && f.heard ? tidyHtml(app, f.heard) : '';
+  return `<section class="card fb">${body}${tidy}</section>`;
+}
+
+/** The optional "tidy up" step under what the speaker said. Its answer is kept only for the try it was asked for. */
+function tidyHtml(app, heard) {
+  const tidy = app.tidy && app.tidy.source === heard ? app.tidy : null;
+  if (tidy?.state === 'busy') return '<div class="tidy"><p class="muted">Tidying it up\u2026</p></div>';
+  if (tidy?.state === 'done') {
+    return `<div class="tidy"><p><b>A cleaner way to say it</b></p><p class="tidy-line">${esc(tidy.text)}</p></div>`;
+  }
+  if (tidy?.state === 'error') return `<div class="tidy"><p class="muted">${esc(tidy.message)}</p></div>`;
+  return '<div class="tidy"><button class="btn ghost-btn small" data-action="tidy">Tidy up what I said</button></div>';
 }
 
 /** What the record button says right now. */

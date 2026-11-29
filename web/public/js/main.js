@@ -469,6 +469,7 @@ root.addEventListener('click', (event) => {
     case 'runner-start': r.start(); return renderSessionAll();
     case 'runner-next': r.next(); return renderSessionAll();
     case 'skip-drill': r.skip(); return renderSessionAll();
+    case 'tidy': return tidyUp();
     case 'runner-retry': r.retry(); return renderStage();
     case 'improve': r.improve(); return renderStage();
     case 'retry-drill': {
@@ -491,6 +492,28 @@ root.addEventListener('click', (event) => {
 /** The rail and the stage both change when the session moves on. */
 function renderSessionAll() {
   render();
+}
+
+/** Asks the server for a cleaner way to say what the speaker just said. Shown under that try only. */
+async function tidyUp() {
+  const heard = app.runner?.feedback?.heard;
+  if (!heard) return;
+  app.tidy = { source: heard, state: 'busy' };
+  renderSessionAll();
+  try {
+    const response = await fetch('/api/cleanup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: heard }),
+    });
+    const body = await response.json().catch(() => ({}));
+    app.tidy = response.ok && body.text
+      ? { source: heard, state: 'done', text: body.text }
+      : { source: heard, state: 'error', message: body.message || 'Tidying up is not available right now.' };
+  } catch {
+    app.tidy = { source: heard, state: 'error', message: 'Could not reach Clappin. Check your connection and try again.' };
+  }
+  renderSessionAll();
 }
 
 root.addEventListener('input', (event) => {

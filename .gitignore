@@ -20,3 +20,7 @@ Resources/Sounds/source/
 # Cloudflare deploy
 deploy/cloudflare/node_modules/
 deploy/cloudflare/.wrangler/
+
+# Platform (api.clappin.app) dependencies and local state
+deploy/platform/node_modules/
+deploy/platform/.wrangler/

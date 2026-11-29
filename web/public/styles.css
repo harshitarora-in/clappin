@@ -232,6 +232,11 @@ em { font-style: normal; color: var(--mark); }
 .goal-chip { display: inline-block; margin-right: 12px; font-size: 14px; }
 .goal-chip + .goal-chip::before { content: "\00B7"; margin-right: 12px; }
 
+/* The optional "tidy up" step under a try's feedback */
+.tidy { margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(15, 59, 46, 0.12); }
+.tidy p { margin: 0 0 6px; }
+.tidy-line { font-size: 17px; color: var(--deep); }
+
 /* ================================================================ Shell */
 .shell { display: grid; grid-template-columns: 256px 1fr; min-height: 100vh; }
 .side { background: var(--side); position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 28px 14px 16px; }

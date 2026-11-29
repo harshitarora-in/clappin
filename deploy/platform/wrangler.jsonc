@@ -1,0 +1,18 @@
+{
+  // api.clappin.app: holds the paid keys (Azure, OpenRouter) so they never reach a browser or a public repo.
+  // Deploy from this folder. Setup steps are in README.md. Keys are Worker secrets, never in this file.
+  "name": "clappin-api",
+  "main": "src/index.js",
+  "compatibility_date": "2025-11-01",
+
+  // Create the database with `npx wrangler d1 create clappin-api`, then paste its id here.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "clappin-api", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+  ],
+
+  // Not secret, so it lives here. Change it if your Azure resource is in another region.
+  "vars": { "AZURE_SPEECH_REGION": "eastus" },
+
+  // Needs the clappin.app zone to be active in this Cloudflare account.
+  "routes": [{ "pattern": "api.clappin.app", "custom_domain": true }]
+}

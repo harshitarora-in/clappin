@@ -32,24 +32,22 @@ That is all. **No keys and no `.env` file are needed.** The main screen loads st
 
 The web app has the same screens as the Mac app: onboarding, **Today**, **Practice**, **Progress** and **Settings**, with the same look and the same session rules (a score of 75 passes, two misses show the answer).
 
-### Turning on the sound-by-sound check (optional)
+### The paid features (no setup for you)
 
-Without a key the sound check shows **"Key not set"** and Clappin judges words from what the browser heard. To get the full scoring, copy `.env.example` to `.env` and add an Azure AI Speech key (the free F0 tier is enough):
+Two features use paid services: the **sound-by-sound check** on the "say it" drills, and **Tidy up what I said**, which offers a cleaner way to say a sentence. Both go to the Clappin platform at `api.clappin.app`, which holds the keys. You don't need any keys to run the app.
 
-```bash
-cp .env.example .env
-# edit .env, then:
-docker compose up --build
-```
-
-The key lives only on the server. It is never sent to the browser, never logged, and `.env` is git-ignored.
+- The keys live only on that platform, as server secrets. They are never in this repository, never in the Docker image, never sent to a browser and never logged.
+- Usage is capped per visitor, per day for everyone, and by a kill switch on the platform. The caps are in `.env.example`.
+- If the platform is unreachable, the app says so, and "say it" drills judge the words the browser heard instead.
+- To use your own Azure key instead, set `AZURE_SPEECH_KEY` in `.env` (copy `.env.example`). The app then calls Azure directly and never uses the platform.
+- The platform itself lives in [`deploy/platform`](deploy/platform). It is private: only its admin can change limits or create access tokens.
 
 ## Speaking in the browser
 
 - **Browser:** Chrome or Edge work best. Safari and Firefox can run the demo and typed answers, but cannot listen for live practice.
 - **Hold to talk:** hold **Right ⌘** (the Windows key on a PC), Right ⌥, or a key you choose in setup. Let go to finish. The key only works while the Clappin tab is in front, because a web page cannot listen for keys in the background. The Mac app does that.
 - **Talk drills:** the fillers and "how you sound" drills are hold-to-talk too, up to a minute. If the microphone is not available you can type instead.
-- **Privacy:** audio is recorded only while you hold the key. It becomes one short clip, is scored if the sound check is on, and is dropped. Your name, goals and progress stay in this browser's local storage. Chrome's built-in speech recognition may send audio to Google to write down what it heard; that is a browser feature, not something Clappin controls.
+- **Privacy:** audio is recorded only while you hold the key. It becomes one short clip. If the sound check is on, that clip is sent to the Clappin platform for scoring and is not kept. The tidy-up step sends only the text of what you said, never audio. Your name, goals and progress stay in this browser's local storage. Chrome's built-in speech recognition may send audio to Google to write down what it heard; that is a browser feature, not something Clappin controls.
 
 ## The Mac app
 
@@ -58,6 +56,8 @@ The native app has everything above, plus the global Right ⌘ dictation, progre
 ```bash
 ./scripts/build_app.sh     # builds build/Clappin.app (macOS 14+, Swift 5.10+)
 ```
+
+**Privacy (Mac):** the Mac app only sends anything to OpenRouter when you add your own OpenRouter key. Then each dictated clip is sent to OpenRouter as audio, which writes it down and cleans it up, and the text comes back. Without a key, nothing is sent. The key is stored in your Keychain, never in the app or this repository.
 
 Downloads are on the [releases page](https://github.com/harshitarora-in/clappin/releases/latest). Early builds are not notarised, so macOS may say it "can't check it for malicious software". Open **System Settings → Privacy & Security** and choose **Open Anyway**.
 

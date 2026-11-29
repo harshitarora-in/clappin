@@ -11,14 +11,9 @@ npx wrangler login          # opens the browser, no key is stored in the repo
 npx wrangler deploy         # builds web/Dockerfile and publishes it on clappin.app
 ```
 
-To turn on the sound-by-sound check, set the key as a secret (it never goes in a file):
+The sound-by-sound check and the tidy-up step go to the Clappin platform (`api.clappin.app`, see `deploy/platform`), which holds the keys. This Worker needs no keys. Setting `AZURE_SPEECH_KEY` here as a secret makes the site call Azure directly instead; that is only needed if the platform is not used.
 
-```sh
-npx wrangler secret put AZURE_SPEECH_KEY
-npx wrangler secret put AZURE_SPEECH_REGION
-```
-
-Without it the site works and shows "Key not set".
+If the platform is unreachable, the site still works and says so.
 
 Keep the site private with a password (the browser shows its own sign-in box; any user name works):
 
