@@ -5,9 +5,10 @@
   "main": "src/index.js",
   "compatibility_date": "2025-11-01",
 
-  // Create the database with `npx wrangler d1 create clappin-api`, then paste its id here.
+  // The D1 database (created and migrated with migrations/0001_init.sql). An id is an address, not a secret:
+  // using the database still needs your Cloudflare login or token.
   "d1_databases": [
-    { "binding": "DB", "database_name": "clappin-api", "database_id": "REPLACE_WITH_D1_DATABASE_ID" }
+    { "binding": "DB", "database_name": "clappin-api", "database_id": "8991fca3-8016-4da0-b79a-6ad99ca7a45c" }
   ],
 
   // Not secret, so it lives here. Change it if your Azure resource is in another region.
