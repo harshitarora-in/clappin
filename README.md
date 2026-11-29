@@ -56,7 +56,7 @@ Two features use paid services: the **sound-by-sound check** on the "say it" dri
 
 ## Speaking in the browser
 
-- **Browser:** Chrome or Edge work best. Safari and Firefox can show the sample data and take typed answers, but cannot listen for live practice.
+- **Browser:** Chrome or Edge work best. Safari and Firefox can show the sample data and take typed answers, but cannot listen for live practice, so the app asks you to open it in Chrome or Edge to speak.
 - **Hold to talk:** hold **Right ⌘** (the Windows key on a PC), Right ⌥, or a key you choose in setup. Let go to finish. The key only works while the Clappin tab is in front, because a web page cannot listen for keys in the background. The Mac app does that.
 - **Talk drills:** the fillers and "how you sound" drills are hold-to-talk too, up to a minute. If the microphone is not available you can type instead.
 - **Privacy:** audio is recorded only while you hold the key. It becomes one short clip. If the sound check is on, that clip is sent to the Clappin platform for scoring and is not kept. The tidy-up step sends only the text of what you said, never audio. Your name, goals, progress and the words of the sentences you said stay in this browser's local storage. Chrome's built-in speech recognition may send audio to Google to write down what it heard; that is a browser feature, not something Clappin controls.

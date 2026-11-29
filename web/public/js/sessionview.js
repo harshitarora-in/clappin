@@ -7,7 +7,7 @@ import { PASS_MARK, DELIVERY_TOPICS, missedWords, segments, fillerCounts } from 
 import { MISSES_BEFORE_ANSWER } from './runner.js';
 import { dayNumber } from './plan.js';
 import { talkShape } from './charts.js';
-import { esc, quote, icon, img, beats, marked, withWord, hearButtons, speakerOnly, bubble, plural, shortcutKeycap } from './ui.js';
+import { esc, quote, icon, img, beats, marked, withWord, hearButtons, speakerOnly, bubble, plural, shortcutKeycap, needsChrome } from './ui.js';
 
 const TALKS = new Set(['filler', 'delivery']);
 
@@ -309,6 +309,7 @@ export function captureHtml(app) {
   if (trying) {
     if (supported)
       action = `<button class="btn primary big hold ${app.recording ? 'on' : ''}" data-hold ${talk ? 'data-toggle' : ''} ${app.busy ? 'disabled' : ''}>${again && !app.recording ? icon.retry : icon.mic}<span id="hold-label">${holdLabel(app)}</span></button><span class="hint">${talk ? 'Tap to start, tap to stop' : 'Hold the button'}, or hold ${key} and say it${again ? ' again' : ''}.</span>`;
+    else if (needsChrome()) action = `<p class="note browser-cue-note"><strong>Open Clappin in Chrome or Edge to speak this one.</strong> ${drill.type === 'delivery' ? 'This exercise needs your voice.' : 'You can type your answer below.'}</p>`;
     else action = `<p class="note">${drill.type === 'delivery' ? 'This browser can\u2019t record, and this exercise needs your voice. Try Chrome or Edge.' : 'This browser can\u2019t listen for this one. Type below, or use Chrome or Edge to speak.'}</p>`;
   } else if (r.canImprove) {
     action = `<button class="chip-btn big" data-action="improve">${icon.retry}<span>Try for a higher score</span></button><span class="hint">or hold ${key} and say it again. Your best score counts.</span>`;

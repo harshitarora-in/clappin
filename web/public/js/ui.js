@@ -6,6 +6,21 @@ export const MAC_DOWNLOAD_URL = 'https://github.com/harshitarora-in/clappin/rele
 export const REPO_URL = 'https://github.com/harshitarora-in/clappin';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/**
+ * Safari and Firefox can't listen for practice reliably (Safari sometimes offers speech recognition and then fails),
+ * so Clappin asks for Chrome or Edge. Matched on the browser's name, not on whether a feature exists.
+ */
+export function needsChrome(ua = globalThis.navigator?.userAgent || '') {
+  const firefox = /Firefox\/|FxiOS\//.test(ua);
+  const safari = /Safari\//.test(ua) && !/Chrome\/|Chromium\/|CriOS\/|Edg\/|OPR\//.test(ua);
+  return firefox || safari;
+}
+
+/** A short note for the Today screen when the browser can't listen. Empty in Chrome and Edge. */
+export const chromeCue = () => (needsChrome()
+  ? `<div class="browser-cue" role="note"><span>${icon.mic}</span><p><strong>Use Chrome or Edge for speaking practice.</strong> This browser can\u2019t listen for practice. Open Clappin in Chrome or Edge to speak. You can still type your answers.</p></div>`
+  : '');
+
 export const esc = (text) => String(text ?? '').replace(/[&<>"']/g, (c) => ESC[c]);
 export const quote = (text) => `\u201C${esc(text)}\u201D`;
 

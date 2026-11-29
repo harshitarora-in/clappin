@@ -5,7 +5,7 @@ import { ACCENTS } from './speak.js';
 import { perDay, topFillers, whatToWork, streak, dayStats, clock } from './stats.js';
 import { segments } from './coach.js';
 import * as charts from './charts.js';
-import { esc, img, icon, wordmark, shortcutKeycap, MAC_DOWNLOAD_URL, REPO_URL, plural } from './ui.js';
+import { esc, img, icon, wordmark, shortcutKeycap, MAC_DOWNLOAD_URL, REPO_URL, plural, chromeCue } from './ui.js';
 import { SHORTCUTS } from './shortcuts.js';
 import { log, daily, demoTotals, parseTranscript, practisedDays } from './store.js';
 
@@ -186,6 +186,7 @@ function today(app) {
     .join('');
 
   return `
+    ${chromeCue()}
     <section class="hero">
       <div class="hero-copy">
         <small>${date}</small>

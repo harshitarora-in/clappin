@@ -617,3 +617,9 @@ em { font-style: normal; color: var(--mark); }
 .clap-spark { position: absolute; left: 0; top: 0; line-height: 1; opacity: 0; will-change: transform, opacity; }
 @media (max-width: 860px) { .wrap-stats { grid-template-columns: repeat(3, 1fr); } .wrap-cols { grid-template-columns: 1fr; } }
 @media (max-width: 460px) { .wrap-stats { grid-template-columns: repeat(2, 1fr); } .clap-hand { font-size: 110px; } }
+
+/* Browser cue: Safari and Firefox can't listen for practice, so say so where it matters. */
+.browser-cue { display: flex; align-items: center; gap: 12px; background: var(--peach); border-radius: 16px; padding: 12px 16px; margin-bottom: 16px; color: var(--mark-ink); }
+.browser-cue p { margin: 0; font-size: 14px; color: var(--ink); }
+.browser-cue svg { flex: none; color: var(--mark-ink); }
+.browser-cue-note { color: var(--mark-ink); }
