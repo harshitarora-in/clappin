@@ -1,8 +1,11 @@
 # Clappin web. Build from the repository root (docker-compose.yml does this), because the app also reads ../shared.
 FROM node:22-alpine
 
+# CLAPPIN_API is the shared platform that holds the paid keys. It is set here so the image works however it is started
+# (docker compose, docker run, or the Docker Desktop Run button). Override it, or set AZURE_SPEECH_KEY, to change that.
 ENV NODE_ENV=production \
-    PORT=3000
+    PORT=3000 \
+    CLAPPIN_API=https://api.clappin.app
 
 WORKDIR /app
 
