@@ -1,9 +1,9 @@
 // How a stretch of speech sounded: pace, pauses, pitch and energy. Ported from the Mac app's DeliveryAnalyzer.
 // It runs in the browser on the recording and nothing leaves the page.
 
-const RATE = 16000;
-const FRAME = 320; // 20 ms
-const FRAME_SECONDS = 0.02;
+export const RATE = 16000;
+export const FRAME = 320; // 20 ms
+export const FRAME_SECONDS = 0.02;
 const MIN_PAUSE = 0.35;
 
 /** Needs about this much speech to say anything fair. */
@@ -29,7 +29,7 @@ function fill(mask, limit, value) {
 }
 
 /** Fundamental frequency per voiced frame in Hz: autocorrelation over a 40 ms window at 8 kHz. */
-function pitchTrack(samples, frames, voiced) {
+export function pitchTrack(samples, frames, voiced) {
   const low = RATE / 2;
   const down = new Float32Array(Math.floor(samples.length / 2));
   for (let i = 0; i < down.length; i++) down[i] = (samples[2 * i] + samples[2 * i + 1]) * 0.5;

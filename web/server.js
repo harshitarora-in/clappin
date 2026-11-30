@@ -7,6 +7,8 @@
  *   GET  /api/status   whether the sound check and cleanup are set up, and the limits (never a key)
  *   POST /api/assess   a short WAV plus ?reference=<text>, answered with pronunciation scores
  *   POST /api/cleanup  JSON {"text": "..."}, answered with a cleaner way to say it
+ *   POST /api/issues   JSON {"said": "..."}, answered with the grammar and wording slips in it
+ *   POST /api/lesson   JSON {"title", "kind", "examples"}, answered with a short written lesson for one slip
  *
  * Where the paid calls go:
  *   - AZURE_SPEECH_KEY set here: this server calls Azure itself (self-hosting with your own key).
@@ -28,6 +30,7 @@ const MAX_SECONDS = 30;
 const MAX_REFERENCE_CHARS = 200;
 const MAX_CLEANUP_BYTES = 4_000;
 const MAX_CLEANUP_CHARS = 1000;
+const MAX_COACH_BYTES = 6_000;
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
 // Shared content sits next to this folder in the repo, and inside the app folder in the Docker image.
@@ -123,6 +126,10 @@ function makeLimiters() {
       perVisitorPerHour: Number(process.env.CLEANUP_PER_VISITOR_PER_HOUR) || 20,
       totalPerDay: Number(process.env.CLEANUP_TOTAL_PER_DAY) || 300,
     }),
+    coach: new Limiter({
+      perVisitorPerHour: Number(process.env.COACH_PER_VISITOR_PER_HOUR) || 40,
+      totalPerDay: Number(process.env.COACH_TOTAL_PER_DAY) || 250,
+    }),
   };
 }
 
@@ -187,6 +194,46 @@ async function handleCleanup(request, response, url, ctx) {
   return sendJson(response, result.status, result.body);
 }
 
+/** The coach: what the page may send is cut down to what the platform takes, so nothing odd is passed on. */
+async function handleCoach(request, response, ctx, kind) {
+  if (request.method !== 'POST') return sendJson(response, 405, { error: 'method_not_allowed' }, { Allow: 'POST' });
+
+  const raw = await readBody(request, MAX_COACH_BYTES);
+  if (!raw) return sendJson(response, 413, { error: 'too_large' });
+  let body;
+  try {
+    body = JSON.parse(raw.toString('utf8'));
+  } catch {
+    return sendJson(response, 400, { error: 'bad_json' });
+  }
+  const clip = (value, max) => (typeof value === 'string' ? value.trim() : '').slice(0, max);
+  let send;
+  if (kind === 'issues') {
+    const said = clip(body?.said, MAX_CLEANUP_CHARS);
+    if (!said) return sendJson(response, 400, { error: 'bad_text' });
+    const cleaned = clip(body?.cleaned, MAX_CLEANUP_CHARS);
+    send = () => ctx.platform.issues(said, cleaned);
+  } else {
+    const title = clip(body?.title, 80);
+    const examples = (Array.isArray(body?.examples) ? body.examples : [])
+      .slice(0, 3)
+      .map((e) => ({ said: clip(e?.said, 200), better: clip(e?.better, 200) }))
+      .filter((e) => e.said && e.better);
+    if (!title || !examples.length) return sendJson(response, 400, { error: 'bad_input' });
+    send = () => ctx.platform.lesson(title, body?.kind === 'wording' ? 'wording' : 'grammar', examples);
+  }
+
+  const problem = await ctx.platform.coachProblem();
+  if (problem) return sendJson(response, problem.status, { error: problem.error, message: problem.message });
+
+  const allowed = ctx.limiters.coach.take(visitorOf(request));
+  if (!allowed.ok) {
+    return sendJson(response, 429, { error: allowed.reason, retryAfterSeconds: allowed.retryAfterSeconds }, { 'Retry-After': String(allowed.retryAfterSeconds) });
+  }
+  const result = await send();
+  return sendJson(response, result.status, result.body);
+}
+
 async function route(request, response, ctx) {
   const url = new URL(request.url, 'http://localhost');
   const { pathname } = url;
@@ -197,6 +244,7 @@ async function route(request, response, ctx) {
     return sendJson(response, 200, {
       soundCheck: { configured: azure.config().configured || platform.soundCheck },
       cleanup: { configured: platform.cleanup },
+      coach: { configured: platform.coach },
       limits: { maxSeconds: MAX_SECONDS, perVisitorPerHour: ctx.limiters.assess.perVisitorPerHour },
     });
   }
@@ -205,6 +253,8 @@ async function route(request, response, ctx) {
     return handleAssess(request, response, url, ctx);
   }
   if (pathname === '/api/cleanup') return handleCleanup(request, response, url, ctx);
+  if (pathname === '/api/issues') return handleCoach(request, response, ctx, 'issues');
+  if (pathname === '/api/lesson') return handleCoach(request, response, ctx, 'lesson');
   if (pathname.startsWith('/api/')) return sendJson(response, 404, { error: 'not_found' });
 
   if (request.method !== 'GET' && request.method !== 'HEAD') return sendJson(response, 405, { error: 'method_not_allowed' });

@@ -1,6 +1,7 @@
 // The app around the sessions: the sidebar and the Today, Practice, Progress and Settings screens.
 
 import { GOALS, goalById, detail } from './plan.js';
+import { patternsOf, unchecked } from './insights.js';
 import { ACCENTS } from './speak.js';
 import { perDay, topFillers, whatToWork, streak, dayStats, clock } from './stats.js';
 import { segments } from './coach.js';
@@ -31,7 +32,7 @@ function sidebar(app) {
       <div class="side-logo">${wordmark()}</div>
       <nav class="side-nav" aria-label="Main">${nav}</nav>
       <div class="side-foot">
-        <div class="mic-card"><i class="${ready ? 'green' : 'amber'}"></i><div><strong>${ready ? 'Ready to listen' : 'Set up needed'}</strong><span>${ready ? `Hold ${esc(app.profile.shortcut.label)} in a session` : 'Needs the microphone'}</span></div></div>
+        <div class="mic-card"><i class="${ready ? 'green' : 'amber'}"></i><div><strong>${ready ? 'Ready to listen' : 'Set up needed'}</strong><span>${ready ? (app.canCapture ? `Hold ${esc(app.profile.shortcut.label)} to capture` : `Hold ${esc(app.profile.shortcut.label)} in a session`) : 'Needs the microphone'}</span></div></div>
         <a class="side-link" href="${MAC_DOWNLOAD_URL}" target="_blank" rel="noopener">Get the Mac app</a>
         <small>Clappin on the web</small>
       </div>
@@ -48,6 +49,29 @@ function topbar(app, title) {
         <span><strong>Today's session</strong><small>${esc(offer.shortButton)} \u00B7 ${offer.total} things</small></span>
       </button>
     </header>`;
+}
+
+/** What the capture bar says, from where the last hold got to. */
+export function captureLine(app) {
+  const c = app.capture || { state: 'idle' };
+  switch (c.state) {
+    case 'listening': return app.liveText || 'Listening\u2026';
+    case 'busy': return 'Saving\u2026';
+    case 'saved': return `Saved to today\u2019s Wrap-up: \u201C${c.said.length > 90 ? `${c.said.slice(0, 90)}\u2026` : c.said}\u201D`;
+    case 'note': return c.note;
+    default: return `Hold ${app.profile.shortcut.label} anywhere in Clappin, or hold this button. What you say goes into today\u2019s Wrap-up while this tab is open.`;
+  }
+}
+
+/** The always-there way to say something outside a session, so the Wrap-up covers more than sessions. */
+function captureBar(app) {
+  if (!app.canCapture) return '';
+  const c = app.capture || { state: 'idle' };
+  return `
+    <div class="capture-bar" id="capture-bar" data-state="${c.state}" role="region" aria-label="Capture a sentence for your Wrap-up">
+      <button class="cap-btn ${app.recording ? 'on' : ''}" data-hold ${app.busy ? 'disabled' : ''} aria-label="Hold to capture what you say"><i class="rec-dot"></i><span id="cap-label">${app.recording ? 'Listening\u2026 let go to save' : 'Hold to capture'}</span></button>
+      <p id="capture-text" aria-live="polite">${esc(captureLine(app))}</p>
+    </div>`;
 }
 
 /** Tells anyone looking (a judge, a teammate) that what is on screen is sample data, and where to remove it. */
@@ -70,6 +94,7 @@ export function shellView(app) {
       <div class="main-col">
         ${topbar(app, title)}
         <main class="content route-${app.route}">${app.route === 'settings' ? '' : demoNotice(app)}${views[app.route](app)}</main>
+      ${captureBar(app)}
       </div>
     </div>`;
 }
@@ -94,7 +119,7 @@ function macCard() {
     <section class="mac-card" id="mac">
       <div>
         <h2>Want Clappin everywhere on your Mac?</h2>
-        <p>The Mac app lives in your menu bar. Hold your shortcut in <em>any</em> app to dictate, and it coaches your speaking as you work. This web version only listens while this tab is in front.</p>
+        <p>The Mac app lives in your menu bar. Hold your shortcut in <em>any</em> app to dictate, and it coaches your speaking as you work. This web version listens only while this tab is open and in front.</p>
         <a class="btn primary" href="${MAC_DOWNLOAD_URL}" target="_blank" rel="noopener">Download for Mac</a>
         <details>
           <summary>First time opening it?</summary>
@@ -120,7 +145,7 @@ export function guideSteps(profile) {
   const entries = log.all().filter(real);
   return [
     { id: 'goals', title: 'Pick what you are working on', detail: 'Your first goal becomes your main focus.', done: profile.goals.length > 0, button: 'Pick goals', go: 'settings' },
-    { id: 'try', title: 'Say one sentence out loud', detail: `Hold ${profile.shortcut?.label ?? 'your shortcut'} in a session, speak, then let go.`, done: entries.some((e) => e.type === 'try'), button: 'Start a session', action: 'start-daily' },
+    { id: 'try', title: 'Say one sentence out loud', detail: `Hold ${profile.shortcut?.label ?? 'your shortcut'}, speak, then let go. It works in a session, and in a browser that can listen, on any screen.`, done: entries.some((e) => e.type === 'try'), button: 'Start a session', action: 'start-daily' },
     { id: 'drill', title: 'Pass one drill', detail: 'Practice has short drills. Get 75% right to pass one.', done: daily.get().passed.length > 0 || entries.some((e) => e.type === 'drill' && e.passed), button: 'Open Practice', go: 'practice' },
   ];
 }
@@ -194,7 +219,7 @@ function today(app) {
         <p>${line}</p>
         <div class="hero-cta">
           <button class="btn amber big" data-action="start-daily">${esc(offer.button)}</button>
-          <span class="hero-hold">Or hold ${shortcutKeycap(profile.shortcut, 'small')} in a session</span>
+          <span class="hero-hold">${app.canCapture ? `Or hold ${shortcutKeycap(profile.shortcut, 'small')} anywhere to capture a sentence` : `Or hold ${shortcutKeycap(profile.shortcut, 'small')} in a session`}</span>
         </div>
       </div>
       ${img('clapp-achiever', { cls: 'hero-art', alt: 'Clapp on a podium', width: 230 })}
@@ -229,15 +254,56 @@ function sentenceTidy(app, entry) {
   return `${error}<button class="chip-btn" data-action="wrap-tidy" data-at="${esc(entry.at)}">${now ? 'Try again' : 'Tidy up'}</button>`;
 }
 
+/** The grammar and wording slips the coach found in one sentence. */
+function sentenceSlips(entry) {
+  if (!entry.issues?.length) return '';
+  return `<ul class="slips">${entry.issues
+    .map((i) => `<li><span class="level ${i.kind === 'wording' ? 'weak' : 'missing'}">${i.kind === 'wording' ? 'Wording' : 'Grammar'}</span> <span class="slip-said">\u201C${esc(i.said)}\u201D</span> \u2192 <b>\u201C${esc(i.better)}\u201D</b>${i.rule ? ` <em>${esc(i.rule)}</em>` : ''}</li>`)
+    .join('')}</ul>`;
+}
+
 function sentenceRow(app, entry) {
   const text = segments(entry.said).map((s) => (s.filler ? `<mark>${esc(s.text)}</mark>` : esc(s.text))).join('');
   const time = new Date(entry.at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   return `
     <article class="said">
       <p class="said-text">${text}</p>
+      ${sentenceSlips(entry)}
       ${sentenceTidy(app, entry)}
       <small class="said-meta">${time}${entry.demo ? ' \u00B7 <span class="tag">Demo</span>' : ''}</small>
     </article>`;
+}
+
+/** The slips said most often, with a lesson to practise once one is ready, and the button that reads the day. */
+function slipsPanel(app, todays) {
+  const patterns = patternsOf(log.all());
+  const waiting = app.status.coach ? unchecked(todays).length : 0;
+  if (!patterns.length && !waiting && !app.slips?.note) return '';
+  const rows = patterns
+    .map((p) => {
+      const ready = (app.practice || []).some((d) => d.id === `fix-${p.key}`);
+      const writing = app.writing?.has(p.key);
+      const action = ready
+        ? `<button class="chip-btn big" data-action="practise" data-id="fix-${esc(p.key)}">Practise</button>`
+        : writing
+          ? '<span class="said-note">Writing your lesson\u2026</span>'
+          : '';
+      const example = p.examples[0];
+      return `<div class="slip-row"><div><strong>${esc(p.title)}</strong><span>${p.count} ${plural(p.count, 'sentence', 'sentences')} \u00B7 \u201C${esc(example.said)}\u201D \u2192 \u201C${esc(example.better)}\u201D</span></div>${action}</div>`;
+    })
+    .join('');
+  const button = !waiting
+    ? ''
+    : app.slips?.busy
+      ? '<span class="said-note">Reading your sentences\u2026</span>'
+      : `<button class="chip-btn big" data-action="find-slips">Check ${waiting} ${plural(waiting, 'sentence', 'sentences')} for slips</button>`;
+  return `
+    <section class="panel slips-panel">
+      <small class="eyebrow">Slips to work on</small>
+      ${rows || '<p class="muted">No repeated slips yet. The coach reads what you say for grammar and wording slips, and writes a lesson for the ones that come back.</p>'}
+      ${button ? `<div class="slips-actions">${button}</div>` : ''}
+      ${app.slips?.note ? `<p class="said-note warn">${esc(app.slips.note)}</p>` : ''}
+    </section>`;
 }
 
 function wrapup(app) {
@@ -249,7 +315,7 @@ function wrapup(app) {
     <div class="page-head">
       <small class="eyebrow">${date}</small>
       <h2>Daily Wrap-up</h2>
-      <p>${has ? 'Your day in words. Fillers and slips from what you actually said.' : 'Nothing captured yet today. Hold your shortcut in a session and say something.'}</p>
+      <p>${has ? 'Your day in words. Fillers and slips from what you said in Clappin today.' : app.canCapture ? 'Nothing captured yet today. Hold your shortcut anywhere in Clappin and say something.' : 'Nothing captured yet today. Hold your shortcut in a session and say something.'}</p>
       ${cta ? `<div class="wrap-cta">${cta}</div>` : ''}
     </div>`;
 
@@ -260,7 +326,7 @@ function wrapup(app) {
         ${img('clapp-listening', { width: 120 })}
         <div>
           <h3>No sentences yet</h3>
-          <p>Hold ${esc(app.profile.shortcut.label)} in a session and speak. Your wrap-up fills in here. Want to see it first?</p>
+          <p>Hold ${esc(app.profile.shortcut.label)} ${app.canCapture ? 'anywhere in Clappin' : 'in a session'} and speak. Your wrap-up fills in here. Want to see it first?</p>
           <button class="btn primary" data-action="wrap-sample">Show a sample day</button>
         </div>
       </section>`;
@@ -281,6 +347,7 @@ function wrapup(app) {
       ${stat(stats.pace ?? '\u2014', 'Words a minute')}
       ${stat(stats.fillerTotal, 'Fillers')}
     </section>
+    ${slipsPanel(app, stats.sentences)}
     <div class="wrap-cols">
       <section class="panel"><small class="eyebrow">Filler words today</small>${fillers}</section>
       <section class="panel"><small class="eyebrow">What you said</small><div class="said-list">${stats.sentences.map((e) => sentenceRow(app, e)).join('')}</div></section>

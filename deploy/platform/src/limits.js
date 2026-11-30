@@ -7,6 +7,7 @@
 export const DEFAULT_LIMITS = {
   assessPerDay: 400, // scored recordings, all visitors together
   cleanupPerDay: 300, // cleanup requests, all visitors together
+  coachPerDay: 250, // slip-finder and lesson requests, all visitors together
   tokenPerHour: 300, // requests per hour for one shared token, across both kinds
 };
 
@@ -55,7 +56,7 @@ export async function writeConfig(store, patch) {
 }
 
 /**
- * Counts one request of `kind` ('assess' or 'cleanup') and says whether it may go ahead.
+ * Counts one request of `kind` ('assess', 'cleanup' or 'coach') and says whether it may go ahead.
  * Returns { ok: true } or { ok: false, code, retryAfterSeconds }.
  */
 export async function checkQuota(store, { kind, limits, token = null, now = Date.now() }) {
@@ -66,7 +67,7 @@ export async function checkQuota(store, { kind, limits, token = null, now = Date
     }
   }
   const daily = await store.bump(`total:${kind}:${dayKey(now)}`);
-  const cap = kind === 'assess' ? limits.assessPerDay : limits.cleanupPerDay;
+  const cap = { assess: limits.assessPerDay, cleanup: limits.cleanupPerDay, coach: limits.coachPerDay }[kind];
   if (daily > cap) return { ok: false, code: 'daily_total', retryAfterSeconds: secondsToNextDay(now) };
   return { ok: true };
 }

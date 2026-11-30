@@ -498,6 +498,19 @@ em { font-style: normal; color: var(--mark); }
 .level.slightlyOff { color: var(--mute); }
 .insight .chip-btn.round { padding: 6px; box-shadow: none; background: transparent; }
 .rhythm { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.stressed { font-size: 17px; line-height: 1.5; margin: 6px 0 10px; }
+.w-push { color: var(--mark-ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.w-quick { color: var(--mute); }
+.instr { margin: 0 0 8px; }
+.instr p { margin: 0 0 2px; }
+.instr small.eyebrow { color: var(--mark-ink); margin-right: 6px; }
+.stress-strip { margin: 10px 0 6px; }
+.stress-strip .bars { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 6px; min-height: 60px; }
+.stress-strip .bar-col { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.stress-strip .bar { display: block; width: 34px; border-radius: 5px; background: rgba(98, 103, 95, 0.45); }
+.stress-strip .bar.on { background: var(--primary); }
+.stress-strip span { font-size: 12px; font-weight: 500; color: var(--mute); }
+.stress-strip span.on { font-weight: 700; color: var(--deep); }
 .shape-card { background: #F3EADB; border-radius: 18px; padding: 16px 16px 10px; margin-bottom: 14px; }
 .shape { width: 100%; height: auto; display: block; }
 .shape .speak { fill: var(--primary); }
@@ -623,3 +636,31 @@ em { font-style: normal; color: var(--mark); }
 .browser-cue p { margin: 0; font-size: 14px; color: var(--ink); }
 .browser-cue svg { flex: none; color: var(--mark-ink); }
 .browser-cue-note { color: var(--mark-ink); }
+
+/* ---- Capture bar: say something outside a session, and it goes into today's Wrap-up ---- */
+.capture-bar { position: sticky; bottom: 14px; z-index: 5; margin: 18px 22px 14px; display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow); }
+.capture-bar p { margin: 0; font-size: 13.5px; color: var(--mute); min-width: 0; overflow-wrap: anywhere; }
+.capture-bar[data-state="listening"] p { color: var(--deep); }
+.capture-bar[data-state="saved"] p { color: var(--primary); font-weight: 600; }
+.capture-bar[data-state="note"] p { color: var(--mark-ink); }
+.cap-btn { display: inline-flex; align-items: center; gap: 8px; flex: none; border: 0; border-radius: 999px; padding: 10px 18px; background: var(--deep); color: #fff; font: 700 14px "Inter", sans-serif; cursor: pointer; user-select: none; touch-action: none; }
+.cap-btn:hover:not(:disabled) { background: var(--deep-2); }
+.cap-btn:disabled { opacity: 0.6; cursor: wait; }
+.cap-btn:focus-visible { outline: 3px solid var(--mark); outline-offset: 2px; }
+.cap-btn.on { background: var(--mark); color: #2a1a0a; }
+.cap-btn .rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mark); display: inline-block; }
+.cap-btn.on .rec-dot { background: #2a1a0a; animation: cap-pulse 1s ease-in-out infinite; }
+@keyframes cap-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .cap-btn.on .rec-dot { animation: none; } }
+@media (max-width: 720px) { .capture-bar { flex-direction: column; align-items: stretch; margin: 14px 12px 10px; } .cap-btn { justify-content: center; } }
+
+/* ---- Slips the coach found ---- */
+.slips { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13.5px; color: var(--ink); }
+.slips em { font-style: normal; color: var(--mute); margin-left: 4px; }
+.slip-said { text-decoration: line-through; text-decoration-color: rgba(179, 64, 42, 0.5); }
+.slip-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.slip-row:last-of-type { border-bottom: 0; }
+.slip-row strong { display: block; font: 700 17px var(--display); color: var(--deep); }
+.slip-row div span { font-size: 14px; color: var(--mute); }
+.slip-row .chip-btn { flex: none; }
+.slips-actions { margin-top: 10px; }

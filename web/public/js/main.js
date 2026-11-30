@@ -3,16 +3,19 @@
 import { Capture, MicError, support, holdKey, recognitionProblem, WORD_SECONDS, TALK_SECONDS } from './capture.js';
 import { speak, stopSpeaking } from './speak.js';
 import { loadContent, loadStatus } from './content.js';
-import { profile, daily, log, days, seedSample, importTranscript, parseTranscript, saidText, SAMPLE_TRANSCRIPT } from './store.js';
+import { profile, daily, log, days, lessons, seedSample, importTranscript, parseTranscript, saidText, SAMPLE_TRANSCRIPT } from './store.js';
 import { dailyDrills, practiceList, sessionOffer, fillerDrill, fixDrill, sayDrill } from './plan.js';
 import { Runner } from './runner.js';
 import { analyze, paceOf } from './delivery.js';
+import { measure } from './stress.js';
+import { mergeLessons, readyPatterns, needingLessons, unchecked, MIN_WORDS_FOR_SLIPS } from './insights.js';
 import { MIN_SENTENCE_WORDS } from './stats.js';
 import { celebrate } from './celebrate.js';
 import { fillersIn, fillerCounts, tokens } from './coach.js';
 import { onboardingView, STEPS, stepIndex, canContinue, ACCENT_SAMPLE } from './onboarding.js';
-import { shellView, guideSteps } from './shell.js';
+import { shellView, guideSteps, captureLine } from './shell.js';
 import { sessionView, feedbackHtml, holdLabel, stage } from './sessionview.js';
+import { needsChrome } from './ui.js';
 import { SHORTCUTS, customShortcut, RESERVED } from './shortcuts.js';
 
 const root = document.getElementById('app');
@@ -36,6 +39,10 @@ const app = {
   tryit: { text: '', listening: false, note: '' },
   recordingKey: false,
   wrapTidy: null, // the sentence in the Daily Wrap-up that is being tidied, or failed to be
+  canCapture: false, // this browser can listen outside a session and write down what it hears
+  capture: { state: 'idle', note: '', said: '' }, // idle | listening | busy | saved | note
+  slips: { busy: false, note: '' }, // the coach reading the day's sentences for grammar and wording slips
+  writing: new Set(), // slip patterns whose lesson is being written
   pasting: false, // the paste box in Settings > Demo data
   pasted: '',
   demoNote: '',
@@ -66,6 +73,7 @@ async function load() {
   app.content = content;
   app.status = status;
   app.canRecordFor = (drill) => support.recorder && (drill.type === 'delivery' || status.soundCheck || support.recognition);
+  app.canCapture = support.recorder && support.recognition && !needsChrome();
   try {
     const permission = await navigator.permissions?.query({ name: 'microphone' });
     if (permission?.state === 'granted') app.mic = 'granted';
@@ -78,9 +86,12 @@ async function load() {
 }
 
 function refreshPlan() {
-  app.todays = dailyDrills(app.content, app.profile.goals);
+  // Lessons the coach wrote for the speaker's own slips sit next to the built-in ones, and come first.
+  mergeLessons(app.content, lessons.all());
+  const personal = readyPatterns(log.all(), app.content);
+  app.todays = dailyDrills(app.content, app.profile.goals, new Date(), personal);
   app.offer = sessionOffer(app.todays, daily.get());
-  app.practice = practiceList(app.content);
+  app.practice = practiceList(app.content, new Date(), personal);
 }
 
 // ---- Screens -----------------------------------------------------------------------------------------------------
@@ -154,7 +165,23 @@ function leaveSession() {
 /** What the speaker is doing right now that listens: the shortcut test, or a try in a session. */
 function context() {
   if (!app.profile.onboarded) return STEPS[app.profile.step].id === 'tryit' ? 'tryit' : null;
-  return app.runner?.acceptsSpeech ? 'session' : null;
+  if (app.runner) return app.runner.acceptsSpeech ? 'session' : null;
+  return app.canCapture ? 'capture' : null; // outside a session: capture a sentence for the Wrap-up
+}
+
+/** Redraws the capture bar's words without replacing the button, which may be held. */
+function paintCapture() {
+  const bar = root.querySelector('#capture-bar');
+  if (!bar) return;
+  bar.dataset.state = app.capture.state;
+  const button = bar.querySelector('[data-hold]');
+  if (button) {
+    button.classList.toggle('on', app.recording);
+    button.disabled = app.busy;
+    button.querySelector('#cap-label').textContent = app.recording ? 'Listening\u2026 let go to save' : 'Hold to capture';
+  }
+  const line = bar.querySelector('#capture-text');
+  if (line) line.textContent = captureLine(app);
 }
 
 const isTalk = () => app.runner && ['filler', 'delivery'].includes(app.runner.drill?.type);
@@ -162,6 +189,7 @@ const isTalk = () => app.runner && ['filler', 'delivery'].includes(app.runner.dr
 /** Updates the button and the feedback without redrawing, so a held button is not replaced while it is pressed. */
 function paint() {
   const ctx = context();
+  if (ctx === 'capture') return paintCapture();
   if (ctx === 'session') {
     const fb = root.querySelector('#fb');
     if (fb) fb.innerHTML = feedbackHtml(app);
@@ -187,6 +215,11 @@ function paint() {
 
 function paintLive() {
   const ctx = context();
+  if (ctx === 'capture') {
+    const line = root.querySelector('#capture-text');
+    if (line) line.textContent = app.liveText || 'Listening\u2026';
+    return;
+  }
   if (ctx === 'session') {
     const live = root.querySelector('#live');
     if (live) live.textContent = app.liveText;
@@ -203,6 +236,8 @@ async function beginTry(mode) {
     const r = app.runner;
     if (r.revealed || (r.repDone && !r.improving) || !app.canRecordFor(r.drill)) return;
   }
+  // The shortcut must not start listening while someone is typing in a box.
+  if (ctx === 'capture' && document.activeElement?.matches?.('input, textarea, select, [contenteditable]')) return;
   holding = true;
   holdMode = mode;
   stopSpeaking();
@@ -215,18 +250,21 @@ async function beginTry(mode) {
     app.mic = error instanceof MicError && error.code === 'denied' ? 'denied' : 'unavailable';
     app.holdNote = error instanceof MicError ? error.message : 'The microphone could not be opened.';
     if (ctx === 'tryit') app.tryit.note = app.holdNote;
+    if (ctx === 'capture') app.capture = { state: 'note', note: app.holdNote, said: '' };
     return ctx === 'session' ? renderStage() : paint();
   }
   if (!holding) {
     // They let go while the permission prompt was open.
     app.holdNote = 'Microphone ready. Hold the button again and speak.';
-    return ctx === 'session' ? renderStage() : (app.tryit.note = app.holdNote, paint());
+    if (ctx === 'capture') app.capture = { state: 'note', note: app.holdNote, said: '' };
+    return ctx === 'session' ? renderStage() : (ctx === 'tryit' && (app.tryit.note = app.holdNote), paint());
   }
   app.ready = false;
-  capture.start({ maxSeconds: ctx === 'session' && isTalk() ? TALK_SECONDS : ctx === 'tryit' ? 20 : WORD_SECONDS });
+  capture.start({ maxSeconds: ctx === 'session' && isTalk() ? TALK_SECONDS : ctx === 'tryit' ? 20 : ctx === 'capture' ? TALK_SECONDS : WORD_SECONDS });
   app.recording = true;
   app.liveText = '';
   if (ctx === 'session') app.runner.beginHold();
+  else if (ctx === 'capture') app.capture = { state: 'listening', note: '', said: '' };
   else Object.assign(app.tryit, { listening: true, text: '', note: '' });
   paint();
 }
@@ -239,10 +277,13 @@ async function endTry() {
   const ctx = context();
   const runner = app.runner;
   if (ctx === 'session') runner.endHold();
+  else if (ctx === 'capture') app.capture = { state: 'busy', note: '', said: '' };
   else app.tryit.listening = false;
   paint();
   const take = await capture.stop();
   app.busy = false;
+
+  if (ctx === 'capture') return finishCapture(take);
 
   if (ctx === 'tryit') {
     Object.assign(app.tryit, {
@@ -265,6 +306,117 @@ async function endTry() {
   root.querySelector('#fb')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 }
 
+/**
+ * Keeps one sentence said outside a session, so the Daily Wrap-up covers everything said while Clappin is open.
+ * Fewer than three words is not a sentence, so it is not kept, and the speaker is told why.
+ */
+function finishCapture(take) {
+  const text = take.transcript || '';
+  const words = tokens(text).length;
+  const note = (message) => { app.capture = { state: 'note', note: message, said: '' }; };
+  if (take.tooShort) note('That was too short. Hold it a little longer and say a sentence.');
+  else if (!words) note(recognitionProblem(take.error) || "I heard you, but couldn't make out words. Try again, a little louder.");
+  else if (words < MIN_SENTENCE_WORDS) note(`I only caught \u201C${saidText(text)}\u201D. Say a full sentence, three words or more, so it counts for your Wrap-up.`);
+  else {
+    const seconds = Math.round(take.seconds || 0);
+    const entry = { type: 'try', kind: 'capture', words, seconds, said: saidText(text) };
+    const found = fillersIn(text);
+    if (found.length) entry.fillers = Object.fromEntries(fillerCounts(found));
+    if (words >= 12 && seconds >= 5) entry.pace = Math.round((words / seconds) * 60);
+    const saved = log.add(entry);
+    app.capture = { state: 'saved', note: '', said: entry.said };
+    readSentence(saved.at);
+  }
+  if (!app.runner) render(false);
+}
+
+// ---- The coach: slips in what was said, and lessons for the ones that repeat -------------------------------------
+
+const slipsChecking = new Set();
+const lessonFailedAt = new Map();
+const RETRY_AFTER_MS = 5 * 60_000;
+
+async function postJson(path, payload) {
+  const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  return { ok: response.ok, body: await response.json().catch(() => ({})) };
+}
+
+const limitedBy = (body) => ['visitor_hourly', 'daily_total', 'quota', 'token_hourly'].includes(body?.error);
+
+/** Asks the coach for the grammar and wording slips in one saved sentence. Returns whether it was answered. */
+async function checkSlips(at) {
+  if (!app.status.coach || slipsChecking.has(at)) return false;
+  const entry = log.all().find((e) => e.at === at);
+  if (!entry?.said || entry.issues || (entry.words || 0) < MIN_WORDS_FOR_SLIPS) return false;
+  slipsChecking.add(at);
+  try {
+    const { ok, body } = await postJson('/api/issues', { said: entry.said, cleaned: entry.cleaned });
+    if (ok && Array.isArray(body.issues)) {
+      log.update(at, { issues: body.issues });
+      return true;
+    }
+    app.slips.note = limitedBy(body) ? 'The coach has reached its limit for now, so some sentences are not checked yet. Try again later.' : 'The coach could not be reached just now. Try again in a little while.';
+  } catch {
+    app.slips.note = 'The coach could not be reached just now. Try again in a little while.';
+  } finally {
+    slipsChecking.delete(at);
+  }
+  return false;
+}
+
+/** Writes a lesson for each repeated slip that has none yet, so it can be practised like a built-in one. */
+async function prepareLessons() {
+  if (!app.status.coach) return;
+  const wanted = needingLessons(log.all(), app.content).filter((p) => !app.writing.has(p.key) && !(lessonFailedAt.get(p.key) > Date.now() - RETRY_AFTER_MS));
+  if (!wanted.length) return;
+  for (const p of wanted) app.writing.add(p.key);
+  refreshCoachViews();
+  await Promise.all(
+    wanted.map(async (p) => {
+      try {
+        const { ok, body } = await postJson('/api/lesson', { title: p.title, kind: p.kind, examples: p.examples.map(({ said, better }) => ({ said, better })) });
+        if (ok && body.lesson) lessons.set(p.key, { title: p.title, kind: p.kind, ...body.lesson });
+        else {
+          lessonFailedAt.set(p.key, Date.now());
+          if (limitedBy(body)) app.slips.note = 'The coach has reached its limit for now. Your lessons will be written later.';
+        }
+      } catch {
+        lessonFailedAt.set(p.key, Date.now());
+      } finally {
+        app.writing.delete(p.key);
+      }
+    }),
+  );
+  refreshCoachViews();
+}
+
+/** After a sentence is saved: look for slips in it, then write a lesson if one is now repeating. */
+async function readSentence(at) {
+  if (await checkSlips(at)) await prepareLessons();
+  refreshCoachViews();
+}
+
+/** The Wrap-up button: reads every sentence of today that has not been read yet. */
+async function readToday() {
+  if (app.slips.busy) return;
+  const waiting = unchecked(log.today()).slice(0, 8);
+  if (!waiting.length) return;
+  app.slips = { busy: true, note: '' };
+  render(false);
+  let answered = 0;
+  for (const entry of waiting) if (await checkSlips(entry.at)) answered++;
+  app.slips.busy = false;
+  if (!answered && !app.slips.note) app.slips.note = 'The coach could not read those sentences just now.';
+  render(false);
+  await prepareLessons();
+}
+
+/** Redraws the screens that show slips and lessons, unless the speaker is in the middle of something. */
+function refreshCoachViews() {
+  if (app.runner || app.recording || app.busy || !app.profile.onboarded) return;
+  render(false);
+}
+
 /** Turns a recording into what the runner judges: the sound check's scores when there are any, the transcript otherwise. */
 async function attemptFrom(runner, take) {
   if (take.tooShort) return { tooShort: true };
@@ -280,7 +432,7 @@ async function attemptFrom(runner, take) {
     const body = await response.json();
     if (body.error === 'no_speech') return { ...attempt, azure: { recognized: '', accuracy: 0, completeness: 0, words: [], prosody: null } };
     if (!response.ok) throw new Error(body.error || 'failed');
-    return { ...attempt, azure: body };
+    return { ...attempt, azure: body, ...measure(take.samples, body, { focus: rep.focus || rep.target, respelling: drill.word?.respelling, sentence: /\s/.test(rep.target.trim()) }) };
   } catch (error) {
     const limited = ['visitor_hourly', 'daily_total', 'quota'].includes(error.message);
     attempt.note = limited ? 'The sound check has reached its limit for now, so this was judged from what your browser heard.' : 'The sound check could not be reached, so this was judged from what your browser heard.';
@@ -303,7 +455,9 @@ function noteAttempt(runner, attempt, take) {
   if (pace) entry.pace = Math.round(pace);
   // Three words or more count as a sentence for the Daily Wrap-up. A single practice word does not.
   if (words >= MIN_SENTENCE_WORDS) entry.said = saidText(text);
-  log.add(entry);
+  const saved = log.add(entry);
+  // What you say freely in a talk is checked for grammar and wording slips. Drills that read a sentence aloud are not.
+  if (entry.said && ['filler', 'delivery'].includes(drill.type)) readSentence(saved.at);
   if (f.type === 'sound' && f.detail) log.add({ type: 'clarity', word: rep.focus || rep.target, score: f.score });
 }
 
@@ -476,6 +630,7 @@ root.addEventListener('click', (event) => {
       return render(false);
     }
     case 'wrap-tidy': return tidySentence(target.dataset.at);
+    case 'find-slips': return readToday();
     case 'hear': return speak(target.dataset.say, { accent: app.profile.accent, slow: Boolean(target.dataset.slow) });
 
     // In a session

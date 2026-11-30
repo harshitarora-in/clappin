@@ -5,12 +5,14 @@ calls it; browsers and public repositories never see a key.
 
 - `POST /v1/assess`: the sound check, through Azure.
 - `POST /v1/cleanup`: the tidy-up, through OpenRouter. The model is fixed in the code.
+- `POST /v1/issues` and `POST /v1/lesson`: the coach (grammar and wording slips in a sentence, and a short written lesson for
+  a slip someone repeats), through OpenRouter. The model is fixed in the code. Counted as `coachPerDay`.
 - `GET /v1/status`: whether each service is set up. Booleans only.
 - `/admin`: the admin page. Only your email, through Cloudflare Access. Pause, limits, usage, and shared tokens.
 
 ## What protects your money
 
-1. **A daily total for everyone** (`assessPerDay`, `cleanupPerDay`), on the admin page. It stops every paid call once
+1. **A daily total for everyone** (`assessPerDay`, `cleanupPerDay`, `coachPerDay`), on the admin page. It stops every paid call once
    the day's number is reached.
 2. **A kill switch**: Pause on the admin page stops every paid call immediately.
 3. **Shared tokens** for people you choose: one per person, revocable, each with an hourly limit (`tokenPerHour`).

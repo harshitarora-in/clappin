@@ -70,6 +70,20 @@ test('parse reads the flat REST layout, with phonemes and prosody', () => {
   assert.deepEqual(result.prosody, { score: 71, monotone: true, unexpectedBreaks: ['wednesday'], missingBreaks: [] });
 });
 
+test('parse keeps where each word sits in the recording, in seconds, and leaves it out when Azure sent none', () => {
+  const root = {
+    RecognitionStatus: 'Success',
+    NBest: [{ Display: 'Hi there.', PronunciationAssessment: { AccuracyScore: 90 }, Words: [
+      { Word: 'hi', Offset: 5_000_000, Duration: 2_500_000, PronunciationAssessment: { AccuracyScore: 95 }, Phonemes: [] },
+      { Word: 'there', PronunciationAssessment: { AccuracyScore: 80 }, Phonemes: [] },
+    ] }],
+  };
+  const [first, second] = azure.parse(root).words;
+  assert.equal(first.start, 0.5);
+  assert.equal(first.duration, 0.25);
+  assert.equal(second.start, undefined);
+});
+
 test('parse reads the nested SDK layout', () => {
   const nested = {
     RecognitionStatus: 'Success',

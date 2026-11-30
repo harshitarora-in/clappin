@@ -12,8 +12,8 @@ export async function loadContent() {
 export async function loadStatus() {
   try {
     const status = await fetch('/api/status').then((response) => response.json());
-    return { soundCheck: Boolean(status.soundCheck?.configured), cleanup: Boolean(status.cleanup?.configured), limits: status.limits || null };
+    return { soundCheck: Boolean(status.soundCheck?.configured), cleanup: Boolean(status.cleanup?.configured), coach: Boolean(status.coach?.configured), limits: status.limits || null };
   } catch {
-    return { soundCheck: false, cleanup: false, limits: null };
+    return { soundCheck: false, cleanup: false, coach: false, limits: null };
   }
 }

@@ -73,7 +73,7 @@ function welcome() {
           <h1>Speak as usual.<br><em>Get coached tonight.</em></h1>
           <p>Dictate your prompts, emails and messages in any app. Clappin types the cleaned-up version for you, remembers your slips, and trains you on them when the day ends.</p>
           <ol class="ob-flow">${flow.map(([title, detail], i) => `<li><b>${i + 1}</b><span><strong>${title}</strong>${detail}</span></li>`).join('')}</ol>
-          <p class="ob-web-note">The all-day part is the Mac app. This web version lets you try the coaching: talk in a session, then see your day in the Wrap-up.</p>
+          <p class="ob-web-note">The Mac app listens in every app. This web version listens while the tab is open: talk in a session or hold your shortcut on any screen, then see your day in the Wrap-up.</p>
         </div>
         ${img('clapp-achiever', { cls: 'ob-welcome-art', alt: 'Clapp, the Clappin mascot, on a podium' })}
       </div>`,

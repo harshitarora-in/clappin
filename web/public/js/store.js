@@ -9,6 +9,7 @@ const PROFILE = 'clappin.web.profile.v2';
 const DAILY = 'clappin.web.daily.v1';
 const LOG = 'clappin.web.log.v1';
 const DAYS = 'clappin.web.days.v1';
+const LESSONS = 'clappin.web.lessons.v1';
 
 function read(key, fallback) {
   try {
@@ -49,7 +50,7 @@ export const profile = {
   },
   set: (change) => write(PROFILE, { ...profile.get(), ...change }),
   reset() {
-    for (const key of [PROFILE, DAILY, LOG, DAYS]) {
+    for (const key of [PROFILE, DAILY, LOG, DAYS, LESSONS]) {
       try { localStorage.removeItem(key); } catch { /* nothing to remove */ }
     }
   },
@@ -75,12 +76,16 @@ export const daily = {
  *   talk     { words, fillers: {um: 2}, pace? }   a talk with its words and fillers
  *   drill    { id, title, kind, passed }          a drill finished
  * A spoken try of three words or more also keeps `said`, the words themselves, for the Daily Wrap-up.
- * A tidied version of it is kept as `cleaned`.
+ * A tidied version of it is kept as `cleaned`, and the slips the coach found in it as `issues`:
+ * [{ kind: 'grammar' | 'wording', said, better, rule }]. An empty list means it was checked and was fine.
  */
 export const log = {
   all: () => read(LOG, []),
+  /** Adds an entry and returns it, so the caller can find it again by its `at`. */
   add(entry) {
-    write(LOG, [...log.all(), { at: new Date().toISOString(), ...entry }].slice(-600));
+    const saved = { at: new Date().toISOString(), ...entry };
+    write(LOG, [...log.all(), saved].slice(-600));
+    return saved;
   },
   /** Changes one entry, found by when it was made. Returns whether it was found. */
   update(at, change) {
@@ -97,7 +102,20 @@ export const log = {
   clearAll() {
     write(LOG, []);
     days.clear();
+    lessons.clear();
   },
+};
+
+/**
+ * Lessons the coach wrote for slips that have no hand-written lesson, kept by pattern key so each is only written once.
+ * Each is { title, kind, rule, why, trick, examples: [{ wrong, right }], practice: [...] }.
+ */
+export const lessons = {
+  all: () => read(LESSONS, {}),
+  set(key, lesson) {
+    write(LESSONS, { ...lessons.all(), [key]: lesson });
+  },
+  clear: () => write(LESSONS, {}),
 };
 
 /** The days something was passed. A separate list, so a streak survives the log being trimmed to its last 600 entries. */

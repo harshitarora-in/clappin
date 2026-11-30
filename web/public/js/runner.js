@@ -210,10 +210,18 @@ export class Runner {
       this.best = this.repBest[index];
     }
     const found = detail ? insights(detail, this.content.sounds) : [];
-    const feedback = { type: 'sound', heard: scored ? spoken : outcome === 'clear' ? '' : text, outcome, scored, detail, score, found, headline: detail ? headline(score, found) : '', note: attempt.note };
+    // The right sounds aren't enough: the weight has to fall on the right beat too.
+    const stress = attempt.stress || null;
+    const stressOK = !stress || (stress.verdict !== 'wrong' && stress.verdict !== 'flat');
+    const feedback = { type: 'sound', heard: scored ? spoken : outcome === 'clear' ? '' : text, outcome, scored, detail, score, found, headline: detail ? headline(score, found) : '', note: attempt.note, stress };
     const prosody = attempt.azure?.prosody;
-    if (prosody && this.phase.index === 1) {
-      feedback.rhythm = { score: Math.round(prosody.score), headline: prosodyHeadline(prosody.score), advice: prosodyAdvice(prosody) };
+    if (this.phase.index === 1 && (prosody || attempt.emphasis)) {
+      feedback.rhythm = {
+        score: prosody ? Math.round(prosody.score) : null,
+        headline: prosody ? prosodyHeadline(prosody.score) : '',
+        advice: prosody ? prosodyAdvice(prosody) : [],
+        emphasis: attempt.emphasis || null,
+      };
     }
     this.#set(feedback);
 
@@ -222,7 +230,7 @@ export class Runner {
       this.improving = false;
       return;
     }
-    if (outcome === 'clear') {
+    if (outcome === 'clear' && stressOK) {
       this.matched++;
       this.repDone = true;
     } else {

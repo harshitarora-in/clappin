@@ -186,17 +186,17 @@ def mac():
 
 def web():
     c = Chart("Clappin on the web: try the coaching in your browser",
-              "The all-day capture is the Mac app. The web version runs the same coaching in sessions, then shows your day in the Wrap-up.",
-              1100, [("START", 100, 285, "Nothing to install, no keys"),
+              "The same coaching as the Mac app, while the tab is open: sessions or hold-to-capture, then the Wrap-up finds your slips and writes lessons.",
+              1210, [("START", 100, 285, "Nothing to install, no keys"),
                      ("PRACTISE", 410, 400, "Today's session"),
-                     ("REVIEW", 830, 250, "What you did")])
+                     ("REVIEW", 830, 360, "What you said, and what to fix")])
     a = 205
     c.node("a1", "start", 40, a, 250, "Open the site", "clappin.app, or Docker on localhost:3000. No keys needed.")
     c.node("a2", "step", 330, a, 250, "Welcome", "Speak as usual. Get coached tonight.")
     c.node("a3", "decision", 620, a, 220, "Set up, or just look?", h=110, num=False)
     c.node("a4", "step", 900, a, 270, "Do the setup", "Name, goals, hold-to-talk key, microphone check")
     c.node("a5", "end", 1210, a, 230, "Clap celebration", "Your day starts now")
-    c.node("a6", "data", 900, 315, 270, "Watch the demo", "Scripted tries and sample data, with a banner saying so", h=76, num=False)
+    c.node("a6", "data", 900, 315, 270, "Look around with sample data", "Sample data on the boards, with a banner saying so. Practice is still live.", h=76, num=False)
     c.edge(["a1:R", "a2:L"])
     c.edge(["a2:R", "a3:L"])
     c.edge(["a3:R", "a4:L"], "Set up", (870, a - 24))
@@ -209,7 +209,7 @@ def web():
     c.node("b3", "step", 470, m, 210, "A drill", "A short lesson, then three tries")
     c.node("b4", "step", 720, m, 200, "You answer", "Hold to talk, or type instead")
     c.node("b5", "decision", 960, m, 210, "Is it a say-it word?", h=110, num=False)
-    c.node("s1", "service", 1260, 475, 300, "Scored sound by sound", "The site's server sends a short clip to api.clappin.app (Azure). If it is paused, the browser checks it.", h=104, num=False)
+    c.node("s1", "service", 1260, 475, 300, "Sounds, stress and rhythm", "The site's server sends a short clip to api.clappin.app (Azure). Stress and emphasis are measured in your browser. If paused, the browser checks it.", h=104, num=False)
     c.node("n1", "step", 1260, 592, 300, "Checked in your browser", "Fillers, grammar, word choice, pace and pauses", h=76, num=False)
     c.node("b6", "decision", 1000, 705, 230, "Score 75 or more?", h=110, num=False)
     c.node("r1", "step", 690, 705, 260, "Try again", "After 2 misses the answer is shown, then you move on", h=76, num=False)
@@ -224,13 +224,18 @@ def web():
     c.edge(["n1:R", (1600, 592)], arrow=False)
     c.edge(["b6:L", "r1:R"], "Not yet", (975, 685))
     c.edge(["r1:T", "b4:B"])
-    c.node("c1", "step", 40, 965, 240, "Session summary", "What you passed, and your streak")
-    c.node("c2", "step", 320, 965, 280, "Wrap-up", "Sentences you spoke today: words, time, fillers. Tidy up any sentence.")
-    c.node("c3", "step", 640, 965, 250, "Progress", "14-day charts and what to work on next")
-    c.node("c4", "data", 930, 965, 360, "Saved in this browser only", "Your words and scores stay here. Delete everything any time in Settings.")
-    c.edge(["b6:B", (1115, 820), (28, 820), (28, 965), "c1:L"], "Yes", (1130, 788))
-    for p, q in [("c1", "c2"), ("c2", "c3"), ("c3", "c4")]:
+    r1, r2 = 925, 1050
+    c.node("c1", "step", 40, r1, 230, "Session summary", "What you passed, and your streak")
+    c.node("c2", "step", 310, r1, 330, "Wrap-up", "Sentences from sessions and the hold-to-capture bar (any screen, tab open): words, time, fillers. Tidy up any sentence.", h=104)
+    c.node("c3", "service", 680, r1, 330, "Slips and AI-written lessons", "api.clappin.app finds grammar slips in sentences of 6+ words, groups them, and writes a short lesson for each pattern.", h=104)
+    c.node("c5", "step", 1050, r1, 290, "Fix drills in your next session", "\u201cYour slip\u201d drills come first, built from what you said")
+    c.node("c6", "step", 40, r2, 230, "Progress", "14-day charts and what to work on next")
+    c.node("c4", "data", 310, r2, 420, "Saved in this browser only", "Your words, slips, lessons and scores stay here. Delete everything any time in Settings.")
+    c.edge(["b6:B", (1115, 820), (28, 820), (28, r1), "c1:L"], "Yes", (1130, 788))
+    for p, q in [("c1", "c2"), ("c2", "c3"), ("c3", "c5")]:
         c.edge([f"{p}:R", f"{q}:L"])
+    c.edge(["c1:B", "c6:T"])
+    c.edge(["c6:R", "c4:L"])
     return c
 
 

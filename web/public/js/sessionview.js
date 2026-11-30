@@ -3,10 +3,11 @@
 
 import { streak } from './stats.js';
 import { practisedDays } from './store.js';
-import { PASS_MARK, DELIVERY_TOPICS, missedWords, segments, fillerCounts } from './coach.js';
+import { PASS_MARK, DELIVERY_TOPICS, missedWords, segments, fillerCounts, syllables } from './coach.js';
 import { MISSES_BEFORE_ANSWER } from './runner.js';
 import { dayNumber } from './plan.js';
 import { talkShape } from './charts.js';
+import { stressHeadline, stressStrip, rhythmCard } from './stressview.js';
 import { esc, quote, icon, img, beats, marked, withWord, hearButtons, speakerOnly, bubble, plural, shortcutKeycap, needsChrome } from './ui.js';
 
 const TALKS = new Set(['filler', 'delivery']);
@@ -84,7 +85,7 @@ function lesson(app) {
     const fix = drill.type === 'fix';
     const [first, ...more] = l.examples;
     body = `
-      ${bubble(fix ? 'People slip on this one all the time. Here is the idea, then you try.' : `Fillers are normal. Let's see how many sneak in when you talk. Today's one is ${quote(drill.word)}.`)}
+      ${bubble(fix ? (drill.seen ? 'You slipped on this in what you said. Here is the idea, then you try.' : 'People slip on this one all the time. Here is the idea, then you try.') : `Fillers are normal. Let's see how many sneak in when you talk. Today's one is ${quote(drill.word)}.`)}
       <section class="card"><small class="eyebrow dim">${fix ? 'An example' : 'What it sounds like'}</small>${exampleRow(first.wrong, first.right)}</section>
       <section class="card">
         <small class="eyebrow">${fix ? 'The rule' : 'What it is'}</small><p>${esc(l.rule)}</p>
@@ -255,12 +256,22 @@ export function feedbackHtml(app) {
         break;
       }
       const verdict = { clear: [f.scored ? "Clear. That's it." : 'Heard the word.', 'good'], unsure: ['Close. Almost there.', 'warn'], wrong: ['Not quite.', 'bad'] }[f.outcome];
-      body = `<p class="${verdict[1]}"><b>${verdict[0]}</b></p>`;
+      const respelling = drill.word?.respelling;
+      const weight = f.scored && f.outcome === 'clear' ? stressHeadline(f.stress, respelling, r.revealed) : null;
+      if (weight && !weight.unmeasured) {
+        body = `<p class="${weight.tone}"><b>${weight.title}</b></p>${weight.lines.map((line) => `<p>${esc(line)}</p>`).join('')}`;
+      } else {
+        body = `<p class="${verdict[1]}"><b>${verdict[0]}</b></p>`;
+        if (weight?.unmeasured || (f.scored && f.outcome === 'clear' && !f.stress && respelling && syllables(respelling).length > 1)) {
+          body += "<p class=\"fine\">I couldn't measure the weight on the beats this time. Listen to the word once more and copy where it sits.</p>";
+        }
+      }
       if (!f.scored) {
         body += f.outcome === 'clear' ? '<p>Your browser recognised the word. Sound-by-sound scoring is off here, so this checks the word, not how you said it.</p>' : '';
       } else {
+        body += stressStrip(f.stress, respelling);
         body += `${meter(f.score)}<p><b>${esc(f.headline)}</b></p>${f.found.length ? `<div class="insights">${insightCards(f.found)}</div>` : ''}`;
-        if (f.rhythm) body += `<div class="rhythm">${meter(f.rhythm.score, 'Rhythm')}<p><b>${esc(f.rhythm.headline)}</b></p>${f.rhythm.advice.map((line) => `<p>${esc(line)}</p>`).join('')}</div>`;
+        body += rhythmCard(f.rhythm, { sentence: r.rep.target, focus: r.rep.focus, meter });
       }
       body += note(f.note);
       break;

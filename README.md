@@ -10,7 +10,7 @@ There are two ways to use it, from the same repository:
 
 | | What it is | Where |
 |---|---|---|
-| **Web app** | Try the coaching in your browser: sessions, a daily wrap-up, practice. It can't listen all day, that is the Mac app. Dockerised, runs with one command. | [`web/`](web) |
+| **Web app** | Try the coaching in your browser: sessions, a daily wrap-up, practice. It listens only while the tab is open, so it can't follow you into other apps. That is the Mac app. Dockerised, runs with one command. | [`web/`](web) |
 | **Mac app** | A native menu-bar app. Hold Right ⌘ in any app to dictate and get coached as you work. | [`Sources/`](Sources) |
 
 ## How it works
@@ -42,11 +42,15 @@ That is all. **No keys and no `.env` file are needed.** The main screen loads st
 
 The web app has the same screens as the Mac app: onboarding, **Today**, **Daily Wrap-up**, **Practice**, **Progress** and **Settings**, with the same look and the same session rules (a score of 75 passes, two misses show the answer). Finishing onboarding plays the same clap celebration as the Mac app.
 
-The **Daily Wrap-up** is built from the sentences you speak in sessions today (three words or more): how many, how many words, time spoken, words a minute, your fillers with the words marked, and a **Tidy up** button on each sentence. The words are kept in this browser only, and "Delete all" in Settings removes them.
+The **Daily Wrap-up** is built from the sentences you speak today (three words or more), in sessions or with the **capture bar**: hold Right ⌥ (or the shortcut you chose) on any screen, or hold the button at the bottom, and what you say goes into the Wrap-up. It shows how many sentences, how many words, time spoken, words a minute, your fillers with the words marked, a **Tidy up** button on each sentence and a **Slips to work on** panel (see below). The browser can only listen while the tab is open and in front, so this is capture while you use Clappin, not all day. The words are kept in this browser only, and "Delete all" in Settings removes them.
+
+**Word stress and emphasis.** After a "say it" try, the sound check also measures the recording, the same way as the Mac app: for a word it shows which syllable you stressed and whether it is the right one, and for a sentence it shows which words to **push** and which to **keep quick**, with a rhythm score. A try passes only if the sounds are clear and the stress is right.
+
+**Slips and AI-written lessons.** Sentences of six words or more that you say in capture or in the talk drills are checked for grammar slips (for example "less people" for "fewer people"). Slips are grouped into patterns in the Wrap-up. For each pattern, Clappin writes a short lesson with examples and practice sentences, and puts it first in your next session as a "Your slip" drill. Built-in lessons are used when one fits.
 
 ### The paid features (no setup for you)
 
-Two features use paid services: the **sound-by-sound check** on the "say it" drills, and **Tidy up what I said**, which offers a cleaner way to say a sentence. Both go to the Clappin platform at `api.clappin.app`, which holds the keys. You don't need any keys to run the app.
+Three features use paid services: the **sound-by-sound check** on the "say it" drills (which also gives the stress and emphasis measurements), **Tidy up what I said**, which offers a cleaner way to say a sentence, and the **slip finder with AI-written lessons**. All go to the Clappin platform at `api.clappin.app`, which holds the keys. You don't need any keys to run the app.
 
 - The keys live only on that platform, as server secrets. They are never in this repository, never in the Docker image, never sent to a browser and never logged.
 - Usage is capped per visitor, per day for everyone, and by a kill switch on the platform. The caps are in `.env.example`.
@@ -90,6 +94,9 @@ web/
     js/plan.js       Goals, today's drills, Practice list, what the start button says
     js/coach.js      Scores to plain advice, text matching, fillers, vocabulary
     js/delivery.js   Pace, pauses, pitch and endings, measured in the browser
+    js/stress.js     Which syllable and which words you stressed (ported from the Mac app)
+    js/stressview.js The stress strip and the rhythm card
+    js/insights.js   Groups the slips you made into patterns and picks the lessons to write
     js/capture.js    Microphone, speech recognition, WAV encoding, hold-to-talk key
     js/store.js      Profile, daily progress and practice log in local storage
     js/stats.js      The practice log as the numbers Progress draws
@@ -100,7 +107,7 @@ web/
 shared/              Words, sound tips, lessons and vocabulary, exported from the Swift source
 ```
 
-- **Routes:** `GET /api/health`, `GET /api/status` (is the sound check set up), `POST /api/assess?reference=<text>` (a 16 kHz mono WAV, up to 30 s, answered with per-sound scores and prosody).
+- **Routes:** `GET /api/health`, `GET /api/status` (is the sound check, tidy-up and coach set up), `POST /api/assess?reference=<text>` (a 16 kHz mono WAV, up to 30 s, answered with per-sound scores, prosody and per-word timings), `POST /api/cleanup` (tidy a sentence), `POST /api/issues` (find grammar slips in a sentence) and `POST /api/lesson` (write a short lesson for a slip pattern).
 - **Spend guard:** scored recordings are limited per visitor per hour and for the whole server per day (`ASSESS_PER_VISITOR_PER_HOUR`, `ASSESS_TOTAL_PER_DAY`). Requests are only counted when a key is set.
 - **One source of truth:** the practice words, sound tips, grammar lessons and vocabulary come from the Mac app's Swift files. After editing them, run `python3 scripts/export_shared.py` to refresh `shared/`.
 
@@ -110,8 +117,8 @@ shared/              Words, sound tips, lessons and vocabulary, exported from th
 cd web && npm test     # Node 20+, no install step
 ```
 
-They cover the Azure response parser, the limits, WAV validation, the server with no key set, and the rules: the runner (pass mark, two misses, empty tries), the daily plan, the start button, answer matching and the progress numbers.
+They cover the Azure response parser, the limits, WAV validation, the server with no key set, the stress and emphasis analysis (on synthetic audio), the slip patterns and the capture bar, and the rules: the runner (pass mark, two misses, empty tries), the daily plan, the start button, answer matching and the progress numbers.
 
 ## What differs from the Mac app
 
-The browser cannot do these, so they are Mac-only: dictating into any app, the always-on menu-bar pill, reminders, a personal dictionary, and the analysis of the recording that tells you which syllable of a word, and which words of a sentence, you stressed. (The web does score rhythm and pitch for a sentence through the sound check, and shows where a word's stress should fall. The web wrap-up is built from what you say in sessions, because the browser can't listen in other apps.) The web version practises from a built-in set of lessons, words and vocabulary instead, and its delivery drill covers pace, pauses, pitch and sentence endings.
+The browser cannot do these, so they are Mac-only: dictating into any app, the always-on menu-bar pill, listening all day outside the Clappin tab, reminders, and a personal dictionary. Everything else in the coaching is on both: the sound-by-sound check, word stress and emphasis, the Daily Wrap-up (on the web it is built from what you say while the tab is open), the slip finder and AI-written lessons, and tidy-up. The web version also has a built-in set of lessons, words and vocabulary, and its delivery drill covers pace, pauses, pitch and sentence endings.

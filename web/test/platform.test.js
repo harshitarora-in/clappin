@@ -37,6 +37,7 @@ function fakePlatform(state = {}) {
         enabled: state.enabled !== false,
         soundCheck: { configured: state.soundCheck !== false },
         cleanup: { configured: state.cleanup !== false },
+        coach: { configured: state.coach !== false },
       });
     }
     if (href.includes('/v1/assess')) {
@@ -45,6 +46,8 @@ function fakePlatform(state = {}) {
     if (href.endsWith('/v1/cleanup')) {
       return Response.json(state.cleanupBody || { text: 'A cleaner sentence.' }, { status: state.cleanupStatus || 200 });
     }
+    if (href.endsWith('/v1/issues')) return Response.json({ issues: [{ kind: 'grammar', said: 'less people', better: 'fewer people', rule: 'Fewer or less' }] });
+    if (href.endsWith('/v1/lesson')) return Response.json({ lesson: { rule: 'r', why: 'w', trick: 't', examples: [{ wrong: 'a', right: 'b' }], practice: ['p'] } });
     throw new Error(`unexpected ${href}`);
   };
   return { fetchImpl, calls };
@@ -194,5 +197,51 @@ test('with the platform down, the app still answers clearly', async () => {
     assert.equal(assess.status, 503);
     assert.equal((await assess.json()).error, 'unavailable');
     assert.equal((await fetch(`${url}/`)).status, 200);
+  });
+});
+
+test('the coach routes are relayed, trimmed to what the platform takes, and refused when the input is bad', async () => {
+  const { fetchImpl, calls } = fakePlatform();
+  const platform = new Platform({ base: BASE, fetchImpl });
+  await withServer(platform, async (url) => {
+    const post = (path, body) => fetch(`${url}/api/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    const issues = await post('issues', JSON.stringify({ said: 'There are less people', model: 'expensive/model' }));
+    assert.equal(issues.status, 200);
+    assert.equal((await issues.json()).issues[0].better, 'fewer people');
+    const lesson = await post('lesson', JSON.stringify({ title: 'Fewer or less', kind: 'grammar', examples: [{ said: 'less people', better: 'fewer people' }, { said: '', better: 'x' }] }));
+    assert.equal(lesson.status, 200);
+    assert.equal((await lesson.json()).lesson.rule, 'r');
+    assert.equal((await post('issues', '{nope')).status, 400);
+    assert.equal((await post('issues', JSON.stringify({ said: ' ' }))).status, 400);
+    assert.equal((await post('lesson', JSON.stringify({ title: 'T', examples: [] }))).status, 400);
+    assert.equal((await fetch(`${url}/api/issues`)).status, 405);
+  });
+  const sent = JSON.parse(calls.find((c) => c.url.endsWith('/v1/issues')).init.body);
+  assert.deepEqual(Object.keys(sent).sort(), ['cleaned', 'said'], 'nothing else is passed on');
+  assert.equal(JSON.parse(calls.find((c) => c.url.endsWith('/v1/lesson')).init.body).examples.length, 1);
+  assert.equal(calls.filter((c) => c.url.endsWith('/v1/issues') || c.url.endsWith('/v1/lesson')).length, 2);
+});
+
+test('the coach has its own per-visitor limit, and says when it is off', async () => {
+  const { fetchImpl, calls } = fakePlatform();
+  const platform = new Platform({ base: BASE, fetchImpl });
+  const limiters = {
+    assess: new Limiter({}),
+    cleanup: new Limiter({}),
+    coach: new Limiter({ perVisitorPerHour: 1, totalPerDay: 100 }),
+  };
+  await withServer(platform, async (url) => {
+    const ask = () => fetch(`${url}/api/issues`, { method: 'POST', body: JSON.stringify({ said: 'one two three' }) });
+    assert.equal((await ask()).status, 200);
+    assert.equal((await ask()).status, 429);
+  }, limiters);
+  assert.equal(calls.filter((c) => c.url.endsWith('/v1/issues')).length, 1);
+
+  const off = fakePlatform({ coach: false });
+  await withServer(new Platform({ base: BASE, fetchImpl: off.fetchImpl }), async (url) => {
+    const status = await (await fetch(`${url}/api/status`)).json();
+    assert.equal(status.coach.configured, false);
+    const response = await fetch(`${url}/api/issues`, { method: 'POST', body: JSON.stringify({ said: 'one two three' }) });
+    assert.equal(response.status, 503);
   });
 });

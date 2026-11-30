@@ -173,7 +173,7 @@ function render(state) {
   $('toggle').textContent = state.enabled ? 'Pause all paid calls' : 'Resume';
   $('keys').textContent = 'Azure key ' + (state.keys.azure ? 'set' : 'missing') + ' · OpenRouter key ' + (state.keys.openrouter ? 'set' : 'missing');
 
-  const names = { assessPerDay: 'Sound checks per day', cleanupPerDay: 'Cleanups per day', tokenPerHour: 'Per token, per hour' };
+  const names = { assessPerDay: 'Sound checks per day', cleanupPerDay: 'Cleanups per day', coachPerDay: 'Coach requests per day', tokenPerHour: 'Per token, per hour' };
   $('limits').innerHTML = Object.keys(state.defaults).map((name) =>
     '<label>' + names[name] + '<input type="number" min="0" max="100000" step="1" data-limit="' + name + '" value="' + state.limits[name] + '"></label>'
   ).join('');

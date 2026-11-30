@@ -4,7 +4,8 @@ import { handle } from '../src/index.js';
 import { MemoryStore } from '../src/store.js';
 import { checkQuota, readConfig, writeConfig, DEFAULT_LIMITS } from '../src/limits.js';
 import { checkWav, parse, ApiError } from '../src/azure.js';
-import { CLEANUP_MODEL } from '../src/openrouter.js';
+import { CLEANUP_MODEL, COACH_MODEL } from '../src/openrouter.js';
+import { parseIssues, parseLesson } from '../src/coach.js';
 import { verifyAccess, sha256Hex } from '../src/auth.js';
 
 const ENV = {
@@ -121,6 +122,20 @@ test('parse reads scores and treats silence as no_speech', () => {
   assert.throws(() => parse({ RecognitionStatus: 'NoMatch' }), (error) => error instanceof ApiError && error.code === 'no_speech');
 });
 
+test('parse keeps where each word sits in the recording, in seconds', () => {
+  const root = {
+    RecognitionStatus: 'Success',
+    NBest: [{ Display: 'hi there', PronunciationAssessment: { AccuracyScore: 90 }, Words: [
+      { Word: 'hi', Offset: 5_000_000, Duration: 2_500_000, PronunciationAssessment: { AccuracyScore: 95 } },
+      { Word: 'there', PronunciationAssessment: { AccuracyScore: 80 } },
+    ] }],
+  };
+  const [first, second] = parse(root).words;
+  assert.equal(first.start, 0.5);
+  assert.equal(first.duration, 0.25);
+  assert.equal(second.start, undefined, 'no timing is left out, not guessed');
+});
+
 test('settings default to running with the default limits, and bad values are refused', async () => {
   const store = new MemoryStore();
   assert.deepEqual(await readConfig(store), { enabled: true, limits: DEFAULT_LIMITS });
@@ -232,7 +247,7 @@ test('cleanup rejects empty, oversized and malformed requests before spending an
 test('status reports only whether each service is set up, never the keys', async () => {
   const response = await handle(new Request('https://api.clappin.app/v1/status'), ENV, { store: new MemoryStore() });
   const text = await response.text();
-  assert.deepEqual(JSON.parse(text), { enabled: true, soundCheck: { configured: true }, cleanup: { configured: true } });
+  assert.deepEqual(JSON.parse(text), { enabled: true, soundCheck: { configured: true }, cleanup: { configured: true }, coach: { configured: true } });
   assert.ok(!text.includes(ENV.AZURE_SPEECH_KEY));
   assert.ok(!text.includes(ENV.OPENROUTER_API_KEY));
 });
@@ -309,4 +324,88 @@ test('verifyAccess accepts a signed token for this app and this admin email only
   const forged = `${header}.${Buffer.from(JSON.stringify(goodClaims())).toString('base64url')}.${signature}`;
   assert.equal(await check(forged), null);
   assert.equal(await verifyAccess(new Request('https://api.clappin.app/admin'), ENV, { fetchImpl: certsFetch(keys.jwk) }), null);
+});
+
+// ---- The coach: slip finder and lessons -----------------------------------------------------------------------------
+
+const coachRequest = (path, payload, { raw } = {}) =>
+  new Request(`https://api.clappin.app/v1/${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: raw ?? JSON.stringify(payload),
+  });
+
+const LESSON_REPLY = JSON.stringify({
+  rule: 'Use fewer for things you can count.',
+  why: 'Everyday talk uses less for both.',
+  trick: 'Put a number in front.',
+  examples: [{ wrong: 'less bugs', right: 'fewer bugs' }, { wrong: 'less meetings', right: 'fewer meetings' }, { wrong: 'less people', right: 'fewer people' }, { wrong: 'extra', right: 'extra' }],
+  practice: ['We have fewer bugs.', 'Fewer meetings help.', 'Fewer people came.', 'A fourth one.'],
+});
+
+test('issues returns only slips that really are in the sentence, with the fixed model and the key kept server-side', async () => {
+  const reply = JSON.stringify([
+    { kind: 'grammar', said: 'less people', better: 'fewer people', rule: 'Fewer or less' },
+    { kind: 'grammar', said: 'invented words', better: 'real words', rule: 'Made up' },
+    { kind: 'wording', said: 'less people', better: 'LESS PEOPLE', rule: 'Same thing' },
+  ]);
+  const { fetch, calls } = upstream({ cleanupReply: `Here you go:\n${reply}` });
+  const response = await handle(coachRequest('issues', { said: 'There are less people today', model: 'expensive/model' }), ENV, { store: new MemoryStore(), fetch });
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.issues, [{ kind: 'grammar', said: 'less people', better: 'fewer people', rule: 'Fewer or less' }]);
+  assert.ok(!JSON.stringify(body).includes(ENV.OPENROUTER_API_KEY));
+  assert.equal(JSON.parse(calls[0].init.body).model, COACH_MODEL, 'callers cannot choose the model');
+  assert.match(JSON.parse(calls[0].init.body).messages[1].content, /<said>There are less people today<\/said>/);
+});
+
+test('lesson returns a trimmed, well-formed lesson', async () => {
+  const { fetch } = upstream({ cleanupReply: LESSON_REPLY });
+  const response = await handle(
+    coachRequest('lesson', { title: 'Fewer or less', kind: 'grammar', examples: [{ said: 'less people', better: 'fewer people' }] }),
+    ENV,
+    { store: new MemoryStore(), fetch },
+  );
+  assert.equal(response.status, 200);
+  const { lesson } = await response.json();
+  assert.equal(lesson.examples.length, 3);
+  assert.equal(lesson.practice.length, 3);
+  assert.equal(lesson.rule, 'Use fewer for things you can count.');
+});
+
+test('lesson answers 502 when the model sends something that is not a lesson', async () => {
+  const { fetch } = upstream({ cleanupReply: 'Sorry, I cannot help.' });
+  const response = await handle(
+    coachRequest('lesson', { title: 'Fewer or less', examples: [{ said: 'a', better: 'b' }] }),
+    ENV,
+    { store: new MemoryStore(), fetch },
+  );
+  assert.equal(response.status, 502);
+});
+
+test('the coach rejects bad input before spending anything, and honours the key, the pause and the daily total', async () => {
+  const { fetch, calls } = upstream({ cleanupReply: '[]' });
+  const store = new MemoryStore();
+  assert.equal((await handle(coachRequest('issues', { said: '  ' }), ENV, { store, fetch })).status, 400);
+  assert.equal((await handle(coachRequest('issues', null, { raw: '{nope' }), ENV, { store, fetch })).status, 400);
+  assert.equal((await handle(coachRequest('issues', { said: 'x'.repeat(1001) }), ENV, { store, fetch })).status, 200, 'long text is clipped, not rejected');
+  assert.equal((await handle(coachRequest('lesson', { title: 'T', examples: [] }), ENV, { store, fetch })).status, 400);
+  assert.equal((await handle(coachRequest('issues', { said: 'hi there' }), {}, { store, fetch })).status, 503);
+  assert.equal(calls.length, 1, 'only the clipped request reached the model');
+
+  const small = new MemoryStore();
+  await writeConfig(small, { limits: { coachPerDay: 1 } });
+  assert.equal((await handle(coachRequest('issues', { said: 'one two' }), ENV, { store: small, fetch })).status, 200);
+  assert.equal((await handle(coachRequest('issues', { said: 'one two' }), ENV, { store: small, fetch })).status, 429);
+
+  await writeConfig(store, { enabled: false });
+  assert.equal((await handle(coachRequest('issues', { said: 'one two' }), ENV, { store, fetch })).status, 503);
+  assert.equal((await handle(new Request('https://api.clappin.app/v1/issues'), ENV, { store })).status, 405);
+});
+
+test('parseIssues and parseLesson survive broken replies', () => {
+  assert.deepEqual(parseIssues('no json here', 'anything'), []);
+  assert.deepEqual(parseIssues('[{broken', 'anything'), []);
+  assert.equal(parseLesson('nothing'), null);
+  assert.equal(parseLesson('{"rule":"r","examples":[],"practice":["p"]}'), null);
 });

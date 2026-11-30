@@ -4,6 +4,8 @@
 //   GET  /v1/status     whether each service is set up, and whether the platform is running (no keys, no counts)
 //   POST /v1/assess     a 16 kHz mono WAV plus ?reference=<text>; pronunciation scores from Azure
 //   POST /v1/cleanup    JSON {"text": "..."}; a cleaner way to say it, from OpenRouter
+//   POST /v1/issues     JSON {"said": "...", "cleaned": "..."}; the grammar and wording slips in a sentence
+//   POST /v1/lesson     JSON {"title", "kind", "examples": [{"said", "better"}]}; a short written lesson for one slip
 //   /admin              the admin page, behind Cloudflare Access (see admin.js)
 //
 // Callers can send "Authorization: Bearer <token>" with a token you created on /admin. Without one, the public
@@ -11,6 +13,7 @@
 
 import { assess, azureConfigured, checkWav, ApiError } from './azure.js';
 import { cleanUp, openRouterConfigured } from './openrouter.js';
+import { findIssues, writeLesson } from './coach.js';
 import { authorize } from './auth.js';
 import { checkQuota, readConfig } from './limits.js';
 import { D1Store } from './store.js';
@@ -20,6 +23,7 @@ const MAX_AUDIO_BYTES = 1_300_000; // 30 s of 16 kHz mono 16-bit is about 960 KB
 const MAX_REFERENCE_CHARS = 200;
 const MAX_CLEANUP_CHARS = 1000;
 const MAX_JSON_BYTES = 4_000;
+const MAX_COACH_BYTES = 6_000;
 
 const json = (status, value, headers = {}) =>
   new Response(JSON.stringify(value), {
@@ -104,6 +108,73 @@ async function cleanupRoute({ request, env, store, now, fetchImpl }) {
   }
 }
 
+/** Reads a small JSON body. Returns the object, or a response when it is too large or not JSON. */
+async function readJson(request, limit) {
+  const raw = await readLimited(request, limit);
+  if (!raw) return { failed: json(413, { error: 'too_large' }) };
+  try {
+    const value = JSON.parse(new TextDecoder().decode(raw));
+    if (value && typeof value === 'object' && !Array.isArray(value)) return { value };
+  } catch {
+    // falls through to the same answer as a body that isn't an object
+  }
+  return { failed: json(400, { error: 'bad_json' }) };
+}
+
+const clip = (value, max) => (typeof value === 'string' ? value.trim() : '').slice(0, max);
+
+/** The coach routes share their checks: paused, key set, a valid body, a valid token, and the daily total. */
+async function coachRoute({ request, env, store, now, fetchImpl }, run) {
+  if (request.method !== 'POST') return json(405, { error: 'method_not_allowed' }, { Allow: 'POST' });
+  const config = await readConfig(store);
+  if (!config.enabled) return json(503, { error: 'paused', message: 'The coach is paused for now.' });
+  if (!openRouterConfigured(env)) return json(503, { error: 'not_configured', message: 'The coach key is not set.' });
+
+  const body = await readJson(request, MAX_COACH_BYTES);
+  if (body.failed) return body.failed;
+  const input = run.check(body.value);
+  if (!input) return json(400, { error: 'bad_input' });
+
+  const who = await authorize(request, store);
+  if (!who.ok) return json(401, { error: 'bad_token', message: 'That access token is not valid.' });
+
+  const quota = await checkQuota(store, { kind: 'coach', limits: config.limits, token: who.token, now: now() });
+  if (!quota.ok) return refuse(quota);
+
+  try {
+    return json(200, await run.go(input, env, fetchImpl));
+  } catch (error) {
+    if (error instanceof ApiError) return json(error.status, { error: error.code, message: error.message });
+    throw error;
+  }
+}
+
+const issuesRoute = (ctx) =>
+  coachRoute(ctx, {
+    check(body) {
+      const said = clip(body.said, MAX_CLEANUP_CHARS);
+      return said ? { said, cleaned: clip(body.cleaned, MAX_CLEANUP_CHARS) } : null;
+    },
+    async go({ said, cleaned }, env, fetchImpl) {
+      return { issues: await findIssues(said, cleaned, env, fetchImpl) };
+    },
+  });
+
+const lessonRoute = (ctx) =>
+  coachRoute(ctx, {
+    check(body) {
+      const title = clip(body.title, 80);
+      const examples = (Array.isArray(body.examples) ? body.examples : [])
+        .slice(0, 3)
+        .map((e) => ({ said: clip(e?.said, 200), better: clip(e?.better, 200) }))
+        .filter((e) => e.said && e.better);
+      return title && examples.length ? { title, kind: body.kind === 'wording' ? 'wording' : 'grammar', examples } : null;
+    },
+    async go(input, env, fetchImpl) {
+      return { lesson: await writeLesson(input, env, fetchImpl) };
+    },
+  });
+
 /**
  * The whole platform as one function of (request, env). `deps` lets the tests pass an in-memory store, a fake
  * fetch and a fixed clock; production leaves them out and uses D1 and the real network.
@@ -124,10 +195,13 @@ export async function handle(request, env, deps = {}) {
         enabled: config.enabled,
         soundCheck: { configured: azureConfigured(env) },
         cleanup: { configured: openRouterConfigured(env) },
+        coach: { configured: openRouterConfigured(env) },
       });
     }
     if (pathname === '/v1/assess') return await assessRoute(ctx);
     if (pathname === '/v1/cleanup') return await cleanupRoute(ctx);
+    if (pathname === '/v1/issues') return await issuesRoute(ctx);
+    if (pathname === '/v1/lesson') return await lessonRoute(ctx);
     if (pathname === '/admin' || pathname.startsWith('/admin/')) return await adminRoute(ctx);
     return json(404, { error: 'not_found' });
   } catch (error) {

@@ -1,6 +1,7 @@
 // Which drills make up today's session and the Practice list, and what the "start" button should say.
-// The Mac app builds these from the user's own sentences. The browser has no always-on capture, so it builds them
-// from the same lessons, words and vocabulary the Mac app ships, picked from the user's goals and rotated by day.
+// Like the Mac app, the grammar drills come first from the speaker's own repeated slips (found by the coach in what they
+// said). Whatever room is left is filled from the lessons, words and vocabulary the Mac app ships, picked from the
+// speaker's goals and rotated by day.
 
 import { DELIVERY_TOPICS } from './coach.js';
 import { PASS_MARK } from './coach.js';
@@ -26,7 +27,15 @@ export const dayKey = (date = new Date()) => new Date(date.getTime() - date.getT
 
 // ---- Building drills -------------------------------------------------------------------------------------------
 
-export const fixDrill = (content, key) => ({ id: `fix-${key}`, type: 'fix', key, title: content.lessons[key].title, kindLabel: KIND.fix });
+/** A grammar drill. `seen` ({ count, said, better }) marks one built from the speaker's own sentences. */
+export const fixDrill = (content, key, seen = null) => ({
+  id: `fix-${key}`,
+  type: 'fix',
+  key,
+  title: content.lessons[key].title,
+  kindLabel: seen ? 'Your slip' : KIND.fix,
+  ...(seen ? { seen } : {}),
+});
 export const fillerDrill = (word) => ({ id: `filler-${word}`, type: 'filler', word, title: `Talk without \u201C${word}\u201D`, kindLabel: KIND.filler });
 export const sayDrill = (entry) => ({ id: `say-${entry.word}`, type: 'say', word: entry, title: `Say \u201C${entry.word}\u201D`, kindLabel: KIND.say });
 export const vocabDrill = (entry) => ({ id: `vocab-${entry.word}`, type: 'vocab', word: entry.word, sample: entry.clozes[0], title: `Beyond \u201C${entry.word}\u201D`, kindLabel: KIND.vocab });
@@ -44,15 +53,22 @@ function skillsOf(goals) {
   return skills.size ? skills : new Set(['Grammar', 'Pronunciation', 'Filler words', 'Vocabulary', 'Pace']);
 }
 
-/** Today's session: what the goals train, a different set each day. About two minutes a drill. */
-export function dailyDrills(content, goals = [], date = new Date()) {
+/**
+ * Today's session: what the goals train, a different set each day. About two minutes a drill.
+ * `personal` are the speaker's own repeated slips that have a lesson ready ([{ key, count, said, better }]). They come
+ * before the built-in topics, which fill whatever room is left.
+ */
+export function dailyDrills(content, goals = [], date = new Date(), personal = []) {
   const day = dayNumber(date);
   const skills = skillsOf(goals);
   const keys = Object.keys(content.lessons);
   const drills = [];
 
   if (skills.has('Grammar') || skills.has('Fluency')) {
-    for (const key of rotate(keys, skills.has('Grammar') ? 2 : 1, day)) drills.push(fixDrill(content, key));
+    const wanted = skills.has('Grammar') ? 2 : 1;
+    const mine = personal.slice(0, wanted);
+    for (const p of mine) drills.push(fixDrill(content, p.key, p));
+    for (const key of rotate(keys.filter((k) => !mine.some((p) => p.key === k)), wanted - mine.length, day)) drills.push(fixDrill(content, key));
   }
   if (skills.has('Filler words') || skills.has('Fluency')) drills.push(fillerDrill(FILLER_WORDS[day % FILLER_WORDS.length]));
   if (skills.has('Pronunciation') || skills.has('Clarity')) {
@@ -71,10 +87,12 @@ export function dailyDrills(content, goals = [], date = new Date()) {
 }
 
 /** Every exercise that can be practised on its own. */
-export function practiceList(content, date = new Date()) {
+export function practiceList(content, date = new Date(), personal = []) {
   const day = dayNumber(date);
+  const mine = personal.map((p) => fixDrill(content, p.key, p));
   return [
-    ...Object.keys(content.lessons).map((key) => fixDrill(content, key)),
+    ...mine,
+    ...Object.keys(content.lessons).filter((key) => !personal.some((p) => p.key === key)).map((key) => fixDrill(content, key)),
     fillerDrill(FILLER_WORDS[day % FILLER_WORDS.length]),
     ...rotate(content.words, 6, day).map(sayDrill),
     ...rotate(content.vocab, 4, day).map(vocabDrill),
@@ -86,6 +104,10 @@ export function detail(drill, content) {
   const quote = (text) => `\u201C${text}\u201D`;
   switch (drill.type) {
     case 'fix': {
+      if (drill.seen) {
+        const times = drill.seen.count > 1 ? ` \u00B7 in ${drill.seen.count} of your sentences` : '';
+        return `From what you said: ${quote(drill.seen.said)} \u2192 ${quote(drill.seen.better)}${times}`;
+      }
       const example = content.lessons[drill.key].examples[0];
       return `${content.lessons[drill.key].examples.length} examples \u00B7 ${quote(example.wrong)} \u2192 ${quote(example.right)}`;
     }

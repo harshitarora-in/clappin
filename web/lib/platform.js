@@ -31,7 +31,7 @@ class Platform {
    * Never includes keys: only booleans.
    */
   async status() {
-    if (!this.configured) return { reachable: false, paused: false, soundCheck: false, cleanup: false };
+    if (!this.configured) return { reachable: false, paused: false, soundCheck: false, cleanup: false, coach: false };
     const t = this.now();
     if (this.cached && t - this.cachedAt < this.cachedTtl) return this.cached;
 
@@ -45,10 +45,11 @@ class Platform {
         paused: !enabled,
         soundCheck: enabled && Boolean(body.soundCheck?.configured),
         cleanup: enabled && Boolean(body.cleanup?.configured),
+        coach: enabled && Boolean(body.coach?.configured),
       };
       this.cachedTtl = STATUS_TTL_MS;
     } catch {
-      result = { reachable: false, paused: false, soundCheck: false, cleanup: false };
+      result = { reachable: false, paused: false, soundCheck: false, cleanup: false, coach: false };
       this.cachedTtl = FAILED_STATUS_TTL_MS;
     }
     this.cached = result;
@@ -76,6 +77,16 @@ class Platform {
     return null;
   }
 
+  /** The same for the coach (slip finder and lessons). */
+  async coachProblem() {
+    if (!this.configured) return { status: 503, error: 'not_configured', message: 'The coach key is not set.' };
+    const s = await this.status();
+    if (!s.reachable) return { status: 503, error: 'unavailable', message: 'The coach is not available right now.' };
+    if (s.paused) return { status: 503, error: 'paused', message: 'The coach is paused for now.' };
+    if (!s.coach) return { status: 503, error: 'not_configured', message: 'The coach key is not set.' };
+    return null;
+  }
+
   /** Sends a short WAV for scoring. Returns { status, body } as the platform answered it. */
   assess(wav, reference) {
     return this.relay(`/v1/assess?reference=${encodeURIComponent(reference)}`, {
@@ -91,6 +102,24 @@ class Platform {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text }),
+    });
+  }
+
+  /** Lists the grammar and wording slips in a sentence. Returns { status, body: { issues } }. */
+  issues(said, cleaned) {
+    return this.relay('/v1/issues', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ said, cleaned }),
+    });
+  }
+
+  /** Writes a short lesson for one slip. Returns { status, body: { lesson } }. */
+  lesson(title, kind, examples) {
+    return this.relay('/v1/lesson', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, kind, examples }),
     });
   }
 

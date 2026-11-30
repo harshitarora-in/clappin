@@ -34,8 +34,15 @@ export function parse(root) {
 
   const words = (best.Words || []).map((word) => {
     const wordScores = scores(word);
+    // Where the word sits in the recording, in seconds (Azure counts in 100 ns ticks). Lets a caller measure stress.
+    const timing = {};
+    if (typeof word.Offset === 'number' && typeof word.Duration === 'number') {
+      timing.start = word.Offset / 1e7;
+      timing.duration = word.Duration / 1e7;
+    }
     return {
       word: word.Word || '',
+      ...timing,
       accuracy: number(wordScores, 'AccuracyScore'),
       error: wordScores.ErrorType || 'None',
       phonemes: (word.Phonemes || []).map((phoneme) => ({
