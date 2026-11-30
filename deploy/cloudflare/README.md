@@ -15,14 +15,15 @@ The sound-by-sound check and the tidy-up step go to the Clappin platform (`api.c
 
 If the platform is unreachable, the site still works and says so.
 
-Keep the site private with a password (the browser shows its own sign-in box; any user name works):
+The site is open to everyone (`ALLOW_PUBLIC` is `"true"` in `wrangler.jsonc`, and no `SITE_PASSWORD` secret is set).
+
+To lock it again with a password (the browser shows its own sign-in box; any user name works):
 
 ```sh
 npx wrangler secret put SITE_PASSWORD
 ```
 
-- Without `SITE_PASSWORD` the site stays locked (503), so a missing secret never leaves it open.
-- To open it to everyone later, run `npx wrangler secret delete SITE_PASSWORD` and set `ALLOW_PUBLIC` to `"true"` under `vars` in `wrangler.jsonc`, then deploy.
+- With `SITE_PASSWORD` set, the password is required. Without it and without `ALLOW_PUBLIC`, the site stays locked (503), so a missing secret never leaves it open by accident.
 - `/api/health` stays open and reveals nothing. `docker compose up` is not affected, because the password lives only in this Worker.
 
 Check it: `curl https://clappin.app/api/health`

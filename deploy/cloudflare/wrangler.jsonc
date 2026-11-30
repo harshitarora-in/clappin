@@ -22,6 +22,9 @@
 
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["ClappinContainer"] }],
 
+  // Open to everyone. With no SITE_PASSWORD secret set, the site is open only when this is "true".
+  "vars": { "ALLOW_PUBLIC": "true" },
+
   // Needs the clappin.app zone to be active in this Cloudflare account.
   "routes": [{ "pattern": "clappin.app", "custom_domain": true }]
 }
