@@ -181,3 +181,30 @@ test('the app starts with no keys: main page, status and a clear "not set" answe
     if (saved.region !== undefined) process.env.AZURE_SPEECH_REGION = saved.region;
   }
 });
+
+// ---- Security headers and file serving -------------------------------------------------------------------------
+
+test('every response carries a strict content policy and cannot be framed', async () => {
+  await withServer(async (base) => {
+    for (const path of ['/', '/api/health', '/js/main.js', '/nope']) {
+      const response = await fetch(base + path);
+      const policy = response.headers.get('content-security-policy') || '';
+      assert.match(policy, /script-src 'self'(;|$)/, path);
+      assert.match(policy, /frame-ancestors 'none'/, path);
+      assert.match(policy, /object-src 'none'/, path);
+      assert.equal(response.headers.get('x-frame-options'), 'DENY', path);
+      assert.equal(response.headers.get('x-content-type-options'), 'nosniff', path);
+    }
+  });
+});
+
+test('files outside the public folder cannot be fetched', async () => {
+  await withServer(async (base) => {
+    for (const path of ['/../server.js', '/%2e%2e/server.js', '/..%2fserver.js', '/shared/../server.js', '/%00', '/js/../../package.json']) {
+      const response = await fetch(base + path);
+      const text = await response.text();
+      assert.ok(!text.includes('createServer'), path);
+      assert.ok(!text.includes('"scripts"'), path);
+    }
+  });
+});

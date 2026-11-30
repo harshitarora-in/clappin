@@ -57,6 +57,14 @@ const SECURITY_HEADERS = {
   'Referrer-Policy': 'no-referrer',
   // The page needs the microphone, and nothing else needs to.
   'Permissions-Policy': 'microphone=(self), camera=(), geolocation=()',
+  // Only this site's own scripts run, nothing can embed the page, and the page can only talk to its own server.
+  // (Inline styles are allowed because the charts and a few screens set them on elements.)
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; " +
+    "media-src 'self' blob: data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; " +
+    "form-action 'none'; frame-ancestors 'none'",
+  'X-Frame-Options': 'DENY',
+  'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
 function send(response, status, body, headers = {}) {

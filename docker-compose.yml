@@ -10,7 +10,8 @@ services:
       context: .
       dockerfile: web/Dockerfile
     ports:
-      - "3000:3000"
+      # Bound to this computer only, so nobody else on the network can use your copy.
+      - "127.0.0.1:3000:3000"
     environment:
       # `:-` means "empty if unset", so the app starts without a .env file.
       # The paid features (sound check, tidy-up) go to the Clappin platform, which holds the keys. Nothing to set.

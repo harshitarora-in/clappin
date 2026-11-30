@@ -119,6 +119,14 @@ cd web && npm test     # Node 20+, no install step
 
 They cover the Azure response parser, the limits, WAV validation, the server with no key set, the stress and emphasis analysis (on synthetic audio), the slip patterns and the capture bar, and the rules: the runner (pass mark, two misses, empty tries), the daily plan, the start button, answer matching and the progress numbers.
 
+## Security
+
+- **No secrets in the repository, the Docker image or any browser.** The Azure and OpenRouter keys are secrets on the Clappin platform (`api.clappin.app`) only. The web server and the app never see them. Git history was scanned for keys and has none.
+- **The platform's public routes are open on purpose, and capped.** Anyone can call `/v1/assess`, `/v1/cleanup`, `/v1/issues` and `/v1/lesson`, so that your Docker copy works with no keys. They accept only small, checked inputs (a short 16 kHz WAV, or a few hundred characters of text), and stop for everyone when the shared daily total is used up (400 sound checks, 300 tidy-ups, 250 slip or lesson calls). An admin kill switch pauses them at once, and spend limits are also set at Azure and OpenRouter.
+- **The admin page is not public.** `/admin` sits behind Cloudflare Access, and the Worker checks the signed Access token itself (signature, audience, expiry and email). Shared tokens are stored only as hashes.
+- **The web app** sends a strict Content-Security-Policy (only its own scripts run, no framing), escapes everything it shows, including text written by the AI, has no dependencies to install, and runs in Docker as a non-root user. `docker compose` listens on `127.0.0.1` only.
+- **Privacy:** your words, scores and lessons stay in this browser. Only the short recording or sentence being checked is sent, and it isn't stored. See "Speaking in the browser" and "The Mac app" for what each feature sends.
+
 ## What differs from the Mac app
 
 The browser cannot do these, so they are Mac-only: dictating into any app, the always-on menu-bar pill, listening all day outside the Clappin tab, reminders, and a personal dictionary. Everything else in the coaching is on both: the sound-by-sound check, word stress and emphasis, the Daily Wrap-up (on the web it is built from what you say while the tab is open), the slip finder and AI-written lessons, and tidy-up. The web version also has a built-in set of lessons, words and vocabulary, and its delivery drill covers pace, pauses, pitch and sentence endings.
